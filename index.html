@@ -305,7 +305,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "1.16";
+const APP_VERSION = "1.17";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -464,7 +464,14 @@ function advice(line){
   const last = h[h.length-1];
   if(!last.top) return last.minr>=line.rmax ? {txt:"⬆️ Ajoute du lest ou ralentis le mouvement", w:null} : {txt:"➡️ +1 rep sur chaque série", w:null};
   if(last.minr>=line.rmax){ const w=Math.round((last.top+incFor(line.ex))*100)/100; return {txt:`⬆️ Monte à ${fmt(w,2)} kg (vise ${line.rmin}+ reps)`, w, up:true}; }
-  if(last.minr<line.rmin) return {txt:`➡️ Garde ${fmt(last.top,2)} kg, vise ${line.rmin} reps partout`, w:last.top};
+  // Trop lourd : séries à la charge max sous le minimum de la fourchette → on baisse (comme on monte quand c'est trop facile)
+  const atTop=last.sets.filter(x=>num(x.r)>0 && (num(x.w)||0)===last.top).map(x=>num(x.r)), miss=atTop.filter(r=>r<line.rmin);
+  if(miss.length){
+    const gap=line.rmin-Math.min(...miss), onlyLast=miss.length===1 && atTop[atTop.length-1]<line.rmin && gap===1 && atTop.length>1;
+    if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; const w=Math.max(0,Math.round((last.top-steps*inc)*100)/100);
+      if(w>0) return {txt:`⬇️ Trop lourd : baisse à ${fmt(w,2)} kg (vise ${line.rmin}-${line.rmax} reps)`, w, down:true}; }
+    return {txt:`➡️ Garde ${fmt(last.top,2)} kg, vise ${line.rmin} reps partout`, w:last.top};
+  }
   return {txt:`➡️ Garde ${fmt(last.top,2)} kg, +1 rep`, w:last.top};
 }
 
@@ -616,7 +623,7 @@ function vSeance(){
       ${weekCard()}${stretchCard()}`;
     return;
   }
-  setHeader(d.session + (d.id?" (modification)":""), `${DAYS[toDate(d.date).getDay()]} ${fdate(d.date,true)}`);
+  setHeader(d.session + (isModified(d,d.entries)?" – modifiée":"") + (d.id?" (modification)":""), `${DAYS[toDate(d.date).getDay()]} ${fdate(d.date,true)}`);
   keepAwake(true);
   const doneSets = d.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0), totSets = d.entries.reduce((a,e)=>a+e.sets.length,0);
   $("#view").innerHTML = `
@@ -653,6 +660,7 @@ function entryCard(e,i){
         <button class="btn sm" onclick="addSet(${i})">+ série</button>
         <button class="btn sm" onclick="delSet(${i})">− série</button>
         <button class="btn sm" onclick="Timer.start(${l.rest||S.settings.rest})">⏱ ${mmss(l.rest||S.settings.rest)}</button>
+        <button class="btn sm" onclick="editEntry(${i})">✏️ Modifier</button>
         ${l.alt && e.ex!==l.alt?`<button class="btn sm" onclick="swapAlt(${i})">↔︎ ${esc(l.alt)}</button>`:""}
         ${l.alt && e.ex===l.alt?`<button class="btn sm" onclick="swapAlt(${i})">↔︎ ${esc(l.ex)}</button>`:""}
       </div>
@@ -691,6 +699,35 @@ function swapAlt(i){
   const e=S.draft.entries[i], l=e.line, target = e.ex===l.alt ? l.ex : l.alt;
   const a = advice({...l, ex:target}); e.ex=target; e.sets.forEach(s=>{ if(!s.done) s.w=wstr(a.w); }); save(); render();
 }
+function editEntry(i){
+  const e=S.draft.entries[i], l=e.line, n=S.draft.entries.length;
+  modal(`<div class="mhead col"><div class="grab"></div><h2>Modifier pour cette séance</h2></div>
+    <div class="small muted" style="margin-bottom:8px">Ne change que la séance en cours (ton programme reste tel quel).</div>
+    <label>Exercice</label>${searchBox("Rechercher…","filterSelect(this.value,'edEx')")}<select id="edEx">${exOptions(e.ex)}</select>
+    <div class="grid3"><div><label>Reps min</label><input id="edMin" inputmode="numeric" value="${l.rmin}"></div><div><label>Reps max</label><input id="edMax" inputmode="numeric" value="${l.rmax}"></div><div><label>Repos (s)</label><input id="edRest" inputmode="numeric" value="${l.rest||S.settings.rest}"></div></div>
+    <div class="small muted" style="margin-top:6px">Pour le nombre de séries : boutons « + série » / « − série ».</div>
+    <div class="row" style="margin-top:12px"><button class="btn sm grow" ${i?"":"disabled"} onclick="moveEntry(${i},-1)">↑ Monter</button><button class="btn sm grow" ${i<n-1?"":"disabled"} onclick="moveEntry(${i},1)">↓ Descendre</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn grow" onclick="closeModal()">Annuler</button><button class="btn primary grow" onclick="saveEntry(${i})">Valider</button></div>`);
+  swipeClose($("#modal"),closeModal);
+}
+function saveEntry(i){
+  const e=S.draft.entries[i], ex=$("#edEx").value||e.ex;
+  const rmin=num($("#edMin").value)||e.line.rmin, rmax=Math.max(rmin,num($("#edMax").value)||e.line.rmax), rest=num($("#edRest").value)||e.line.rest;
+  if(ex!==e.ex){ const p=(S.program[S.draft.session]||[]).find(l=>l.ex===ex||l.alt===ex);
+    e.line = p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}; e.ex=ex;
+    const a=advice({...e.line, ex}); e.sets.forEach(x=>{ if(!x.done) x.w=wstr(a.w); }); }
+  e.line={...e.line, rmin, rmax, rest}; e.edited=true;
+  save(); closeModal(); render();
+}
+function moveEntry(i,d){ const a=S.draft.entries, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); closeModal(); render(); }
+// Séance modifiée = exercices différents du programme (ajout, retrait, remplacement hors alternative prévue) ou fourchette/repos changés
+function isModified(d, entries){
+  const plan=S.program[d.session]; if(!plan) return false;
+  if(d.entries.some(e=>e.edited && (e.line.rmin!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rmin || e.line.rmax!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rmax || e.line.rest!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rest))) return true;
+  const used=new Set(); for(const e of entries){ const k=plan.findIndex((l,ix)=>!used.has(ix)&&(l.ex===e.ex||l.alt===e.ex)); if(k<0) return true; used.add(k); }
+  return used.size!==plan.length;
+}
+const sessName = s => s.session + (s.modified?" – modifiée":"");
 function removeEntry(i){ if(confirm("Retirer cet exercice de la séance ?")){ S.draft.entries.splice(i,1); save(); render(); } }
 function addExercise(){
   modal(`<h2>Ajouter un exercice</h2>
@@ -711,13 +748,13 @@ function finishSession(){
   const unchecked = d.entries.reduce((a,e)=>a+e.sets.filter(s=>!s.done && num(s.r)>0).length,0);
   const empty = d.entries.reduce((a,e)=>a+e.sets.filter(s=>!(num(s.r)>0)).length,0);
   if(empty && !confirm(`${empty} série(s) sans reps ne seront pas enregistrées. Continuer ?`)) return;
-  const rec = {id:d.id||uid(), date:d.date, session:d.session, notes:d.notes||"", entries, created:d.id?(S.log.find(x=>x.id===d.id)||{}).created||Date.now():Date.now()};
+  const rec = {id:d.id||uid(), date:d.date, session:d.session, modified:isModified(d,entries), notes:d.notes||"", entries, created:d.id?(S.log.find(x=>x.id===d.id)||{}).created||Date.now():Date.now()};
   S.log = S.log.filter(x=>x.id!==rec.id); S.log.push(rec); S.draft=null; invalidate(); save();
   Timer.stop(); keepAwake(false);
   const recOf = e => (hist(e.ex).find(x=>x.sid===rec.id)||{}).rec;
   const prs = entries.filter(e=>isProg(recOf(e)));
   const vol = entries.reduce((a,e)=>a+volOf(e.sets),0), nsets = entries.reduce((a,e)=>a+e.sets.length,0);
-  modal(`<h2>Séance enregistrée 💪</h2>
+  modal(`<h2>Séance enregistrée 💪</h2><div class="small muted" style="margin:-4px 0 10px">${esc(sessName(rec))} · ${fdate(rec.date,true)}</div>
     <div class="kpis"><div class="kpi"><div class="v">${nsets}</div><div class="l">séries</div></div><div class="kpi"><div class="v">${fmt(vol,0)}</div><div class="l">kg soulevés</div></div></div>
     ${prs.length?`<div class="card"><h3>💪 ${prs.length} progrès aujourd'hui !</h3>${prs.map(e=>`<div class="small" style="margin:4px 0"><span class="chip gold">${REC_LABEL[recOf(e)]}</span> ${esc(e.ex)} : ${esc(summary(e.sets))}</div>`).join("")}</div>`:`<div class="muted small">Pas de progrès mesuré aujourd'hui, la régularité paie 😉</div>`}
     ${S.stretch.link[rec.session]&&S.stretch.routines[S.stretch.link[rec.session]]?`<button class="btn primary block" style="margin-top:14px" data-r="${esc(S.stretch.link[rec.session])}" onclick="startStretch(this.dataset.r)">🧘 Étirements ${esc(S.stretch.link[rec.session])} · ${Math.round(stretchSecs(S.stretch.link[rec.session])/60)} min</button>`:""}
@@ -756,14 +793,14 @@ function vHisto(){
     if(m!==month){ month=m; const d=toDate(s.date); html+=`<div class="small muted" style="margin:14px 4px 6px;text-transform:capitalize">${d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</div>`; }
     const prs = s.entries.filter(e=>isProg((hist(e.ex).find(x=>x.sid===s.id)||{}).rec)).length;
     const vol = s.entries.reduce((a,e)=>a+volOf(e.sets),0);
-    html += `<div class="card" onclick="showSession('${s.id}')"><div class="row between"><div><b>${esc(s.session)}</b> <span class="muted small">· ${DAYS[toDate(s.date).getDay()]} ${fdate(s.date)}</span></div>${prs?`<span class="chip gold">💪 ${prs}</span>`:""}</div>
+    html += `<div class="card" onclick="showSession('${s.id}')"><div class="row between"><div><b>${esc(sessName(s))}</b> <span class="muted small">· ${DAYS[toDate(s.date).getDay()]} ${fdate(s.date)}</span></div>${prs?`<span class="chip gold">💪 ${prs}</span>`:""}</div>
       <div class="small muted" style="margin-top:4px">${s.entries.length} exercices · ${s.entries.reduce((a,e)=>a+e.sets.length,0)} séries · ${fmt(vol,0)} kg</div></div>`;
   }
   $("#view").innerHTML = html;
 }
 function showSession(id){
   const s=S.log.find(x=>x.id===id); if(!s) return;
-  modal(`<h2>${esc(s.session)} · ${fdate(s.date,true)}</h2>
+  modal(`<h2>${esc(sessName(s))} · ${fdate(s.date,true)}</h2>
     ${s.entries.map(e=>{ const h=(hist(e.ex).find(x=>x.sid===s.id)||{}); return `<div class="list-item"><div class="grow"><div><b>${esc(e.ex)}</b> ${isProg(h.rec)?`<span class="chip gold">${REC_LABEL[h.rec]}</span>`:""}</div>
       <div class="small muted">${esc(summary(e.sets))}${e.rir!==null&&e.rir!==undefined?` · RIR ${e.rir}`:""}${e.notes?` · ${esc(e.notes)}`:""}</div></div><div class="small muted">${fmt(h.perf)}</div></div>`; }).join("")}
     ${s.notes?`<div class="small" style="margin-top:10px">📝 ${esc(s.notes)}</div>`:""}
@@ -1056,7 +1093,7 @@ function exportCSV(){
   const nf=v=>v===null||v===undefined||v===""?"":String(v).replace(".",",");
   const rows=[head];
   for(const s of sortedLog()) for(const e of s.entries){
-    const r=[fdate(s.date,true).replace(/(\d\d)\/(\d\d)\/(\d\d)/,"$1/$2/20$3"),s.session,e.ex];
+    const r=[fdate(s.date,true).replace(/(\d\d)\/(\d\d)\/(\d\d)/,"$1/$2/20$3"),sessName(s),e.ex];
     for(let i=0;i<max;i++){ const x=e.sets[i]; r.push(x?nf(x.w):"",x?nf(x.r):""); }
     r.push(nf(e.rir),e.notes||"",nf(perfOf(e.sets)),nf(volOf(e.sets))); rows.push(r);
   }
