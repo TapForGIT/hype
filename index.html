@@ -305,7 +305,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "1.17";
+const APP_VERSION = "1.19";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -389,9 +389,17 @@ function perfOf(sets){
 const volOf = sets => sets.reduce((a,s)=>a+(num(s.w)||0)*(num(s.r)||0),0);
 const topW = sets => Math.max(0,...sets.filter(s=>num(s.r)>0).map(s=>num(s.w)||0));
 const minR = sets => Math.min(...sets.filter(s=>num(s.r)>0).map(s=>num(s.r)));
-// reps moyennes sur les séries faites à la charge de travail (charge max de la séance)
-function avgTop(sets){ const v=sets.filter(s=>num(s.r)>0), t=topW(sets), a=v.filter(s=>(num(s.w)||0)===t); return a.length ? a.reduce((x,s)=>x+num(s.r),0)/a.length : 0; }
-// Types de progrès : ref = 1ère fois · pr = record de perf (1RM est.) · rp = plus de reps à charge égale ou supérieure · wp = nouvelle charge max
+// Charge de travail = la charge utilisée sur le plus de séries.
+// À égalité (ex. un poids différent à chaque série) : la plus lourde où tu as atteint le minimum de reps ; sinon la plus lourde.
+// Gère : série d'essai plus lourde, montée ou baisse après la 1re série, baisses successives, série dégressive, pyramide…
+function workW(sets, rmin){ const c={}, br={}; sets.filter(s=>num(s.r)>0).forEach(s=>{ const w=num(s.w)||0; c[w]=(c[w]||0)+1; br[w]=Math.max(br[w]||0,num(s.r)); });
+  const ok = w => rmin ? br[w]>=rmin : true;
+  let best=null,n=0; for(const k in c){ const w=Number(k);
+    if(best===null || c[k]>n || (c[k]===n && (ok(w)&&!ok(best) || (ok(w)===ok(best) && w>best)))){ best=w; n=c[k]; } } return best||0; }
+const workSets = (sets, rmin) => { const w=workW(sets, rmin); return sets.filter(s=>num(s.r)>0 && (num(s.w)||0)===w).map(s=>num(s.r)); };
+// reps moyennes sur les séries faites à la charge de travail
+function avgTop(sets, rmin){ const a=workSets(sets, rmin); return a.length ? a.reduce((x,r)=>x+r,0)/a.length : 0; }
+// Types de progrès : ref = 1ère fois · pr = record de perf (1RM est.) · rp = plus de reps à charge égale ou supérieure · wp = nouvelle charge de travail max
 const isProg = r => r==="pr"||r==="rp"||r==="wp";
 const REC_LABEL = {pr:"★ record", rp:"↑ reps", wp:"↑ charge", ref:"réf."};
 function summary(sets){
@@ -411,8 +419,8 @@ function allHist(){
   const map = {};
   for(const s of sortedLog()){
     for(const e of s.entries){
-      const p = perfOf(e.sets); if(p===null) continue;
-      (map[e.ex] = map[e.ex]||[]).push({date:s.date, session:s.session, sid:s.id, sets:e.sets, perf:p, vol:volOf(e.sets), top:topW(e.sets), minr:minR(e.sets), avg:avgTop(e.sets), rir:e.rir, notes:e.notes});
+      const p = perfOf(e.sets); if(p===null) continue; const rm = lineFor(s.session, e.ex).rmin;
+      (map[e.ex] = map[e.ex]||[]).push({date:s.date, session:s.session, sid:s.id, sets:e.sets, perf:p, vol:volOf(e.sets), top:workW(e.sets,rm), max:topW(e.sets), minr:Math.min(...workSets(e.sets,rm)), avg:avgTop(e.sets,rm), rm, rir:e.rir, notes:e.notes});
     }
   }
   for(const ex in map){
@@ -423,10 +431,10 @@ function allHist(){
       if(best===null){ x.rec="ref"; return; }
       if(x.perf>best){ x.rec="pr"; return; }
       const maxTop = Math.max(...before.map(y=>y.top));
-      if(x.top>0 && x.top>maxTop){ x.rec="wp"; return; }                 // nouvelle charge jamais utilisée
+      if(x.top>0 && x.top>maxTop && x.minr>=x.rm){ x.rec="wp"; return; } // nouvelle charge jamais utilisée, en tenant la fourchette
       const comp = before.filter(y=>y.top>=x.top);                        // séances à charge égale ou plus lourde
       const bestAvg = comp.length ? Math.max(...comp.map(y=>y.avg)) : null;
-      x.rec = (bestAvg!==null && x.avg>bestAvg+1e-9) ? "rp" : "";
+      x.rec = (bestAvg!==null && x.avg>bestAvg+1e-9 && x.top>=before[before.length-1].top) ? "rp" : ""; // pas de « ↑ reps » si la charge a baissé
     });
   }
   return (_histCache = map);
@@ -464,11 +472,12 @@ function advice(line){
   const last = h[h.length-1];
   if(!last.top) return last.minr>=line.rmax ? {txt:"⬆️ Ajoute du lest ou ralentis le mouvement", w:null} : {txt:"➡️ +1 rep sur chaque série", w:null};
   if(last.minr>=line.rmax){ const w=Math.round((last.top+incFor(line.ex))*100)/100; return {txt:`⬆️ Monte à ${fmt(w,2)} kg (vise ${line.rmin}+ reps)`, w, up:true}; }
-  // Trop lourd : séries à la charge max sous le minimum de la fourchette → on baisse (comme on monte quand c'est trop facile)
+  // Trop lourd : séries à la charge de travail sous le minimum de la fourchette → on baisse (comme on monte quand c'est trop facile)
   const atTop=last.sets.filter(x=>num(x.r)>0 && (num(x.w)||0)===last.top).map(x=>num(x.r)), miss=atTop.filter(r=>r<line.rmin);
   if(miss.length){
     const gap=line.rmin-Math.min(...miss), onlyLast=miss.length===1 && atTop[atTop.length-1]<line.rmin && gap===1 && atTop.length>1;
-    if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; const w=Math.max(0,Math.round((last.top-steps*inc)*100)/100);
+    if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; let w=Math.max(0,Math.round((last.top-steps*inc)*100)/100);
+      const okW=last.sets.filter(x=>num(x.r)>=line.rmin && (num(x.w)||0)<last.top).map(x=>num(x.w)||0); if(okW.length) w=Math.max(...okW);
       if(w>0) return {txt:`⬇️ Trop lourd : baisse à ${fmt(w,2)} kg (vise ${line.rmin}-${line.rmax} reps)`, w, down:true}; }
     return {txt:`➡️ Garde ${fmt(last.top,2)} kg, vise ${line.rmin} reps partout`, w:last.top};
   }
@@ -867,7 +876,7 @@ function showEx(ex){
   const last30=h.slice(-30);
   modal(`<h2>${esc(ex)}</h2><div class="small muted">${esc(inf.muscle)}${inf.portion?" · "+esc(inf.portion):""}</div>
     <div class="row wrap" style="margin:10px 0">${statusChip(st)}${st.code?`<span class="chip">Record ${fmt(st.best)}</span>`:""}<span class="chip">${h.length} séances</span></div>
-    <div class="card" style="padding:10px"><canvas id="cEx"></canvas><div class="legend"><span><i style="background:#3ecf8e"></i>Perf (1RM est.)</span><span><i style="background:#f4b183"></i>Charge max</span><span><i style="background:#ffd166"></i>Progrès</span></div></div>
+    <div class="card" style="padding:10px"><canvas id="cEx"></canvas><div class="legend"><span><i style="background:#3ecf8e"></i>Perf (1RM est.)</span><span><i style="background:#f4b183"></i>Charge de travail</span><span><i style="background:#ffd166"></i>Progrès</span></div></div>
     <div class="card" style="padding:10px"><h3>Volume par séance (kg)</h3><canvas id="cVol"></canvas></div>
     <table class="hist"><tr><th>Date</th><th>Séries</th><th>Perf</th><th></th></tr>
     ${[...h].reverse().map(x=>`<tr><td>${fdate(x.date,true)}</td><td>${esc(summary(x.sets))}</td><td>${fmt(x.perf)}</td><td style="white-space:nowrap">${x.rec?REC_LABEL[x.rec]:""}</td></tr>`).join("")}</table>
