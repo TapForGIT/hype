@@ -290,6 +290,21 @@ EX["Extension triceps overhead unilatérale poulie"]={ cam:{target:V(0,1.05,-0.2
       elbowPole:{L:V(-1,0,-0.3),R:V(0,0,1)}, kneePole:{L:V(-0.1,0,1),R:V(0.1,-0.3,1)}, footDir:{L:V(-0.1,0,1),R:V(0.1,-0.5,1)}}); }};
 }};
 
+EX["Chest press"]={ cam:{target:V(0,1.05,0.15),dist:3.5,h:1.4,ang:62}, build(scene){
+  floor(scene); const man=Man(scene);
+  const seat=box(0.38,0.07,0.38,MAT.pad); seat.position.set(0,0.47,0.05); scene.add(seat); fixed(scene,0.035,V(0,0.44,0.05),V(0,0,0.05));
+  const back=box(0.38,0.8,0.07,MAT.pad); back.position.set(0,0.96,-0.19); back.rotation.x=-6*D; scene.add(back);
+  fixed(scene,0.04,V(0,0,-0.34),V(0,1.9,-0.34)); fixed(scene,0.035,V(-0.5,1.9,-0.34),V(0.5,1.9,-0.34));
+  for(const x of [-0.5,0.5]) fixed(scene,0.035,V(x,1.9,-0.34),V(x,1.62,-0.34));
+  const arms=[rod(scene,0.026,MAT.steel),rod(scene,0.026,MAT.steel)], hdl=[rod(scene,0.022,MAT.dark),rod(scene,0.022,MAT.dark)];
+  const T=tiltVecs(-6), pelvis=V(0,0.6,0.0);
+  return { man, pose(t){ const h={}; let i=0; const e=t<=0?0:t>=1?1:t*t*(3-2*t);
+    for(const [k,s] of [['L',-1],['R',1]]){ h[k]=V(s*lerp(0.27,0.2,e),lerp(1.17,1.2,e),lerp(0.2,0.62,e));
+      between(arms[i],V(s*0.5,1.62,-0.34),h[k].clone().add(V(s*0.05,0.08,-0.02)));
+      between(hdl[i],h[k].clone().add(V(0,-0.075,0)),h[k].clone().add(V(0,0.075,0))); i++; }
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:h, foot:{L:V(-0.18,0.07,0.45),R:V(0.18,0.07,0.45)}, elbowPole:{L:V(-1,-0.6,-0.4),R:V(1,-0.6,-0.4)}, kneePole:kneeFwd, footDir:toesOut}); }};
+}};
+
 EX["Développé épaules machine"]={ cam:{target:V(0,1.15,0),dist:3.4,h:1.4,ang:50}, build(scene){
   floor(scene); const man=Man(scene);
   const seat=box(0.36,0.07,0.36,MAT.pad); seat.position.set(0,0.47,0.05); scene.add(seat); fixed(scene,0.035,V(0,0.44,0.05),V(0,0,0.05));

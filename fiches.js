@@ -64,6 +64,11 @@ window.FICHES = {
   cles:["Seul l'avant-bras bouge, le coude reste près de la tête.","Bonne amplitude derrière la tête pour étirer la longue portion.","Termine un bras puis change."],
   err:["Laisser le coude partir sur le côté.","Tourner le buste pour aider.","Raccourcir l'amplitude en bas du mouvement."],
   src:"Rédigé pour l'appli (consignes classiques, à valider)"},
+"Chest press":{
+  exec:["Règle le siège pour que les poignées arrivent au milieu de la poitrine.","Assis, dos et tête contre le dossier, pieds à plat.","Prends les poignées, coudes un peu sous la ligne des épaules.","Pousse devant toi jusqu'à bras presque tendus, puis reviens lentement jusqu'à sentir l'étirement des pecs."],
+  cles:["Omoplates serrées et basses tout au long de la série.","Garde la poitrine sortie, le dos reste collé.","Contrôle le retour : 2 à 3 secondes."],
+  err:["Décoller les épaules du dossier en fin de poussée.","Verrouiller les coudes.","Siège trop haut ou trop bas (poignées au niveau du cou ou du ventre)."],
+  src:"Rédigé pour l'appli (consignes classiques, à valider)"},
 "Développé épaules machine":{
   exec:["Règle le siège pour avoir les poignées à hauteur d'épaules.","Dos plaqué au dossier, pieds à plat.","Prise paumes vers l'avant, coudes légèrement devant le corps.","Pousse jusqu'à bras tendus sans verrouiller, puis redescends lentement."],
   cles:["Épaules basses, pas haussées.","Poitrine sortie, colonne neutre.","Descente contrôlée jusqu'à hauteur d'épaules."],
