@@ -269,6 +269,13 @@ canvas{width:100%;display:block}
 .exc .v{font-weight:800;font-size:21px;letter-spacing:-.03em;margin-top:6px}
 .exc canvas{width:100%;height:28px;margin-top:4px;display:block}
 .exc .f{font-size:11px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ztiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ztile{background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:9px 11px;text-align:left;color:var(--text);-webkit-appearance:none}
+.ztile .n{font-weight:800;font-size:15px;letter-spacing:-.01em}
+.ztile .s{font-size:11px;opacity:.6;margin-top:1px}
+.ztile.on{background:#fff;color:var(--bg);border-color:#fff}
+.tname{background:none!important;border:0!important;padding:0!important;font-weight:800;font-size:22px!important;letter-spacing:-.03em;color:var(--text);flex:1;min-width:0}
+.tname:focus{outline:none!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -284,7 +291,7 @@ canvas{width:100%;display:block}
 /* =====================================================================
    1. DONNÉES PAR DÉFAUT (modifiables ensuite dans l'appli)
    ===================================================================== */
-const MUSCLES = ["Pec haut","Pec milieu","Pec bas","Deltoïde antérieur","Deltoïde latéral","Deltoïde postérieur","Grand dorsal","Milieu du dos","Lombaires","Trapèzes","Biceps","Avant-bras","Triceps","Quadriceps","Ischios","Fessiers","Adducteurs","Abducteurs","Abdos","Mollets"];
+const MUSCLES = ["Pec haut","Pec milieu","Pec bas","Deltoïde antérieur","Deltoïde latéral","Deltoïde postérieur","Grand dorsal","Milieu du dos","Lombaires","Trapèzes","Biceps longue portion","Biceps courte portion","Brachial","Triceps longue portion","Triceps latéral et médial","Brachio-radial","Fléchisseurs et extenseurs","Droit fémoral","Vastes","Ischios (genou)","Ischios (hanche)","Grand fessier","Moyen fessier","Adducteurs","Abducteurs","Gastrocnémiens","Soléaire","Grand droit haut","Grand droit bas","Obliques"];
 
 // [nom, muscle principal, muscle secondaire, portion ciblée, incrément kg]
 const DEFAULT_EXERCISES = [
@@ -460,7 +467,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.15";
+const APP_VERSION = "2.16";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -506,6 +513,28 @@ function load(){
     if(!S.exercises.some(e=>e.name==="Chest press")) S.exercises.push({name:"Chest press",muscle:"Pec milieu",muscle2:"Triceps",portion:"Pec moyen (sternal)",inc:2.5});
     S.settings.level=S.settings.level||"inter"; S.targets=S.targets||{};
     S.musV26=true; save();
+  }
+  // v2.16 : bras, jambes et abdos découpés en parties (le programme et l'historique ne sont pas touchés)
+  if(!S.musV216){
+    const SPLIT={"Biceps":["Biceps longue portion","Biceps courte portion","Brachial"],"Triceps":["Triceps longue portion","Triceps latéral et médial"],"Avant-bras":["Brachio-radial","Fléchisseurs et extenseurs"],"Quadriceps":["Droit fémoral","Vastes"],"Ischios":["Ischios (genou)","Ischios (hanche)"],"Fessiers":["Grand fessier","Moyen fessier"],"Mollets":["Gastrocnémiens","Soléaire"],"Abdos":["Grand droit haut","Grand droit bas","Obliques"]};
+    const part=(g,e)=>{ const t=norm(e.name+" "+(e.portion||""));
+      switch(g){
+        case "Biceps": return /courte|pupitre|spider|preacher|larry/.test(t)?"Biceps courte portion":/brachial\b|marteau|hammer/.test(t)?"Brachial":"Biceps longue portion";
+        case "Triceps": return /longue|overhead|nuque|au-dessus|francais|skull/.test(t)?"Triceps longue portion":"Triceps latéral et médial";
+        case "Avant-bras": return /brachio|inverse|marteau|reverse|hammer/.test(t)?"Brachio-radial":"Fléchisseurs et extenseurs";
+        case "Quadriceps": return /leg extension|droit femoral|sissy/.test(t)?"Droit fémoral":"Vastes";
+        case "Ischios": return /leg curl|genou|nordic/.test(t)?"Ischios (genou)":"Ischios (hanche)";
+        case "Fessiers": return /abduct|moyen fessier|moyen/.test(t)?"Moyen fessier":"Grand fessier";
+        case "Mollets": return /assis|soleaire/.test(t)?"Soléaire":"Gastrocnémiens";
+        case "Abdos": return /obliq|rotation|russian|woodchop|bucheron|lateral/.test(t)?"Obliques":/relev|\bbas\b|leg raise|reverse/.test(t)?"Grand droit bas":"Grand droit haut";
+      } };
+    S.exercises.forEach(e=>{ for(const k of ["muscle","muscle2"]){ const m=e[k];
+      if(SPLIT[m]) e[k]=part(m,e);
+      else if(m==="Pectoraux") e[k]=/dips/.test(norm(e.name))?"Pec bas":"Pec milieu";
+      else if(m==="Dos") e[k]="Grand dorsal"; } });
+    const ml=[]; S.muscles.forEach(m=>{ if(SPLIT[m]) ml.push(...SPLIT[m]); else if(m!=="Pectoraux"&&m!=="Dos") ml.push(m); });
+    S.muscles=[...new Set(ml)];
+    S.musV216=true; save();
   }
 }
 function save(){
@@ -914,9 +943,10 @@ function enableDrag(container, onMove){
 // liste des exercices de la bibliothèque, avec recherche
 function pickExercise(title, cur, cb, allowNone){
   window._pickCb=cb;
-  const list=[...S.exercises].sort((a,b)=>(a.muscle||"").localeCompare(b.muscle||"")||a.name.localeCompare(b.name)); let m=null, gi=0, h="";
-  for(const e of list){ if(e.muscle!==m){ m=e.muscle; gi++; h+=`<div class="sec" data-group="${gi}">${esc(m||"Sans muscle")}</div>`; }
-    h+=`<div class="lrow tap" data-g="${gi}" data-search="${esc(e.name+" "+(e.muscle||"")+" "+(e.portion||""))}" data-n="${esc(e.name)}" onclick="pickDone(this.dataset.n)"><div class="grow"><div class="t" style="font-size:14px">${esc(e.name)}</div><div class="s">${esc(e.portion||"")}</div></div>${e.name===cur?ic("check","color:var(--c)"):""}</div>`; }
+  const zn=ZONES.map(z=>z[0]), zi=e=>{ const k=zn.indexOf(zoneOf(e.muscle)); return k<0?99:k; }, mo=m=>{ const k=S.muscles.indexOf(m); return k<0?999:k; };
+  const list=[...S.exercises].sort((a,b)=>zi(a)-zi(b)||mo(a.muscle)-mo(b.muscle)||a.name.localeCompare(b.name)); let m=null, gi=0, h="";
+  for(const e of list){ const z=zoneOf(e.muscle); if(z!==m){ m=z; gi++; h+=`<div class="sec" data-group="${gi}">${esc(z)}</div>`; }
+    h+=`<div class="lrow tap" data-g="${gi}" data-search="${esc(e.name+" "+(e.muscle||"")+" "+z)}" data-n="${esc(e.name)}" onclick="pickDone(this.dataset.n)"><div class="grow"><div class="t" style="font-size:14px">${esc(e.name)}</div><div class="s">${esc(e.muscle||"")}${e.muscle2?` · + ${esc(e.muscle2)}`:""}</div></div>${e.name===cur?ic("check","color:var(--c)"):""}</div>`; }
   openSheet(`<h2>${esc(title)}</h2><div class="search" style="margin-top:12px">${ic("search")}<input type="search" placeholder="Rechercher un exercice ou un muscle" oninput="filterList(this.value,'#pk')" autocomplete="off"></div>
     ${allowNone?`<button class="btn block" style="margin-top:10px" onclick="pickDone('')">Aucune</button>`:""}<div id="pk">${h}</div>`);
 }
@@ -1481,7 +1511,7 @@ function exWire(){ const c=$("#exCar"); if(!c) return; c.scrollLeft=(+c.dataset.
 function showEx(ex){
   const h=hist(ex), st=statusOf(ex), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
   window._exS=ex;
-  openSheet(`<div class="row between" style="align-items:flex-start"><div class="grow"><div class="kick">${esc(inf.muscle||"")}${inf.portion?" · "+esc(inf.portion):""}</div><h2>${esc(ex)}</h2></div>${infoBtn(ex,"")}</div>
+  openSheet(`<div class="row between" style="align-items:flex-start"><div class="grow"><div class="kick">${esc(inf.muscle||"")}${inf.muscle2?" · + "+esc(inf.muscle2):""}</div><h2>${esc(ex)}</h2></div>${infoBtn(ex,"")}</div>
     <div class="tiles t3" style="margin-top:12px"><div class="tile"><div class="v" style="color:var(--gold);font-size:21px">${st.best?fmt(st.best):(last?fmt(last.perf):"–")}</div><div class="l">record (1RM est.)</div></div>
       <div class="tile"><div class="v" style="font-size:21px">${last&&last.top?fmt(last.top,2):"–"}</div><div class="l">charge de travail</div></div>
       <div class="tile"><div class="v" style="font-size:15px;padding-top:4px;color:${ST_HEAD[st.code][0]}">● ${STATUS[st.code][1]}</div><div class="l">${h.length} séance${h.length>1?"s":""}</div></div></div>
@@ -1502,7 +1532,16 @@ function exChart(k){
     if(h.length) pick(h.length-1); }
 }
 /* Groupes de muscles et objectifs de séries (par niveau, ajustables) */
-const MGROUPS={"Poitrine":["Pec haut","Pec milieu","Pec bas"],"Dos":["Grand dorsal","Milieu du dos","Lombaires"]};
+const MGROUPS={"Poitrine":["Pec haut","Pec milieu","Pec bas"],"Dos":["Grand dorsal","Milieu du dos","Lombaires"],
+  "Biceps":["Biceps longue portion","Biceps courte portion","Brachial"],"Triceps":["Triceps longue portion","Triceps latéral et médial"],"Avant-bras":["Brachio-radial","Fléchisseurs et extenseurs"],
+  "Quadriceps":["Droit fémoral","Vastes"],"Ischios":["Ischios (genou)","Ischios (hanche)"],"Fessiers":["Grand fessier","Moyen fessier"],"Mollets":["Gastrocnémiens","Soléaire"],"Abdos":["Grand droit haut","Grand droit bas","Obliques"]};
+// zones du corps (Bibliothèque, choix du muscle)
+const ZONES=[["Pecs",["Poitrine"]],["Dos",["Dos","Trapèzes"]],["Épaules",["Deltoïde antérieur","Deltoïde latéral","Deltoïde postérieur"]],["Bras",["Biceps","Triceps","Avant-bras"]],["Jambes",["Quadriceps","Ischios","Fessiers","Adducteurs","Abducteurs","Mollets"]],["Abdos",["Abdos"]]];
+function zoneOf(m){ const g=groupOf(m); const z=ZONES.find(z=>z[1].includes(g)); return z?z[0]:"Autres"; }
+function zoneList(){ const z=ZONES.map(([n,gs])=>[n,gs.flatMap(g=>MGROUPS[g]?MGROUPS[g]:[g]).filter(m=>S.muscles.includes(m))]).filter(z=>z[1].length);
+  const known=new Set(z.flatMap(x=>x[1])), other=S.muscles.filter(m=>!known.has(m)); if(other.length) z.push(["Autres",other]); return z; }
+// nom court d'une partie dans son groupe : « Biceps longue portion » → « longue portion »
+function shortM(m){ const g=groupOf(m); if(g===m) return m; let t=m; if(t.toLowerCase().startsWith(g.toLowerCase()+" ")) t=t.slice(g.length+1); t=t.replace(/^\((.*)\)$/,"$1"); return t.charAt(0).toLowerCase()+t.slice(1); }
 const LEVELS={deb:"Débutant",inter:"Intermédiaire",adv:"Avancé"};
 // séries par semaine [min, max] ; "off" = non suivi.
 // Repères « volume landmarks » de Renaissance Periodization (MV / MEV / MAV / MRV) :
@@ -1540,7 +1579,7 @@ function vMuscles(){
     h+=`<div class="gl" style="padding:14px;margin-top:10px">${groups.map(g=>{ const v=gs[g]||0, t=targetOf(g), s_=groupStatus(g,v), mem=groupMembers(g);
       return `<div class="mb"><div class="row between small"><span style="font-weight:700">${esc(g)}</span><span><b>${fmt(v)}</b> <span class="muted tiny">${t?`· objectif ${t[0]}–${t[1]}`:"· non suivi"} · moy. ${fmt(gavg[g]||0)}</span></span></div>
         <div class="bt">${t?`<div class="zone" style="left:${p(t[0])}%;width:${Math.max(1,p(t[1])-p(t[0]))}%"></div>`:""}<div class="fill" style="width:${Math.max(v?2:0,p(v))}%;background:${stCss(s_.k)}"></div></div>
-        ${mem.length>1?`<div class="tiny muted" style="margin-top:4px">${mem.map(m=>`${esc(m.replace(/^Pec /,"pec ").replace(/^Grand /,"grand ").replace(/^Milieu /,"milieu ").replace(/^Lombaires/,"lombaires"))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
+        ${mem.length>1?`<div class="tiny muted" style="margin-top:4px">${mem.map(m=>`${esc(shortM(m))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
       <div class="legend" style="flex-wrap:wrap"><span><i style="background:rgba(74,222,128,.25);outline:1px dashed rgba(74,222,128,.6)"></i>objectif</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:var(--good)"></i>dans l'objectif</span><span><i style="background:var(--bad)"></i>au-dessus</span></div>`;
   } else {
     h+=`<div class="gl" style="margin-top:10px;padding:12px 4px 8px">${muscleMapSvg(cur,gs)}<div class="row" style="justify-content:space-around" ><span class="tiny muted">Face</span><span class="tiny muted">Dos</span></div></div>
@@ -1558,7 +1597,7 @@ const MAPD={"sil": ["M 100 60 C 108.5 60 113.4 61 115.9 66 C 124.4 71 140.3 70 1
 const MAP_HEAD_F='<path d="M86 50 C88 58 87 63 80 68 C90 70 110 70 120 68 C113 63 112 58 114 50 Z" fill="#272732"/><path d="M100 7 C112 7 119 16 119 28 C119 35 118 40 116 45 C113 52 107 57 100 57 C93 57 87 52 84 45 C82 40 81 35 81 28 C81 16 88 7 100 7 Z" fill="#30303C"/><ellipse cx="81" cy="31" rx="3.2" ry="6" fill="#30303C"/><ellipse cx="119" cy="31" rx="3.2" ry="6" fill="#30303C"/><path d="M85 22 C87 12 93 8 100 8 C107 8 113 12 115 22 C110 17 105 16 100 16 C95 16 90 17 85 22 Z" fill="#3A3A47"/>';
 const MAP_HEAD_B='<path d="M86 50 C88 58 87 63 80 68 C90 70 110 70 120 68 C113 63 112 58 114 50 Z" fill="#272732"/><path d="M100 7 C112 7 119 16 119 28 C119 35 118 40 116 45 C113 52 107 56 100 56 C93 56 87 52 84 45 C82 40 81 35 81 28 C81 16 88 7 100 7 Z" fill="#30303C"/><ellipse cx="81" cy="31" rx="3.2" ry="6" fill="#30303C"/><ellipse cx="119" cy="31" rx="3.2" ry="6" fill="#30303C"/><path d="M83 30 C83 15 90 8 100 8 C110 8 117 15 117 30 C113 26 107 24 100 24 C93 24 87 26 83 30 Z" fill="#3A3A47"/>';
 function muscleMapSvg(cur,gs){
-  const colOf=m=>{ if(!S.muscles.includes(m)) return "#4A4A56"; const g=groupOf(m), s_=groupStatus(g,gs[g]||0); if(s_.k==="off") return s_.col; return (cur[m]||0)>0?s_.col:"#8A8A98"; };
+  const colOf=m=>{ const mem=MGROUPS[m]?groupMembers(m):(S.muscles.includes(m)?[m]:[]); if(!mem.length) return "#4A4A56"; const g=groupOf(mem[0]), s_=groupStatus(g,gs[g]||0); if(s_.k==="off") return s_.col; return mem.some(x=>(cur[x]||0)>0)?s_.col:"#8A8A98"; };
   const mir=' transform="translate(200,0) scale(-1,1)"';
   const fig=(list,dx,head)=>{ let s=`<g transform="translate(${dx},4)">`;
     for(const sd of ["",mir]) s+=`<g${sd}>`+MAPD.sil.map(d=>`<path d="${d}" fill="#272732"/>`).join("")+`</g>`;
@@ -1567,10 +1606,10 @@ function muscleMapSvg(cur,gs){
   return `<svg id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos">${fig(MAPD.front,0,MAP_HEAD_F)+fig(MAPD.back,200,MAP_HEAD_B)}</svg>`;
 }
 function mapInfo(m){
-  const {cur,gs,gavg}=window._mm, g=groupOf(m), v=cur[m]||0, gv=gs[g]||0, t=targetOf(g), s_=groupStatus(g,gv), box=$("#bmInfo"); if(!box) return;
+  const {cur,gs,gavg}=window._mm, isG=!!MGROUPS[m], g=isG?m:groupOf(m), v=isG?(gs[g]||0):(cur[m]||0), gv=gs[g]||0, t=targetOf(g), s_=groupStatus(g,gv), box=$("#bmInfo"); if(!box) return;
   document.querySelectorAll("#mmap [data-m]").forEach(p=>{ const on=p.dataset.m===m; p.setAttribute("stroke",on?"#fff":"#07070C"); p.setAttribute("stroke-width",on?"2":"1.1"); });
   box.innerHTML=`<div class="row between"><div><div style="font-weight:800;font-size:16px">${esc(m)}</div>
-      <div class="small" style="color:${stCss(s_.k)};font-weight:700">${g!==m?`${esc(g)} : ${fmt(gv)} séries · `:""}${s_.txt}</div></div>
+      <div class="small" style="color:${stCss(s_.k)};font-weight:700">${g!==m?`${esc(g)} : ${fmt(gv)} séries · `:""}${s_.txt}</div>${isG&&groupMembers(g).length>1?`<div class="tiny muted" style="margin-top:3px">${groupMembers(g).map(x=>`${esc(shortM(x))} <b style="color:${cur[x]?"#fff":"var(--dim)"}">${fmt(cur[x]||0)}</b>`).join(" · ")}</div>`:""}</div>
     <div style="text-align:right"><b style="font-size:22px">${fmt(v)}</b><span class="muted small"> séries</span><div class="tiny muted">${t?`objectif ${t[0]}–${t[1]}${g!==m?" (groupe)":""}`:"non suivi"} · moy. ${fmt(gavg[g]||0)}</div></div></div>`;
 }
 function stopBody(){}
@@ -1732,41 +1771,69 @@ function saveStretch(){ const x={name:SE.name, reps:SE.mode==="reps"?(SE.reps||8
 /* Bibliothèque */
 function sessionsUsing(ex){ return S.rotation.filter(s=>(S.program[s]||[]).some(l=>l.ex===ex)); }
 function vBiblio(){
-  const mf=sub.mf||"all", list=[...S.exercises].map((e,i)=>({...e,i})).filter(e=>mf==="all"||e.muscle===mf).sort((a,b)=>(a.muscle||"").localeCompare(b.muscle||"")||a.name.localeCompare(b.name));
-  const counts={}; S.exercises.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
-  let h=`<div class="row"><div class="search grow">${ic("search")}<input type="search" placeholder="Exercice ou muscle" oninput="filterList(this.value,'#bib')" autocomplete="off"></div><button class="ib" style="width:42px;height:42px;background:#fff;color:var(--bg)" onclick="editEx(-1)" aria-label="Nouvel exercice">${ic("plus")}</button></div>
-    <div class="hscroll" style="margin-top:8px"><button class="chip ${mf==="all"?"on":""}" onclick="sub.mf='all';render()">Tous · ${S.exercises.length}</button>${S.muscles.filter(m=>counts[m]).map(m=>`<button class="chip ${mf===m?"on":""}" data-m="${esc(m)}" onclick="sub.mf=this.dataset.m;render()">${esc(m)}</button>`).join("")}</div><div id="bib">`;
-  let m=null, gi=0, open=false;
-  for(const e of list){
-    if(e.muscle!==m){ if(open) h+=`</div>`; m=e.muscle; gi++; h+=`<div class="sec" data-group="${gi}">${esc(m||"Sans muscle")} · ${counts[m]||0}</div><div class="gl" data-group="${gi}" style="overflow:hidden">`; open=true; }
-    const us=sessionsUsing(e.name);
-    h+=`<div class="lrow tap" data-g="${gi}" data-search="${esc(e.name+" "+(e.muscle||"")+" "+(e.muscle2||"")+" "+(e.portion||""))}" onclick="editEx(${e.i})"><div class="grow"><div class="t" style="font-size:14px">${esc(e.name)}</div>
-      <div class="s">${esc(e.portion||"")}${e.muscle2?` · + ${esc(e.muscle2)}`:""} · pas ${fmt(num(e.inc)??S.settings.inc,2)} kg</div></div>${us.length?`<span class="chip" style="${cvars(typeOf(us[0]))};background:var(--soft);color:var(--c)">${esc(us[0])}${us.length>1?` +${us.length-1}`:""}</span>`:""}</div>`;
-  }
-  if(open) h+=`</div>`;
-  $("#pv").innerHTML=h+`</div>`;
+  const Z=zoneList(), cnt=z=>S.exercises.filter(e=>z[1].includes(e.muscle)).length;
+  if(!Z.some(z=>z[0]===sub.bz)) sub.bz=Z.length?Z[0][0]:null;
+  const z=Z.find(x=>x[0]===sub.bz)||["",[]];
+  if(sub.bm && !z[1].includes(sub.bm)) sub.bm=null;
+  $("#pv").innerHTML=`<div class="row"><div class="search grow">${ic("search")}<input type="search" id="bibQ" placeholder="Rechercher un exercice" value="${esc(sub.bq||"")}" oninput="sub.bq=this.value;$('#bib').innerHTML=bibList()" autocomplete="off"></div><button class="ib" style="width:42px;height:42px;background:#fff;color:var(--bg);border:0" onclick="editEx(-1)" aria-label="Nouvel exercice">${ic("plus")}</button></div>
+    <div class="ztiles" style="margin-top:10px">${Z.map(x=>`<button class="ztile ${x[0]===sub.bz?"on":""}" data-z="${esc(x[0])}" onclick="sub.bz=this.dataset.z;sub.bm=null;render()"><div class="n">${esc(x[0])}</div><div class="s">${cnt(x)} exo${cnt(x)>1?"s":""}</div></button>`).join("")}</div>
+    <div id="bib">${bibList()}</div>`;
+}
+function bibList(){
+  const q=norm(sub.bq||"").trim(), Z=zoneList(), z=Z.find(x=>x[0]===sub.bz)||["",[]], order=m=>{ const k=S.muscles.indexOf(m); return k<0?999:k; };
+  const row=e=>{ const us=sessionsUsing(e.name);
+    return `<div class="lrow tap" data-i="${e.i}" onclick="editEx(+this.dataset.i)"><div class="grow" style="min-width:0"><div class="t ell" style="font-size:14px;${us.length?"":"color:var(--muted)"}">${esc(e.name)}</div>
+      <div class="s ell">${esc(e.muscle||"Sans muscle")}${e.muscle2?` · + ${esc(e.muscle2)}`:""}</div></div>${us.length?`<span class="chip" style="${cvars(typeOf(us[0]))};background:var(--soft);color:var(--c);flex:none">${esc(us[0])}${us.length>1?` +${us.length-1}`:""}</span>`:`<span class="tiny muted" style="flex:none">pas utilisé</span>`}</div>`; };
+  const all=S.exercises.map((e,i)=>({...e,i}));
+  if(q){ const r=all.filter(e=>norm(e.name+" "+(e.muscle||"")+" "+(e.muscle2||"")).includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+    return `<div class="sec">${r.length} résultat${r.length>1?"s":""}</div>`+(r.length?`<div class="gl" style="overflow:hidden">${r.map(row).join("")}</div>`:'<div class="empty">Aucun exercice trouvé.</div>'); }
+  const inZ=all.filter(e=>z[1].includes(e.muscle)), list=inZ.filter(e=>!sub.bm||e.muscle===sub.bm).sort((a,b)=>order(a.muscle)-order(b.muscle)||a.name.localeCompare(b.name));
+  const used=m=>inZ.some(e=>e.muscle===m);
+  return `<div class="hscroll" style="margin:10px 0 8px">${[null,...z[1].filter(used)].map(m=>`<button class="chip ${(sub.bm||null)===m?"on":""}" data-m="${esc(m||"")}" onclick="sub.bm=this.dataset.m||null;$('#bib').innerHTML=bibList()">${m?esc(m):"Tous"}</button>`).join("")}</div>`+
+    (list.length?`<div class="gl" style="overflow:hidden">${list.map(row).join("")}</div>`:'<div class="empty">Aucun exercice dans cette zone. Touche + pour en créer un.</div>');
 }
 let EX_E=null;
 function editEx(i){
-  const e = i>=0 ? S.exercises[i] : {name:"",muscle:S.muscles[0],muscle2:"",portion:"",inc:null};
-  EX_E={i, muscle:e.muscle, muscle2:e.muscle2||"", inc:e.inc};
-  const mp=(sel,k,none)=>(none?[""]:[]).concat(S.muscles).map(m=>`<button class="${m===sel?"on":""}" style="flex:0 0 auto;padding:7px 11px" data-m="${esc(m)}" data-k="${k}">${m?esc(m):"Aucun"}</button>`).join("");
+  const e = i>=0 ? S.exercises[i] : {name:"",muscle:"",muscle2:"",portion:"",inc:null};
+  EX_E={i, name:e.name, muscle:e.muscle, muscle2:e.muscle2||"", inc:e.inc};
+  const us=i>=0?sessionsUsing(e.name):[];
   closeModal();
-  const L=openSheet(`<h2>${i>=0?"Modifier l'exercice":"Nouvel exercice"}</h2>
-    <label>Nom</label><input id="eName" value="${esc(e.name)}" placeholder="Nom de l'exercice">
-    <div class="lb"><span>Muscle principal</span></div><div class="pills" id="eM1">${mp(e.muscle,"muscle")}</div>
-    <div class="lb"><span>Muscle secondaire</span></div><div class="pills" id="eM2">${mp(e.muscle2||"","muscle2",true)}</div>
-    <label>Portion ciblée</label><input id="ePor" value="${esc(e.portion)}" placeholder="longue portion…">
+  const L=openSheet(`<div class="kick" id="eKick"></div>
+    <div class="row" style="gap:8px"><input id="eName" class="tname" value="${esc(e.name)}" placeholder="Nom du nouvel exercice" autocomplete="off">${ic("pencil","color:var(--muted);flex:none")}</div>
+    <div class="lb"><span>Muscles travaillés</span></div>
+    <div class="gl" style="overflow:hidden"><button class="mrow" style="margin:0;padding:11px 12px" onclick="musclePick('muscle')"><span class="grow"><div class="tiny muted" style="font-weight:600">Principal</div><div id="eM1" style="font-size:15px"></div></span><span class="tiny muted" id="eZ1"></span>${ic("chevR","color:var(--muted)")}</button>
+      <button class="mrow" style="margin:0;padding:11px 12px;border-top:.5px solid var(--gb)" onclick="musclePick('muscle2')"><span class="grow"><div class="tiny muted" style="font-weight:600">Secondaire</div><div id="eM2" style="font-size:15px"></div></span><span class="tiny muted" id="eZ2"></span>${ic("chevR","color:var(--muted)")}</button></div>
     <div class="lb"><span>Pas de charge</span><span>pour le conseil et le carrousel</span></div><div class="pills" id="eInc" style="--pf:0 0 auto"><button class="${e.inc===null||e.inc===undefined||e.inc===""?"on":""}" data-v="">défaut (${fmt(S.settings.inc,2)})</button>${[0,...STEPS].map(s=>`<button class="${num(e.inc)===s?"on":""}" data-v="${s}">${s===0?"aucun":fmt(s,2)}</button>`).join("")}</div>
     ${i>=0?`<button class="btn block" style="margin-top:14px" data-n="${esc(e.name)}" onclick="showFiche(this.dataset.n)">${ic("info")} Voir la fiche</button>`:""}
-    <div class="row" style="margin-top:16px">${i>=0?`<button class="btn danger" style="flex:1" onclick="delEx(${i})">Supprimer</button>`:""}<button class="btn main" style="flex:1.6;font-size:16px" onclick="saveEx(${i})">Enregistrer</button></div>`);
-  L.el.querySelectorAll("#eM1 button,#eM2 button").forEach(b=>b.onclick=()=>{ EX_E[b.dataset.k]=b.dataset.m; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
+    <div class="row" style="margin-top:16px">${i>=0?`<button class="btn danger" style="flex:1" onclick="delEx(${i})">Supprimer</button>`:""}<button class="btn main" style="flex:1.6;font-size:16px" onclick="saveEx(${i})">Enregistrer</button></div>`,
+    {style:EX_E.sty=us.length?cvars(typeOf(us[0])):cvars("other")});
+  exMuscRefresh();
   L.el.querySelectorAll("#eInc button").forEach(b=>b.onclick=()=>{ EX_E.inc=b.dataset.v===""?null:+b.dataset.v; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
+  if(i<0) setTimeout(()=>{ const n=L.el.querySelector("#eName"); if(n) n.focus(); },250);
 }
+function exMuscRefresh(){ if(!$("#eM1")) return;
+  $("#eM1").textContent=EX_E.muscle||"À choisir"; $("#eZ1").textContent=EX_E.muscle?zoneOf(EX_E.muscle):"";
+  $("#eM2").textContent=EX_E.muscle2||"Aucun"; $("#eZ2").textContent=EX_E.muscle2?zoneOf(EX_E.muscle2):"";
+  const us=sessionsUsing(EX_E.name||""); $("#eKick").textContent=(EX_E.muscle?zoneOf(EX_E.muscle):"Nouvel exercice")+(EX_E.i>=0?(us.length?` · utilisé dans ${us.join(", ")}`:" · pas utilisé"):""); }
+// choix d'un muscle : zone, puis partie
+function musclePick(k, zone){
+  const cur=EX_E[k], Z=zoneList(), z0=zone||(cur?zoneOf(cur):null)||(EX_E.muscle?zoneOf(EX_E.muscle):Z[0][0]), z=Z.find(x=>x[0]===z0)||Z[0];
+  const rows=[]; let lastG=null;
+  z[1].forEach(m=>{ const g=groupOf(m), grp=MGROUPS[g]&&groupMembers(g).length>1; if(grp&&g!==lastG) rows.push(`<div class="tiny muted" style="font-weight:700;padding:10px 12px 2px">${esc(g)}</div>`); else if(!grp&&lastG&&MGROUPS[lastG]) rows.push(`<div style="height:8px"></div>`); lastG=g;
+    rows.push(`<button class="mrow" style="margin:0;padding:11px 12px;${m===cur?"color:var(--c)":""}" data-m="${esc(m)}" onclick="musclePicked('${k}',this.dataset.m)"><span class="grow">${esc(m)}</span>${m===cur?ic("check","color:var(--c)"):""}</button>`); });
+  const html=`<div class="tiny muted" style="font-weight:700">${esc(EX_E.name||$("#eName").value||"Nouvel exercice")}</div><h2>${k==="muscle"?"Muscle principal":"Muscle secondaire"}</h2>
+    ${k==="muscle2"?`<button class="btn block" style="margin-top:12px;${cur?"":"border:2px solid var(--c)"}" onclick="musclePicked('muscle2','')">Aucun muscle secondaire</button>`:""}
+    <div class="ztiles" style="margin-top:12px">${Z.map(x=>`<button class="ztile ${x[0]===z[0]?"on":""}" data-z="${esc(x[0])}" onclick="musclePick('${k}',this.dataset.z)"><div class="n">${esc(x[0])}</div></button>`).join("")}</div>
+    <div class="lb"><span>Quelle partie ?</span></div><div class="gl" style="overflow:hidden">${rows.join("")}</div>`;
+  const top=LAYERS[LAYERS.length-1];
+  if(zone && top && top.el.dataset.mp) setSheet(top,html); else { const L=openSheet(html,{style:EX_E.sty}); L.el.dataset.mp="1"; }
+}
+function musclePicked(k,m){ EX_E[k]=m; if(k==="muscle"&&EX_E.muscle2===m) EX_E.muscle2=""; closeTop(); exMuscRefresh(); }
 function saveEx(i){
   const n=$("#eName").value.trim(); if(!n){ toast("Donne un nom à l'exercice"); return; }
+  if(!EX_E.muscle){ toast("Choisis le muscle principal"); return; }
   if(S.exercises.some((x,k)=>x.name===n&&k!==i)){ toast("Cet exercice existe déjà"); return; }
-  const e={name:n, muscle:EX_E.muscle, muscle2:EX_E.muscle2, portion:$("#ePor").value.trim(), inc:EX_E.inc};
+  const e={name:n, muscle:EX_E.muscle, muscle2:EX_E.muscle2, portion:i>=0?(S.exercises[i].portion||""):"", inc:EX_E.inc};
   if(i>=0){
     const old=S.exercises[i].name;
     if(old!==n){ // renommage : on met à jour partout
@@ -2088,7 +2155,7 @@ function showFiche(name){
   const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join("");
   const prevBox=document.getElementById("v3d"); if(prevBox) prevBox.id="v3d-old";
   openSheet(`<div class="fiche"><div class="mhead"><div class="grab"></div><h2>${esc(name)}</h2></div>
-    <div class="row wrap" style="margin-bottom:8px;gap:6px">${inf.muscle?`<span class="chip c">${esc(inf.muscle)}</span>`:""}${inf.muscle2?`<span class="chip">+ ${esc(inf.muscle2)}</span>`:""}${inf.portion?`<span class="chip">${esc(inf.portion)}</span>`:""}</div>
+    <div class="row wrap" style="margin-bottom:8px;gap:6px">${inf.muscle?`<span class="chip c">${esc(inf.muscle)}</span>`:""}${inf.muscle2?`<span class="chip">+ ${esc(inf.muscle2)}</span>`:""}${st&&inf.portion?`<span class="chip">${esc(inf.portion)}</span>`:""}</div>
     <div class="v3d" id="v3d"><div class="ph">Chargement du visuel…</div></div>
     ${f?`<h3>Exécution</h3><ol>${li(f.exec)}</ol><h3>Points clés</h3><ul>${li(f.cles)}</ul><h3>Erreurs fréquentes</h3><ul>${li(f.err)}</ul>${f.src?`<div class="tiny muted">Source des consignes : ${esc(f.src)}</div>`:""}`
        :`<div class="small muted" style="margin-top:12px">Fiche détaillée à venir pour cet exercice.</div>`}</div>`,
@@ -2102,7 +2169,7 @@ function showFiche(name){
 function tutoSteps(){
   const cs=k=>cvars(k), wk=["push","pull","legs",null,"push",null,null];
   const week=`<div class="week">${wk.map((t,k)=>`<div class="d ${k===5?"today":""}"><i style="${t?`background:${TCOL[t][0]}`:""}"></i>${"LMMJVSD"[k]}</div>`).join("")}</div>`;
-  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":5,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps":12,"Triceps":16,"Avant-bras":3,"Quadriceps":9,"Ischios":8,"Fessiers":4,"Adducteurs":2,"Abducteurs":2,"Abdos":0};
+  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":5,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps longue portion":6,"Biceps courte portion":4,"Brachial":2,"Triceps longue portion":8,"Triceps latéral et médial":8,"Brachio-radial":3,"Vastes":6,"Droit fémoral":3,"Ischios (genou)":4,"Ischios (hanche)":4,"Grand fessier":4,"Adducteurs":2,"Abducteurs":2};
   const map=muscleMapSvg(demoCur,groupSets(demoCur)).replace('id="mmap"','');
   const bar=(g,v,lo,hi,col)=>`<div style="margin-bottom:9px"><div class="row between" style="font-size:12px"><b>${g}</b><span class="muted">${v}</span></div><div style="height:9px;border-radius:6px;background:rgba(255,255,255,.07);position:relative;margin-top:4px"><div style="position:absolute;top:0;bottom:0;left:${lo}%;width:${hi-lo}%;border-radius:6px;background:rgba(74,222,128,.12);border:.5px dashed rgba(74,222,128,.5)"></div><div style="position:absolute;left:0;top:2px;bottom:2px;border-radius:5px;width:${v*3.4}%;background:${col}"></div></div></div>`;
   // carrousel figé, identique à celui de la saisie
