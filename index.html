@@ -453,7 +453,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.12";
+const APP_VERSION = "2.13";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -923,6 +923,7 @@ let view = "seance", sub = {};
 function go(v, s){
   const changed = v!==view || (s!==undefined && sub[v]!==s);
   if(!changed) return;
+  if(typeof PORD!=="undefined") PORD=null;
   view=v; if(s!==undefined) sub[v]=s; render();
   window.scrollTo(0,0);
 }
@@ -1183,7 +1184,7 @@ function swapAlt(i){
 let EE=null;
 function editEntry(i){
   const e=S.draft.entries[i], l=e.line, n=S.draft.entries.length; EE={i, ex:e.ex};
-  const L=openSheet(`<div class="row between"><div class="kick">Pour cette séance seulement</div><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="saveEntry(${i})">${ic("check")} Valider</button></div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
+  const L=openSheet(`<div class="kick">Pour cette séance seulement</div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeRcb")}
     <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div><div class="wheel" id="eeW"></div>
     <div class="lb"><span>Ordre dans la séance</span></div>
@@ -1560,18 +1561,27 @@ function vProgramme(){
 }
 function progmGo(v){ segGo("programme","programme",v); }
 function vProgSeances(){
-  const cur = sub.prog && S.program[sub.prog] ? sub.prog : S.rotation[0], k=S.rotation.indexOf(cur), L=S.program[cur]||[];
+  const cur = sub.prog && S.program[sub.prog] ? sub.prog : S.rotation[0], k=S.rotation.indexOf(cur);
+  if(PORD && (PORD.kind!=="prog"||PORD.key!==cur)) PORD=null;
+  const L=PORD?PORD.list:(S.program[cur]||[]);
   $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="sub.prog=this.dataset.s;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addSessionType()">+ Nouvelle séance</button></div>
     <div class="gl" style="margin-top:10px;overflow:hidden;${cvars(typeOf(cur))}">
       <div class="row between" style="padding:14px 12px 8px"><div class="grow"><div class="kick">Séance ${k+1} sur ${S.rotation.length}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(cur)}</div></div><button class="ib" onclick="sessMenuP(${k})" aria-label="Actions de la séance">${ic("dots")}</button></div>
-      <div id="plist">${L.map((l,i)=>`<div class="lrow"><span class="grip-h" aria-label="Déplacer">${ic("grip")}</span><div class="grow tap" onclick="editLine(${k},${i})"><div class="t ell" style="font-size:14px">${esc(l.ex)}</div>
+      ${ordBar()}<div id="plist">${L.map((l,i)=>`<div class="lrow"><span class="grip-h" aria-label="Déplacer">${ic("grip")}</span><div class="grow tap" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editLine(${k},${i})`}"><div class="t ell" style="font-size:14px">${esc(l.ex)}</div>
           <div class="s">${l.sets} × ${l.rmin}–${l.rmax} · ${mmss(l.rest||S.settings.rest)}${l.alt?` · ↔ ${esc(l.alt)}`:""}${l.reglages?` · ⚙ ${esc(l.reglages)}`:""}</div></div>${infoBtn(l.ex)}</div>`).join("")}</div>
       ${L.length?"":'<div class="empty" style="padding:14px">Aucun exercice.</div>'}
       <div style="padding:6px 12px 12px"><button class="btn dashed block" onclick="editLine(${k},-1)">+ Ajouter un exercice</button></div></div>
     <div class="tiny muted" style="margin:10px 4px">Maintiens ${ic("grip")} puis fais glisser pour changer l'ordre.</div>`;
-  enableDrag($("#plist"),(f,t)=>{ moveArr(S.program[cur],f,t); save(); render(); });
+  enableDrag($("#plist"),(f,t)=>{ if(!PORD) PORD={kind:"prog",key:cur,list:[...(S.program[cur]||[])]}; moveArr(PORD.list,f,t); render(); });
 }
+// nouvel ordre en attente : affiché tout de suite, enregistré seulement avec Valider
+let PORD=null;
+function ordBar(){ if(!PORD) return "";
+  return `<div class="row" style="gap:8px;margin:2px 12px 8px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--soft);border:.5px solid var(--c)">
+    <span class="grow small" style="font-weight:700">Nouvel ordre</span>
+    <button class="btn sm" onclick="PORD=null;render()">Annuler</button><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="ordSave()">${ic("check")} Valider</button></div>`; }
+function ordSave(){ if(!PORD) return; if(PORD.kind==="prog") S.program[PORD.key]=PORD.list; else S.stretch.routines[PORD.key]=PORD.list; PORD=null; save(); render(); toast("Ordre enregistré"); }
 function sessMenuP(k){ const s=S.rotation[k], n=S.rotation.length;
   openSheet(`<h2>${esc(s)}</h2><div style="margin-top:8px">
     ${rowBtn("pencil","Renommer",`closeModal();renameSessionUI(${k})`)}
@@ -1613,7 +1623,7 @@ function editLine(k, i){
   if(!LE || LE.k!==k || LE.i!==i){ const l=S.program[sess][i]; LE={k,i,...l}; }
   const n=(S.program[sess]||[]).length, sets=[1,2,3,4,5,6]; if(!sets.includes(LE.sets)) sets.push(LE.sets);
   closeModal();
-  openSheet(`<div class="row between"><div class="kick">${esc(sess)} · ${i>=0?`exercice ${i+1}`:"nouvel exercice"}</div><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="saveLine(${k},${i})">${ic("check")} Valider</button></div>
+  openSheet(`<div class="kick">${esc(sess)} · ${i>=0?`exercice ${i+1}`:"nouvel exercice"}</div>
     <div class="row between"><h2 class="grow" id="leN">${esc(LE.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Changer d\\'exercice',LE.ex,x=>{ if(x){ LE.ex=x; $('#leN').textContent=x; } })">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
     <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
@@ -1638,16 +1648,18 @@ function delLine(k,i){ const sess=S.rotation[k]; if(confirm("Retirer cet exercic
 /* Étirements (programme) */
 function vStretchProg(){
   const R=S.stretch.routines, keys=Object.keys(R), open=sub.ropen&&R[sub.ropen]?sub.ropen:keys[0];
+  if(PORD && (PORD.kind!=="etir"||PORD.key!==open)) PORD=null;
+  const RL=r=>PORD&&r===open?PORD.list:R[r];
   const after=r=>S.rotation.filter(s=>S.stretch.link[s]===r);
   $("#pv").innerHTML=`<div class="tiny muted" style="margin:0 4px 10px">À part de la muscu : ne compte ni dans tes séances ni dans tes stats.</div><div style="${STRETCH_VARS}">`+
     keys.map((r,ri)=>{ const op=r===open, a=after(r);
       return `<div class="gl" style="margin-bottom:7px;overflow:hidden;${svars(r)}"><div class="row between tap" style="padding:12px" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()">
         <div class="grow"><div style="font-weight:800;font-size:${op?20:16}px">${esc(r)}</div><div class="tiny muted">${R[r].length} étirement${R[r].length>1?"s":""} · ${Math.round(stretchSecs(r)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>
         ${op?`<button class="ib" data-r="${esc(r)}" onclick="event.stopPropagation();routineMenu(this.dataset.r)" aria-label="Actions">${ic("dots")}</button>`:ic("chevD","color:var(--muted)")}</div>
-        ${op?`<div id="rl${ri}">${R[r].map((x,i)=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow tap" data-r="${esc(r)}" onclick="editStretch(this.dataset.r,${i})"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")||'<div class="empty" style="padding:12px">Aucun étirement.</div>'}</div>
+        ${op?`${ordBar()}<div id="rl${ri}">${RL(r).map((x,i)=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow tap" data-r="${esc(r)}" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editStretch(this.dataset.r,${i})`}"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")||'<div class="empty" style="padding:12px">Aucun étirement.</div>'}</div>
         <div class="row" style="padding:6px 12px 12px"><button class="btn dashed grow" data-r="${esc(r)}" onclick="editStretch(this.dataset.r,-1)">+ Ajouter</button><button class="btn main grow" style="font-size:15px;padding:12px" data-r="${esc(r)}" onclick="startStretch(this.dataset.r)">Lancer</button></div>`:""}</div>`; }).join("")+
     `<button class="btn dashed block" onclick="addRoutine()">+ Nouvelle routine</button></div>`;
-  const ri=keys.indexOf(open); if(ri>=0&&$("#rl"+ri)) enableDrag($("#rl"+ri),(f,t)=>{ moveArr(S.stretch.routines[open],f,t); save(); render(); });
+  const ri=keys.indexOf(open); if(ri>=0&&$("#rl"+ri)) enableDrag($("#rl"+ri),(f,t)=>{ if(!PORD) PORD={kind:"etir",key:open,list:[...S.stretch.routines[open]]}; moveArr(PORD.list,f,t); render(); });
 }
 function routineMenu(r){
   openSheet(`<h2>${esc(r)}</h2><div style="margin-top:8px">
@@ -1668,7 +1680,7 @@ function editStretch(r,i){
 }
 function seRender(){
   const L=LAYERS[LAYERS.length-1];
-  setSheet(L,`<div class="row between"><div class="kick">${esc(SE.r)}</div><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="saveStretch()">${ic("check")} Valider</button></div><div class="row between"><h2 class="grow">${esc(SE.name)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickStretch()">Changer ${ic("chevR")}</button></div>
+  setSheet(L,`<div class="kick">${esc(SE.r)}</div><div class="row between"><h2 class="grow">${esc(SE.name)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickStretch()">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Type</span></div><div class="pills"><button class="${SE.mode==="dur"?"on":""}" onclick="SE.mode='dur';SE.dur=SE.dur||30;seRender()">Durée</button><button class="${SE.mode==="reps"?"on":""}" onclick="SE.mode='reps';SE.reps=SE.reps||8;seRender()">Répétitions</button></div>
     ${SE.mode==="dur"?`<div class="lb"><span>Durée</span><b id="seV">${SE.dur||30} s</b></div>${slider("seD",10,120,5,SE.dur||30,"SE.dur=+this.value;$('#seV').textContent=this.value+' s'")}`
       :`<div class="lb"><span>Répétitions</span><b id="seV">${SE.reps||8}</b></div>${slider("seD",2,30,1,SE.reps||8,"SE.reps=+this.value;$('#seV').textContent=this.value")}`}
@@ -1702,7 +1714,7 @@ function editEx(i){
   EX_E={i, muscle:e.muscle, muscle2:e.muscle2||"", inc:e.inc};
   const mp=(sel,k,none)=>(none?[""]:[]).concat(S.muscles).map(m=>`<button class="${m===sel?"on":""}" style="flex:0 0 auto;padding:7px 11px" data-m="${esc(m)}" data-k="${k}">${m?esc(m):"Aucun"}</button>`).join("");
   closeModal();
-  const L=openSheet(`<div class="row between"><h2>${i>=0?"Modifier l'exercice":"Nouvel exercice"}</h2><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="saveEx(${i})">${ic("check")} Valider</button></div>
+  const L=openSheet(`<h2>${i>=0?"Modifier l'exercice":"Nouvel exercice"}</h2>
     <label>Nom</label><input id="eName" value="${esc(e.name)}" placeholder="Nom de l'exercice">
     <div class="lb"><span>Muscle principal</span></div><div class="pills" id="eM1">${mp(e.muscle,"muscle")}</div>
     <div class="lb"><span>Muscle secondaire</span></div><div class="pills" id="eM2">${mp(e.muscle2||"","muscle2",true)}</div>
