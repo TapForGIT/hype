@@ -450,7 +450,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.10";
+const APP_VERSION = "2.11";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -755,10 +755,10 @@ function lineChart(c, series, labels, h=200, step){
   tickVals.forEach(v=>{ const y=Y(v); ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-R,y); ctx.stroke(); ctx.fillText(fmt(v,st<1?1:0),2,y+3); });
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=Math.max(L,Math.min(w-tw,X(i)-tw/2)); if(x+tw<edge-14){ ctx.fillText(t,x,h-6); edge=x; } }
   series.forEach(s=>{
-    ctx.strokeStyle=s.color; ctx.lineWidth=s.width||2.4; ctx.lineJoin="round"; ctx.beginPath(); let started=false;
+    if(s.line!==false){ ctx.strokeStyle=s.color; ctx.lineWidth=s.width||2.4; ctx.lineJoin="round"; if(s.dash) ctx.setLineDash(s.dash); ctx.beginPath(); let started=false;
     s.values.forEach((v,i)=>{ if(v===null||v===undefined) return; if(!started){ctx.moveTo(X(i),Y(v));started=true;} else ctx.lineTo(X(i),Y(v)); });
-    ctx.stroke();
-    if(s.dots!==false) s.values.forEach((v,i)=>{ if(v===null||v===undefined) return; const m=s.marks&&s.marks[i]; if(!m && n>20) return; ctx.fillStyle=m?"#FFC857":s.color; ctx.beginPath(); ctx.arc(X(i),Y(v),m?4:2.2,0,7); ctx.fill(); });
+    ctx.stroke(); ctx.setLineDash([]); }
+    if(s.dots!==false) s.values.forEach((v,i)=>{ if(v===null||v===undefined) return; const m=s.marks&&s.marks[i]; if(!m && n>20 && !s.alldots) return; ctx.fillStyle=m?"#FFC857":s.color; ctx.beginPath(); ctx.arc(X(i),Y(v),m?4:(s.r||2.2),0,7); ctx.fill(); });
   });
 }
 // hi = barre mise en avant (par défaut la dernière), fv = texte de sa valeur, onPick(i) = toucher une barre
@@ -1389,7 +1389,7 @@ function heSave(){
 function vProgres(){
   const t=sub.progres||"bilan";
   let h=`<div class="ptitle">Progrès</div>`+segHtml([["bilan","Bilan"],["exos","Exercices"],["muscles","Muscles"]], t, "progGo");
-  if(!S.log.length){ $("#view").innerHTML=h+`<div class="empty">Tes stats apparaîtront après ta première séance.</div>`; return; }
+  if(!S.log.length){ $("#view").innerHTML=h+(t==="bilan"?bodyCarousel():"")+`<div class="empty">Tes stats d'entraînement apparaîtront après ta première séance.</div>`; return; }
   $("#view").innerHTML=h+`<div id="pv"></div>`;
   ({bilan:vBilan, exos:vExos, muscles:vMuscles})[t]();
 }
@@ -1405,8 +1405,8 @@ function vBilan(){
   const recents=[]; for(const ex in all) all[ex].forEach(x=>{ if(isProg(x.rec)) recents.push({ex,...x}); }); recents.sort((a,b)=>a.date<b.date?1:-1);
   const f0=Math.max(0,ton.findIndex(v=>v>0)); weeks.splice(0,f0); ton.splice(0,f0); nses.splice(0,f0);
   const bc=sub.bchart||"ton", mname=toDate(today).toLocaleDateString("fr-FR",{month:"long"});
-  $("#pv").innerHTML=`
-    <div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center">
+  $("#pv").innerHTML=bodyCarousel()+`
+    <div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center;margin-top:7px">
       <div><div class="tiny muted">Progrès en ${mname}</div><div style="font-weight:800;font-size:52px;letter-spacing:-.05em;line-height:1;color:var(--gold)">${progM}</div><div class="tiny muted">dont ${prM} ★ records</div></div>
       <div class="grow" style="display:flex;flex-direction:column;gap:5px">
         <div class="tile row between" style="padding:8px 10px"><span class="tiny muted">semaine</span><b>${sessW}<span class="muted">/${S.settings.objWeek}</span></b></div>
@@ -1739,15 +1739,9 @@ const bodySorted = () => [...S.body].sort((x,y)=>x.date<y.date?-1:x.date>y.date?
 const avg7 = d => { const v=S.body.filter(x=>x.weight&&x.date>addDays(d,-7)&&x.date<=d).map(x=>x.weight); return v.length?v.reduce((a,c)=>a+c,0)/v.length:null; };
 function backupAge(){ return S.lastBackup ? Math.floor((Date.now()-new Date(S.lastBackup).getTime())/86400000) : null; }
 function vPlus(){
-  const b=bodySorted().filter(x=>x.weight), last=b[b.length-1], a=last?avg7(last.date):null, a30=last?avg7(addDays(last.date,-30)):null;
   const age=backupAge(), warn=S.log.length && (age===null || age>7);
   $("#view").innerHTML=`<div class="ptitle">Plus</div>
-    <div class="gl tap" style="padding:14px;margin-top:12px;display:flex;align-items:center;gap:12px" onclick="corpsSheet()">
-      <div class="grow"><div class="tiny muted">Poids · moyenne 7 jours</div><div style="font-weight:800;font-size:38px;letter-spacing:-.04em;line-height:1">${a?fmt(a):"–"}<small style="font-size:14px;color:var(--muted)"> kg</small></div>
-        <div class="tiny" style="font-weight:700;color:${a&&a30?(a>=a30?"var(--good)":"var(--legs)"):"var(--muted)"}">${a&&a30?`${a>=a30?"+":"−"}${fmt(Math.abs(a-a30))} kg en 30 jours`:last?"Continue tes pesées":"Ajoute ta première pesée"}</div></div>
-      <canvas id="cBodyS" style="width:84px"></canvas>
-      <span class="ib" style="width:38px;height:38px;background:#fff;color:var(--bg)">${ic("plus")}</span></div>
-    ${warn?`<div class="gl tap" style="padding:11px 13px;margin-top:7px;display:flex;align-items:center;gap:10px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)" onclick="exportJSON()">
+    ${warn?`<div class="gl tap" style="padding:11px 13px;margin-top:12px;display:flex;align-items:center;gap:10px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)" onclick="exportJSON()">
       ${ic("upload","font-size:22px;color:var(--legs)")}<div class="grow"><div style="font-weight:800;font-size:14px">${age===null?"Aucune sauvegarde pour l'instant":`Dernière sauvegarde il y a ${age} jours`}</div><div class="tiny muted">Exporte-la pour ne rien perdre</div></div><span class="chip" style="background:var(--legs);color:#3A1406;padding:6px 11px">Sauver</span></div>`:""}
     <div class="sec">Réglages</div><div class="gl" style="overflow:hidden">
       ${plusRow("target","#5EE6FF","Objectifs",`${S.settings.objWeek} / sem. · ${LEVELS[S.settings.level||"inter"].toLowerCase()}`,"objSheet()")}
@@ -1759,32 +1753,36 @@ function vPlus(){
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
     <div class="tiny muted" style="text-align:center;margin-top:14px">Muscu PPL · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
-  const c=$("#cBodyS"); if(c&&b.length>1) spark(c, b.slice(-20).map(x=>x.weight), "#5EE6FF");
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="ib sm" style="border:0;border-radius:9px;background:${col}22;color:${col}">${ic(i)}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
-let BM="weight";
-function corpsSheet(){ if(LAYERS.length&&LAYERS[LAYERS.length-1].o.corps) setSheet(LAYERS[LAYERS.length-1],corpsHtml()); else openSheet(corpsHtml(),{corps:true, onClose:render}); requestAnimationFrame(()=>setTimeout(corpsAfter,0)); }
-function corpsHtml(){
-  const m=BODY_M.find(x=>x[0]===BM), b=bodySorted(), withM=b.filter(x=>x[BM]);
-  return `<h2>Corps</h2><div class="hscroll" style="margin-top:10px">${BODY_M.map(x=>`<button class="chip ${x[0]===BM?"on":""}" onclick="BM='${x[0]}';corpsSheet()">${x[1]}</button>`).join("")}</div>
-    ${withM.length>1?`<canvas id="cBody" style="margin-top:12px"></canvas>${BM==="weight"?'<div class="legend" style="justify-content:flex-start"><span><i style="background:rgba(255,255,255,.35)"></i>pesée</span><span><i style="background:var(--push)"></i>moyenne 7 jours</span></div>':""}`:`<div class="small muted" style="margin:12px 2px">${withM.length?"Encore une mesure pour voir la courbe.":"Aucune mesure pour l'instant."}${BM==="weight"?" Pèse-toi idéalement le matin à jeun.":""}</div>`}
-    <div class="gl" style="padding:12px;margin-top:12px;--c:var(--push);--soft:rgba(94,230,255,.12);--wbg:#24242C">
-      <div class="row between"><b class="grow ell">${BM==="weight"?"Nouvelle pesée":"Tour de "+m[1].toLowerCase()}</b><input type="date" id="bDate" value="${todayStr()}" style="width:150px;flex:none;padding:6px 10px;border-radius:99px"></div>
-      <div class="wheel" id="wB" style="margin-top:8px"></div><div class="tiny muted" style="text-align:center;margin-top:4px">Par pas de ${fmt(m[3],1)} ${m[2]} · touche la valeur pour la taper</div>
-      <button class="btn main block" style="margin-top:10px;font-size:16px" onclick="addBody()">Enregistrer</button></div>
-    <div class="sec" style="margin-left:0">Historique</div>
-    ${[...b].reverse().slice(0,60).map(x=>{ const vals=BODY_M.filter(k=>x[k[0]]).map(k=>`${k[0]==="weight"?"":k[1].toLowerCase()+" "}${fmt(x[k[0]])} ${k[2]}`).join(" · ");
-      return `<div class="row" style="padding:9px 0;border-bottom:.5px solid var(--line);font-size:13px"><span class="muted" style="width:64px">${fdate(x.date,true)}</span><span class="grow">${vals}</span>${x.weight?`<span class="tiny muted">moy. ${fmt(avg7(x.date))}</span>`:""}<button class="ib sm" style="background:none;border:0;color:var(--dim)" onclick="delBody('${x.id}')" aria-label="Supprimer">${ic("trash")}</button></div>`; }).join("")||'<div class="small muted">Rien pour l\'instant.</div>'}`;
+/* Mesures du corps : carrousel dans Progrès › Bilan, détail par mesure */
+const bodyVals = k => bodySorted().filter(x=>x[k]);
+function bodyTrend(){ const b=bodyVals("weight"); if(b.length<2) return null; const d=b[b.length-1].date, a=avg7(d);
+  let ref=null, dref=null; for(const x of b){ if(x.date<=addDays(d,-21)){ ref=avg7(x.date); dref=x.date; } } if(!ref){ ref=avg7(b[0].date); dref=b[0].date; }
+  const days=(toDate(d)-toDate(dref))/86400000; if(days<6||a===null||ref===null) return null; return (a-ref)/days*7; }
+function bodyCur(k){ const v=bodyVals(k); if(!v.length) return null; const l=v[v.length-1]; return k==="weight"?avg7(l.date):l[k]; }
+function bodyDelta(k){ if(k==="weight"){ const t=bodyTrend(); return t===null?null:{v:t,txt:`${t>=0?"+":"−"}${fmt(Math.abs(t),2)} kg / semaine`}; }
+  const v=bodyVals(k); if(v.length<2) return null; const d=v[v.length-1][k]-v[v.length-2][k]; return {v:d,txt:`${d>=0?"+":"−"}${fmt(Math.abs(d))} cm depuis la dernière`}; }
+function sparkSvg(vals,col){ if(vals.length<2) return ""; const mn=Math.min(...vals), mx=Math.max(...vals), r=mx-mn||1;
+  return `<svg viewBox="0 0 120 34" style="width:100%;height:34px;display:block"><polyline points="${vals.map((v,i)=>`${(i*120/(vals.length-1)).toFixed(1)},${(31-28*(v-mn)/r).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
+function bodyCarousel(){
+  return `<div class="hscroll" style="scroll-snap-type:x mandatory;scroll-padding:0 14px;gap:8px;padding-bottom:2px">${BODY_M.map(([k,l,u])=>{ const v=bodyCur(k), d=bodyDelta(k), vals=bodyVals(k).slice(-20).map(x=>k==="weight"?avg7(x.date):x[k]);
+    const g=k==="weight"&&S.settings.goalWeight;
+    return `<div class="gl tap" style="flex:0 0 78%;scroll-snap-align:start;padding:13px 13px 10px" onclick="bodyDetail('${k}')">
+      <div class="row between"><div><div class="tiny muted">${l}${k==="weight"?" · moyenne 7 jours":""}</div>
+        <div style="font-weight:800;font-size:32px;letter-spacing:-.04em;line-height:1.05">${v!==null?fmt(v):"–"}<small style="font-size:13px;color:var(--muted)"> ${u}</small></div>
+        <div class="tiny" style="font-weight:700;color:${d?"var(--push)":"var(--muted)"};min-height:15px">${d?d.txt:v===null?"Aucune mesure":g?"":"—"}${g&&d?"":""}</div></div>
+        <button class="ib" style="width:38px;height:38px;background:#fff;color:var(--bg);border:0" onclick="event.stopPropagation();bodyAdd('${k}')" aria-label="Ajouter une mesure">${ic("plus")}</button></div>
+      <div style="margin-top:6px">${sparkSvg(vals,"#5EE6FF")||`<div class="tiny muted" style="height:34px;line-height:34px">${v===null?"Touche + pour ajouter ta première mesure":"Encore une mesure pour voir la courbe"}</div>`}</div>
+      ${g?`<div class="tiny muted">objectif ${fmt(g)} kg</div>`:""}</div>`; }).join("")}</div>`;
 }
-let WB=null, BV=null;
-function corpsAfter(){
-  const m=BODY_M.find(x=>x[0]===BM), b=bodySorted().filter(x=>x[BM]), last=b[b.length-1];
-  BV=last?last[BM]:m[4]; bodyWheel();
-  const c=$("#cBody"); if(c&&b.length>1){ const l=b.slice(-60);
-    if(BM==="weight") lineChart(c,[{values:l.map(x=>x.weight),color:"rgba(255,255,255,.35)",width:1.2,dots:false},{values:l.map(x=>Math.round(avg7(x.date)*10)/10),color:"#5EE6FF",dots:false}],l.map(x=>fdate(x.date)),170);
-    else lineChart(c,[{values:l.map(x=>x[BM]),color:"#5EE6FF"}],l.map(x=>fdate(x.date)),170); }
-}
-// carrousel limité autour de la valeur (±15 kg ou ±25 cm) : s'ouvre vite ; une valeur tapée hors plage le recentre
+// ajout rapide d'une mesure (date + carrousel)
+let BM="weight", WB=null, BV=null;
+function bodyAdd(k){ BM=k; const m=BODY_M.find(x=>x[0]===k), v=bodyVals(k), last=v[v.length-1]; BV=last?last[k]:m[4];
+  const L=openSheet(`<div class="kick">Nouvelle mesure</div><div class="row between"><h2 class="grow">${m[1]}</h2><input type="date" id="bDate" value="${todayStr()}" style="width:150px;flex:none;padding:7px 10px;border-radius:99px"></div>
+    <div class="wheel" id="wB" style="margin-top:14px"></div><div class="tiny muted" style="text-align:center;margin-top:6px">Par pas de ${fmt(m[3],1)} ${m[2]} · touche la valeur pour la taper</div>
+    <button class="btn main block" style="margin-top:14px;font-size:16px" onclick="bodySave()">Enregistrer</button>`,{style:"--wbg:var(--sheet)"});
+  requestAnimationFrame(()=>setTimeout(bodyWheel,0)); }
 function bodyWheel(){
   const m=BODY_M.find(x=>x[0]===BM), el=$("#wB"); if(!el) return;
   const span=BM==="weight"?15:25, lo=Math.max(m[3],Math.round(BV-span)), hi=Math.round(BV+span), vals=[];
@@ -1792,11 +1790,40 @@ function bodyWheel(){
   WB=wheel(el, vals, 72, {fmt:v=>fmt(v,1), onChange:v=>{ BV=v; }, onTapCenter:()=>{ const v=num(prompt(`${m[1]} (${m[2]})`,fmt(BV,1))); if(v!==null&&v>0){ BV=Math.round(v*10)/10; bodyWheel(); } }});
   requestAnimationFrame(()=>WB.to(BV));
 }
-function addBody(){
-  const x={id:uid(),date:$("#bDate").value||todayStr()}; x[BM]=Math.round(BV*10)/10;
-  S.body.push(x); save(); toast("Mesure enregistrée"); corpsSheet();
+function bodySave(){ const x={id:uid(),date:$("#bDate").value||todayStr()}; x[BM]=Math.round(BV*10)/10; S.body.push(x); save(); closeTop(); toast("Mesure enregistrée");
+  if(LAYERS.length&&LAYERS[LAYERS.length-1].o.body) bodyDetail(BM,true); else render(); }
+// détail d'une mesure : période, courbe, chiffres clés, objectif (poids), historique
+let BPER=90;
+function bodyDetail(k,refresh){
+  BM=k; const m=BODY_M.find(x=>x[0]===k), all=bodyVals(k), from=BPER?addDays(todayStr(),-BPER):"0000", v=all.filter(x=>x.date>=from), u=m[2];
+  const cur=bodyCur(k), first=v.length?(k==="weight"?avg7(v[0].date):v[0][k]):null, tr=k==="weight"?bodyTrend():null, g=k==="weight"?S.settings.goalWeight:null;
+  let eta=""; if(g&&cur&&tr&&Math.abs(tr)>0.02&&Math.sign(g-cur)===Math.sign(tr)){ const w=(g-cur)/tr; if(w<520) eta=toDate(addDays(todayStr(),Math.round(w*7))).toLocaleDateString("fr-FR",{month:"short",year:"numeric"}); }
+  const vals=v.map(x=>x[k]);
+  const html=`<div class="kick">Corps</div><div class="row between"><h2>${m[1]}</h2><button class="btn sm main" onclick="bodyAdd('${k}')">${ic("plus")} Ajouter</button></div>
+    <div class="pills" style="margin-top:12px">${[[30,"1 mois"],[90,"3 mois"],[365,"1 an"],[0,"Tout"]].map(([d,l])=>`<button class="${BPER===d?"on":""}" onclick="BPER=${d};bodyDetail('${k}',true)">${l}</button>`).join("")}</div>
+    ${v.length>1?`<canvas id="cBody" style="margin-top:12px"></canvas><div class="legend" style="justify-content:flex-start">${k==="weight"?'<span><i style="background:rgba(255,255,255,.45)"></i>pesées</span><span><i style="background:var(--push)"></i>moyenne 7 jours</span>'+(g?'<span><i style="background:var(--good)"></i>objectif</span>':""):""}</div>`
+      :`<div class="small muted" style="margin:14px 2px">${v.length?"Encore une mesure sur cette période pour voir la courbe.":"Aucune mesure sur cette période."}</div>`}
+    <div class="tiles t3" style="margin-top:10px">
+      <div class="tile"><div class="v" style="font-size:20px">${cur!==null?fmt(cur):"–"}</div><div class="l">${k==="weight"?"moy. 7 jours":"actuel"} (${u})</div></div>
+      ${k==="weight"?`<div class="tile"><div class="v" style="font-size:20px;color:${tr===null?"#fff":"var(--push)"}">${tr===null?"–":(tr>=0?"+":"−")+fmt(Math.abs(tr),2)}</div><div class="l">kg / semaine</div></div>`
+        :`<div class="tile"><div class="v" style="font-size:20px">${v.length?fmt(Math.min(...vals))+"–"+fmt(Math.max(...vals)):"–"}</div><div class="l">min – max</div></div>`}
+      <div class="tile"><div class="v" style="font-size:20px">${cur!==null&&first!==null&&v.length>1?(cur-first>=0?"+":"−")+fmt(Math.abs(cur-first)):"–"}</div><div class="l">sur la période</div></div></div>
+    ${k==="weight"?`<button class="mrow" style="margin-top:6px" onclick="goalSheet()">${ic("target")}<span class="grow">Objectif de poids${eta?`<div class="tiny muted" style="font-weight:500">atteint vers ${eta} au rythme actuel</div>`:""}</span><b>${g?fmt(g)+" kg":'<span class="muted" style="font-weight:600">aucun</span>'}</b>${ic("chevR","color:var(--muted)")}</button>`:""}
+    <div class="sec" style="margin-left:0">Historique</div>
+    ${[...all].reverse().slice(0,80).map(x=>`<div class="row" style="padding:9px 0;border-bottom:.5px solid var(--line);font-size:14px"><span class="muted" style="width:72px">${fdate(x.date,true)}</span><b class="grow">${fmt(x[k])} ${u}</b>${k==="weight"?`<span class="tiny muted">moy. ${fmt(avg7(x.date))}</span>`:""}<button class="ib sm" style="background:none;border:0;color:var(--dim)" onclick="delBody('${x.id}','${k}')" aria-label="Supprimer">${ic("trash")}</button></div>`).join("")||'<div class="small muted">Rien pour l\'instant.</div>'}`;
+  const top=LAYERS[LAYERS.length-1];
+  if(refresh&&top&&top.o.body) setSheet(top,html); else openSheet(html,{body:true,onClose:render});
+  const c=$("#cBody"); if(c&&v.length>1){ const lab=v.map(x=>fdate(x.date));
+    const ser=k==="weight"?[{values:vals,color:"rgba(255,255,255,.45)",line:false,alldots:true,r:2},{values:v.map(x=>Math.round(avg7(x.date)*10)/10),color:"#5EE6FF",dots:false}]:[{values:vals,color:"#5EE6FF"}];
+    if(g) ser.push({values:v.map(()=>g),color:"#4ADE80",dots:false,dash:[5,5],width:1.4});
+    lineChart(c,ser,lab,190); }
 }
-function delBody(id){ if(confirm("Supprimer cette mesure ?")){ S.body=S.body.filter(x=>x.id!==id); save(); corpsSheet(); } }
+function goalSheet(){ const g=S.settings.goalWeight; BV=g||Math.round((bodyCur("weight")||75)); BM="weight";
+  openSheet(`<div class="kick">Poids</div><h2>Objectif de poids</h2><div class="small muted" style="margin-top:4px">Facultatif : une ligne sur la courbe et une date estimée au rythme actuel.</div>
+    <div class="wheel" id="wB" style="margin-top:14px"></div>
+    <div class="row" style="margin-top:16px">${g?`<button class="btn danger" style="flex:1" onclick="S.settings.goalWeight=null;save();closeTop();bodyDetail('weight',true)">Retirer</button>`:""}<button class="btn main" style="flex:1.5;font-size:16px" onclick="S.settings.goalWeight=Math.round(BV*10)/10;save();closeTop();bodyDetail('weight',true)">Enregistrer</button></div>`,{style:"--wbg:var(--sheet2)"});
+  requestAnimationFrame(()=>setTimeout(bodyWheel,0)); }
+function delBody(id,k){ if(confirm("Supprimer cette mesure ?")){ S.body=S.body.filter(x=>x.id!==id); save(); bodyDetail(k||BM,true); } }
 function setS(k,v){ S.settings[k]=v; save(); }
 let OBJ_L=null;
 function objSheet(){ OBJ_L=openSheet("",{onClose:render}); objRender(); }
