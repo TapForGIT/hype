@@ -27,9 +27,12 @@
   --push:#5EE6FF; --pull:#B8A4FF; --legs:#FF8A5C; --gold:#FFC857; --rest:#FF5FA2; --good:#4ADE80; --bad:#FF6B6B; --stable:#A0A0B0;
   --c:#5EE6FF; --on:#04232B; --soft:rgba(94,230,255,.15);
   --r:22px;
+  --nb:max(8px, calc(env(safe-area-inset-bottom) - 14px));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button{-webkit-appearance:none;appearance:none}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:"InterD",-apple-system,"SF Pro Display",system-ui,sans-serif;font-size:16px;font-weight:500}
 html{scroll-behavior:auto;overscroll-behavior-y:none}
@@ -118,7 +121,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 /* Curseurs */
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;border:0;padding:0;margin:0;outline:none}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--sc,var(--c)) var(--p,0%),rgba(255,255,255,.1) var(--p,0%))}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--sc,var(--c)) calc(13px + (100% - 26px) * var(--pf,0)),rgba(255,255,255,.1) calc(13px + (100% - 26px) * var(--pf,0)))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-9px;border:0;box-shadow:0 2px 8px #0006}
 .dual{position:relative;height:30px}
 .dual .trk{position:absolute;left:0;right:0;top:11px;height:8px;border-radius:8px;background:rgba(255,255,255,.1)}
@@ -126,21 +129,23 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .dual input{position:absolute;left:0;top:0;pointer-events:none}
 .dual input::-webkit-slider-runnable-track{background:transparent}
 .dual input::-webkit-slider-thumb{pointer-events:auto}
-.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 4px}
+.ticks{position:relative;height:18px;font-size:10px;color:var(--muted)}
+.ticks span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}
+.ticks span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:4px;background:rgba(255,255,255,.3)}
 .tg{width:48px;height:28px;border-radius:99px;background:rgba(255,255,255,.15);position:relative;flex:none;border:0;padding:0;transition:background .2s}
 .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
 .tg.on{background:var(--good)}.tg.on::after{left:23px}
 
 /* Barre d'onglets : fixée en bas (position:fixed), style capsule */
-#navbg{position:fixed;left:0;right:0;bottom:0;height:calc(86px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,rgba(7,7,12,0));z-index:29;pointer-events:none}
-body.tmr #navbg{height:calc(150px + env(safe-area-inset-bottom))}
-nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:560px;margin:0 auto;z-index:30;display:flex;border-radius:99px;background:#16161E;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--gb);padding:4px}
+#navbg{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nb) + 74px);background:linear-gradient(to top,var(--bg) 72%,rgba(7,7,12,0));z-index:29;pointer-events:none}
+body.tmr #navbg{height:calc(var(--nb) + 140px)}
+nav{position:fixed;bottom:var(--nb);left:16px;right:16px;max-width:560px;margin:0 auto;z-index:30;display:flex;border-radius:99px;background:#16161E;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--gb);padding:4px}
 nav button{flex:1;background:none;border:0;color:var(--muted);padding:7px 0 5px;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:99px}
 nav button svg.i{font-size:22px}
 nav button.on{color:#fff;background:rgba(255,255,255,.08)}
 
 /* Minuteur de repos */
-#timer{position:fixed;left:16px;right:16px;max-width:560px;margin:0 auto;bottom:calc(78px + env(safe-area-inset-bottom));z-index:31;display:none;align-items:center;gap:8px;background:rgba(48,14,32,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid rgba(255,95,162,.55);border-radius:99px;padding:7px 7px 7px 18px}
+#timer{position:fixed;left:16px;right:16px;max-width:560px;margin:0 auto;bottom:calc(var(--nb) + 66px);z-index:31;display:none;align-items:center;gap:8px;background:rgba(48,14,32,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid rgba(255,95,162,.55);border-radius:99px;padding:7px 7px 7px 18px}
 #timer .t{font-weight:800;font-size:26px;color:var(--rest);flex:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #timer.done{background:rgba(255,95,162,.9);border-color:var(--rest)}
 #timer.done .t,#timer.done .tiny{color:#2A0716}
@@ -239,7 +244,7 @@ canvas{width:100%;display:block}
 .v3d{background:#e9e8e3;border-radius:18px;overflow:hidden;position:relative;margin-top:6px}
 .v3d canvas{width:100%;height:260px;display:block}
 .v3d .ctl{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#dcdbd5}
-.v3d .ctl input{padding:0;--sc:#2e2e38;--p:50%}
+.v3d .ctl input{padding:0;--sc:#2e2e38;--pf:.5}
 .v3d .ctl button{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#222;font-size:14px}
 .v3d .ph{height:180px;display:flex;align-items:center;justify-content:center;color:#666;font-size:14px;text-align:center;padding:0 20px}
 .fiche ol,.fiche ul{margin:4px 0 10px;padding-left:20px;line-height:1.55;font-size:15px}
@@ -434,7 +439,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.2";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -710,8 +715,7 @@ function lineChart(c, series, labels, h=200){
   const X=i=> L+(n<=1?(w-L-R)/2:i*(w-L-R)/(n-1)), Y=v=> T+(h-T-B)*(1-(v-mn)/(mx-mn));
   ctx.font=CFONT; ctx.fillStyle="#7C7C90"; ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1;
   for(let k=0;k<=3;k++){ const v=mn+(mx-mn)*k/3, y=Y(v); ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-R,y); ctx.stroke(); ctx.fillText(fmt(v,(mx-mn)<8?1:0),2,y+3); }
-  const step=Math.max(1,Math.ceil(n/5));
-  labels.forEach((l,i)=>{ if((n-1-i)%step===0) ctx.fillText(l,Math.min(Math.max(L,X(i)-12),w-30),h-6); });
+  let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=Math.max(L,Math.min(w-tw,X(i)-tw/2)); if(x+tw<edge-14){ ctx.fillText(t,x,h-6); edge=x; } }
   series.forEach(s=>{
     ctx.strokeStyle=s.color; ctx.lineWidth=s.width||2.4; ctx.lineJoin="round"; ctx.beginPath(); let started=false;
     s.values.forEach((v,i)=>{ if(v===null||v===undefined) return; if(!started){ctx.moveTo(X(i),Y(v));started=true;} else ctx.lineTo(X(i),Y(v)); });
@@ -726,7 +730,8 @@ function barChart(c, values, labels, h=150, hiCol="#fff"){
     ctx.fillStyle=i===n-1?hiCol:"rgba(255,255,255,.14)"; ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill(); });
   ctx.font=CFONT; ctx.fillStyle="#7C7C90";
-  ctx.fillText(labels[0]||"",L,h-5); const lt=labels[n-1]||""; ctx.fillText(lt,w-R-ctx.measureText(lt).width,h-5);
+  // dates sous les barres, en partant de la plus récente, sans jamais se chevaucher
+  let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=L+i*bw+bw/2-tw/2; x=Math.max(0,Math.min(w-tw,x)); if(x+tw<edge-8){ ctx.fillText(t,x,h-5); edge=x; } }
 }
 function spark(c, values, col){
   const [ctx,w,h] = prepCanvas(c,28);
@@ -822,8 +827,11 @@ function wheel(el, vals, iw, opt){
   rail.addEventListener("scroll",up,{passive:true});
   return {to, get:()=>vals[cur]};
 }
-function rangeFill(el){ const p=100*(el.value-el.min)/(el.max-el.min); el.style.setProperty("--p",p+"%"); }
-function slider(id,min,max,step,val,oninput,sc){ return `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" style="${sc?`--sc:${sc};`:""}--p:${100*(val-min)/(max-min)}%" oninput="rangeFill(this);${oninput}">`; }
+function rangeFill(el){ el.style.setProperty("--pf",(el.value-el.min)/(el.max-el.min)); }
+function slider(id,min,max,step,val,oninput,sc){ return `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" style="${sc?`--sc:${sc};`:""}--pf:${(val-min)/(max-min)}" oninput="rangeFill(this);${oninput}">`; }
+// repères placés exactement sous le centre du bouton du curseur
+function ticks(min,max,list){ return `<div class="ticks">${list.map(([v,l])=>`<span style="left:calc(13px + (100% - 26px) * ${(v-min)/(max-min)})">${l}</span>`).join("")}</div>`; }
+const restTicks = () => ticks(30,300,[[30,"0:30"],[120,"2:00"],[180,"3:00"],[300,"5:00"]]);
 function dual(id,min,max,lo,hi,cb,sc){
   const p=v=>100*(v-min)/(max-min);
   return `<div class="dual" id="${id}" data-min="${min}" data-max="${max}" data-cb="${cb||""}" style="${sc?`--sc:${sc}`:""}"><div class="trk"></div><div class="fill" style="left:calc(${p(lo)}% + ${13-p(lo)*0.26}px);right:calc(${100-p(hi)}% + ${13-(100-p(hi))*0.26}px)"></div>
@@ -1101,7 +1109,7 @@ function restSheet(i){
   const e=S.draft.entries[i], r=e.line.rest||S.settings.rest;
   openSheet(`<div class="kick">${esc(e.ex)}</div><h2>Repos</h2>
     <div class="lb"><span>Pour cet exercice, dans cette séance</span><b id="rsV">${mmss(r)}</b></div>${slider("rsS",30,300,15,r,"$('#rsV').textContent=mmss(+this.value)")}
-    <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div>
+    ${restTicks()}
     <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" onclick="restSave(${i},true)">${ic("play")} Lancer</button><button class="btn main" style="flex:1.4;font-size:16px" onclick="restSave(${i},false)">Enregistrer</button></div>`);
 }
 function restSave(i,go){ const e=S.draft.entries[i], v=+$("#rsS").value; if(v!==(e.line.rest||S.settings.rest)){ e.line={...e.line, rest:v}; e.edited=true; save(); } closeModal(); render(); if(go) Timer.start(v); }
@@ -1126,7 +1134,7 @@ function editEntry(i){
   const L=openSheet(`<div class="kick">Pour cette séance seulement</div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeRcb")}
     <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div>${slider("eeT",30,300,15,l.rest||S.settings.rest,"$('#eeTv').textContent=mmss(+this.value)")}
-    <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div>
+    ${restTicks()}
     <div class="lb"><span>Ordre dans la séance</span></div>
     <div class="row"><button class="btn grow" ${i?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},-1)">${ic("up")} Monter</button><button class="btn grow" ${i<n-1?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},1)">${ic("down")} Descendre</button></div>
     <div class="small muted" style="margin-top:10px">Ton programme ne change pas. Séries : « Ajouter / Retirer une série » dans le menu •••.</div>
@@ -1448,7 +1456,7 @@ function editLine(k, i){
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
     <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
     <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div>${slider("leT",30,300,15,LE.rest||S.settings.rest,"leTcb(+this.value)")}
-    <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div><div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
+    ${restTicks()}<div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
     <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif"></div><div><label>Réglages machine</label><input id="leRg" value="${esc(LE.reglages)}" placeholder="siège 4…"></div></div>
     <label>Alternative si la machine est prise</label><button class="btn block" style="justify-content:space-between;border-radius:14px" onclick="pickExercise('Alternative',LE.alt,x=>{ LE.alt=x; $('#leA').textContent=x||'Aucune'; },true)"><span id="leA" class="ell">${esc(LE.alt||"Aucune")}</span>${ic("chevR")}</button>
     <label>Note</label><input id="leNo" value="${esc(LE.notes)}" placeholder="Pause d'1 s en haut…">
@@ -1648,7 +1656,7 @@ function progSheet(){ const st=S.settings;
 function seanceSheet(){ const st=S.settings;
   openSheet(`<h2>Pendant la séance</h2>
     <div class="lb"><span>Repos par défaut</span><b id="sRv">${mmss(st.rest)}</b></div>${slider("sR",30,300,15,st.rest,"setS('rest',+this.value);$('#sRv').textContent=mmss(+this.value)","var(--rest)")}
-    <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div>
+    ${restTicks()}
     ${[["autoTimer","Lancer le repos en validant une série"],["sound","Bip à la fin du repos"],["wake","Garder l'écran allumé"]].map(([k,l])=>`<div class="row between" style="padding:14px 0;border-bottom:.5px solid var(--line)"><span style="font-weight:700">${l}</span><button class="tg ${st[k]?"on":""}" onclick="setS('${k}',!S.settings['${k}']);this.classList.toggle('on',S.settings['${k}'])"></button></div>`).join("")}`,{onClose:render});
 }
 function musclesSheet(){
