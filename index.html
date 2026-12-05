@@ -439,7 +439,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.3";
+const APP_VERSION = "2.4";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1079,7 +1079,8 @@ function setWheelSheet(o){
   const WR=wheel(el.querySelector("#wR"), reps, 58, {cls:v=>v>=o.rmin&&v<=o.rmax?"in":"", onChange:v=>{ r=v; lab(); },
     onTapCenter:()=>{ const v=num(prompt("Nombre de reps",r)); if(v!==null&&v>=0){ r=Math.round(v); if(r>=reps.length){ reps.push(...[...Array(r-reps.length+5)].map((_,k)=>reps.length+k)); } WR.to(r); } }});
   let WW;
-  const buildW=()=>{ const set=new Set(); for(let v=0; v<=Math.max(300,w+50)+1e-9; v+=step) set.add(Math.round(v*100)/100); set.add(Math.round(w*100)/100); if(o.ref!==null&&o.ref!==undefined) set.add(Math.round(o.ref*100)/100);
+  const buildW=()=>{ const set=new Set(), base=o.ref!==null&&o.ref!==undefined?Math.min(w,o.ref):w, top=o.ref!==null&&o.ref!==undefined?Math.max(w,o.ref):w;
+    for(let v=Math.max(0,Math.floor((base-60)/step)*step); v<=top+80+1e-9; v+=step) set.add(Math.round(v*100)/100); set.add(Math.round(w*100)/100); if(o.ref!==null&&o.ref!==undefined) set.add(Math.round(o.ref*100)/100);
     const vals=[...set].sort((a,b)=>a-b);
     WW=wheel(el.querySelector("#wW"), vals, 84, {fmt:v=>fmt(v,2), cls:v=>o.ref!==null&&o.ref!==undefined&&Math.abs(v-o.ref)<1e-9?"in":"",
       onChange:(v,it)=>{ w=v; const ref=o.ref; if(ref!==null&&ref!==undefined){ it.classList.toggle("lo",v<ref-1e-9); it.classList.toggle("hi",v>ref+1e-9); } lab(); },
@@ -1343,8 +1344,7 @@ function vBilan(){
       <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
         <div class="pills" style="width:auto;gap:4px"><button class="${bc==="ton"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ton';render()">Tonnage</button><button class="${bc==="ses"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ses';render()">Séances</button></div></div>
       <canvas id="cB" style="margin-top:10px;cursor:pointer"></canvas>
-      <div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div>
-      <div class="tiny muted" style="text-align:center;margin-top:6px">Touche une barre pour voir sa semaine</div></div>
+      <div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
@@ -1371,7 +1371,12 @@ function vExos(){
       g.map(x=>{ const lp=x.st.h.length?(()=>{ const l=x.st.h[x.st.h.length-1]; if(isProg(l.rec)) return `dernière : <span style="color:var(--gold)">${REC_LABEL[l.rec]}</span>`; let p=null; x.st.h.forEach(y=>{ if(isProg(y.rec)) p=y; }); return p?`dernier progrès : ${REC_LABEL[p.rec]} le ${fdate(p.date)}`:"pas encore de progrès"; })():"";
         return `<div class="lrow tap" data-g="${gi}" data-search="${esc(x.ex+" "+(exInfo(x.ex).muscle||""))}" data-ex="${esc(x.ex)}" onclick="showEx(this.dataset.ex)"><div class="grow"><div class="t" style="font-size:14px">${esc(x.ex)}</div>
           <div class="s">${x.st.h.length} séance${x.st.h.length>1?"s":""}${x.st.since?` · ${x.st.since} sans progrès`:""}${lp?" · "+lp:""}</div></div><canvas data-spark="${esc(x.ex)}" data-col="${TCOL[x.t][0]}" style="width:64px"></canvas></div>`; }).join("")+`</div>`; });
-  $("#pv").innerHTML=h+`</div><div class="tiny muted" style="margin:12px 4px">Un progrès = ★ record (meilleure perf, 1RM estimé), ↑ charge (charge jamais utilisée en tenant le minimum de reps) ou ↑ reps (plus de reps en moyenne à charge égale ou plus lourde). Stable après ${S.settings.stable} séances sans progrès, stagnation après ${S.settings.stag}.</div>`;
+  const lg=(sym,col,t)=>`<div class="row" style="gap:8px;padding:3px 0"><span style="width:84px;flex:none;color:${col};font-weight:700;white-space:nowrap">${sym}</span><span>${t}</span></div>`;
+  $("#pv").innerHTML=h+`</div><div class="tiny muted" style="margin:18px 4px 6px;line-height:1.35">
+    <div style="font-weight:700;margin-bottom:4px">Ce qui compte comme un progrès</div>
+    ${lg("★ record","var(--gold)","meilleure perf (1RM estimé)")}${lg("↑ charge","var(--gold)","charge jamais utilisée, minimum de reps tenu")}${lg("↑ reps","var(--gold)","plus de reps à charge égale ou plus lourde")}
+    <div style="font-weight:700;margin:10px 0 4px">Statut, selon les séances sans progrès</div>
+    ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séances`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séances`)}</div>`;
 }
 function showEx(ex){
   const h=hist(ex), st=statusOf(ex), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
@@ -1388,7 +1393,7 @@ function showEx(ex){
 function exChart(k){
   sub.exc=k; const ex=window._exS, h=hist(ex).slice(-30), box=$("#exc"); if(!box) return;
   box.innerHTML=`<div class="pills" style="margin-top:12px">${[["perf","Perf"],["charge","Charge"],["vol","Volume"]].map(([v,l])=>`<button class="${k===v?"on":""}" onclick="exChart('${v}')">${l}</button>`).join("")}</div>
-    <canvas id="cEx" style="margin-top:10px"></canvas><div class="legend" style="justify-content:flex-start">${k==="perf"?'<span><i style="background:var(--c)"></i>perf (1RM est.)</span><span><i style="background:var(--gold)"></i>progrès</span>':k==="charge"?'<span><i style="background:var(--c)"></i>charge de travail (kg)</span>':'<span><i style="background:#fff"></i>volume par séance (kg)</span>'}</div>${k==="vol"?`<div class="tile row between" style="margin-top:8px;padding:9px 11px;gap:10px" id="vInfo"></div><div class="tiny muted" style="margin-top:6px">Volume = charge × reps, additionné sur toutes les séries de la séance. Il monte quand tu fais plus de reps, plus de séries ou plus lourd. Touche une barre pour voir sa séance.</div>`:""}`;
+    <canvas id="cEx" style="margin-top:10px"></canvas><div class="legend" style="justify-content:flex-start">${k==="perf"?'<span><i style="background:var(--c)"></i>perf (1RM est.)</span><span><i style="background:var(--gold)"></i>progrès</span>':k==="charge"?'<span><i style="background:var(--c)"></i>charge de travail (kg)</span>':'<span><i style="background:#fff"></i>volume par séance (kg)</span>'}</div>${k==="vol"?`<div class="tile row between" style="margin-top:8px;padding:9px 11px;gap:10px" id="vInfo"></div><div class="tiny muted" style="margin-top:6px">Volume = charge × reps, additionné sur toutes les séries de la séance. Il monte quand tu fais plus de reps, plus de séries ou plus lourd.</div>`:""}`;
   const col=getComputedStyle(box).getPropertyValue("--c").trim()||"#5EE6FF", lab=h.map(x=>fdate(x.date));
   if(k==="perf") lineChart($("#cEx"),[{values:h.map(x=>x.perf),color:col,marks:h.map(x=>isProg(x.rec))}],lab,190);
   else if(k==="charge") lineChart($("#cEx"),[{values:h.map(x=>x.top||null),color:col}],lab,190,5);
@@ -1626,13 +1631,13 @@ function vPlus(){
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="ib sm" style="border:0;border-radius:9px;background:${col}22;color:${col}">${ic(i)}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
 let BM="weight";
-function corpsSheet(){ if(LAYERS.length&&LAYERS[LAYERS.length-1].o.corps) setSheet(LAYERS[LAYERS.length-1],corpsHtml()); else openSheet(corpsHtml(),{corps:true, onClose:render}); corpsAfter(); }
+function corpsSheet(){ if(LAYERS.length&&LAYERS[LAYERS.length-1].o.corps) setSheet(LAYERS[LAYERS.length-1],corpsHtml()); else openSheet(corpsHtml(),{corps:true, onClose:render}); requestAnimationFrame(()=>setTimeout(corpsAfter,0)); }
 function corpsHtml(){
   const m=BODY_M.find(x=>x[0]===BM), b=bodySorted(), withM=b.filter(x=>x[BM]);
   return `<h2>Corps</h2><div class="hscroll" style="margin-top:10px">${BODY_M.map(x=>`<button class="chip ${x[0]===BM?"on":""}" onclick="BM='${x[0]}';corpsSheet()">${x[1]}</button>`).join("")}</div>
     ${withM.length>1?`<canvas id="cBody" style="margin-top:12px"></canvas>${BM==="weight"?'<div class="legend" style="justify-content:flex-start"><span><i style="background:rgba(255,255,255,.35)"></i>pesée</span><span><i style="background:var(--push)"></i>moyenne 7 jours</span></div>':""}`:`<div class="small muted" style="margin:12px 2px">${withM.length?"Encore une mesure pour voir la courbe.":"Aucune mesure pour l'instant."}${BM==="weight"?" Pèse-toi idéalement le matin à jeun.":""}</div>`}
-    <div class="gl" style="padding:12px;margin-top:12px;--c:var(--push);--soft:rgba(94,230,255,.12);--wbg:#1d1d27">
-      <div class="row between"><b>Nouvelle mesure · ${m[1].toLowerCase()}</b><input type="date" id="bDate" value="${todayStr()}" style="width:auto;padding:6px 9px;font-size:13px;border-radius:99px"></div>
+    <div class="gl" style="padding:12px;margin-top:12px;--c:var(--push);--soft:rgba(94,230,255,.12);--wbg:#24242C">
+      <div class="row between"><b class="grow ell">${BM==="weight"?"Nouvelle pesée":"Tour de "+m[1].toLowerCase()}</b><input type="date" id="bDate" value="${todayStr()}" style="width:150px;flex:none;padding:6px 10px;border-radius:99px"></div>
       <div class="wheel" id="wB" style="margin-top:8px"></div><div class="tiny muted" style="text-align:center;margin-top:4px">Par pas de ${fmt(m[3],1)} ${m[2]} · touche la valeur pour la taper</div>
       <button class="btn main block" style="margin-top:10px;font-size:16px" onclick="addBody()">Enregistrer</button></div>
     <div class="sec" style="margin-left:0">Historique</div>
@@ -1642,13 +1647,18 @@ function corpsHtml(){
 let WB=null, BV=null;
 function corpsAfter(){
   const m=BODY_M.find(x=>x[0]===BM), b=bodySorted().filter(x=>x[BM]), last=b[b.length-1];
-  BV=last?last[BM]:m[4]; const vals=[]; const lo=BM==="weight"?30:10, hi=BM==="weight"?200:200; for(let v=lo; v<=hi+1e-9; v+=m[3]) vals.push(Math.round(v*10)/10);
-  const el=$("#wB"); if(!el) return;
-  WB=wheel(el, vals, 72, {fmt:v=>fmt(v,1), onChange:v=>{ BV=v; }, onTapCenter:()=>{ const v=num(prompt(`${m[1]} (${m[2]})`,fmt(BV,1))); if(v!==null&&v>0){ BV=v; WB.to(v); } }});
-  requestAnimationFrame(()=>WB.to(BV));
+  BV=last?last[BM]:m[4]; bodyWheel();
   const c=$("#cBody"); if(c&&b.length>1){ const l=b.slice(-60);
     if(BM==="weight") lineChart(c,[{values:l.map(x=>x.weight),color:"rgba(255,255,255,.35)",width:1.2,dots:false},{values:l.map(x=>Math.round(avg7(x.date)*10)/10),color:"#5EE6FF",dots:false}],l.map(x=>fdate(x.date)),170);
     else lineChart(c,[{values:l.map(x=>x[BM]),color:"#5EE6FF"}],l.map(x=>fdate(x.date)),170); }
+}
+// carrousel limité autour de la valeur (±15 kg ou ±25 cm) : s'ouvre vite ; une valeur tapée hors plage le recentre
+function bodyWheel(){
+  const m=BODY_M.find(x=>x[0]===BM), el=$("#wB"); if(!el) return;
+  const span=BM==="weight"?15:25, lo=Math.max(m[3],Math.round(BV-span)), hi=Math.round(BV+span), vals=[];
+  for(let v=lo; v<=hi+1e-9; v+=m[3]) vals.push(Math.round(v*10)/10); if(!vals.some(v=>Math.abs(v-BV)<1e-9)){ vals.push(Math.round(BV*10)/10); vals.sort((a,b)=>a-b); }
+  WB=wheel(el, vals, 72, {fmt:v=>fmt(v,1), onChange:v=>{ BV=v; }, onTapCenter:()=>{ const v=num(prompt(`${m[1]} (${m[2]})`,fmt(BV,1))); if(v!==null&&v>0){ BV=Math.round(v*10)/10; bodyWheel(); } }});
+  requestAnimationFrame(()=>WB.to(BV));
 }
 function addBody(){
   const x={id:uid(),date:$("#bDate").value||todayStr()}; x[BM]=Math.round(BV*10)/10;
