@@ -439,7 +439,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.3";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -705,16 +705,21 @@ function prepCanvas(c, h){
   const ctx = c.getContext("2d"); ctx.scale(dpr,dpr); return [ctx,w,h];
 }
 const CFONT = '600 10px "InterD",-apple-system,sans-serif';
-function lineChart(c, series, labels, h=200){
+// pas « rond » pour l'axe : 0,5 · 1 · 2 · 5 · 10 · 20 · 50… (environ 4 repères)
+function niceStep(range){ const c=[0.5,1,2,5,10,20,25,50,100,200,500,1000,2000,5000,10000]; return c.find(s=>range/s<=5)||c[c.length-1]; }
+function lineChart(c, series, labels, h=200, step){
   const [ctx,w] = prepCanvas(c,h);
   const all = series.flatMap(s=>s.values).filter(v=>v!==null&&v!==undefined);
   if(!all.length){ ctx.fillStyle="#7C7C90"; ctx.font=CFONT; ctx.fillText("Pas encore de données",10,h/2); return; }
-  let mn = Math.min(...all), mx = Math.max(...all); if(mn===mx){ mn-=1; mx+=1; }
-  const padv=(mx-mn)*0.12; mn-=padv; mx+=padv;
+  let lo = Math.min(...all), hi = Math.max(...all);
+  let st = step || niceStep(Math.max(hi-lo, 1e-9)); while((Math.ceil(hi/st)-Math.floor(lo/st))>7) st*=2;
+  let mn=Math.floor(lo/st)*st, mx=Math.ceil(hi/st)*st; if(mx-mn<st){ mn-=st; mx+=st; }
+  const tickVals=[]; for(let v=mn; v<=mx+1e-9; v+=st) tickVals.push(Math.round(v*100)/100);
+  const padv=(mx-mn)*0.04; mn-=padv; mx+=padv;
   const L=34,R=10,T=12,B=22, n=labels.length;
   const X=i=> L+(n<=1?(w-L-R)/2:i*(w-L-R)/(n-1)), Y=v=> T+(h-T-B)*(1-(v-mn)/(mx-mn));
   ctx.font=CFONT; ctx.fillStyle="#7C7C90"; ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1;
-  for(let k=0;k<=3;k++){ const v=mn+(mx-mn)*k/3, y=Y(v); ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-R,y); ctx.stroke(); ctx.fillText(fmt(v,(mx-mn)<8?1:0),2,y+3); }
+  tickVals.forEach(v=>{ const y=Y(v); ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-R,y); ctx.stroke(); ctx.fillText(fmt(v,st<1?1:0),2,y+3); });
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=Math.max(L,Math.min(w-tw,X(i)-tw/2)); if(x+tw<edge-14){ ctx.fillText(t,x,h-6); edge=x; } }
   series.forEach(s=>{
     ctx.strokeStyle=s.color; ctx.lineWidth=s.width||2.4; ctx.lineJoin="round"; ctx.beginPath(); let started=false;
@@ -723,12 +728,16 @@ function lineChart(c, series, labels, h=200){
     if(s.dots!==false) s.values.forEach((v,i)=>{ if(v===null||v===undefined) return; const m=s.marks&&s.marks[i]; if(!m && n>20) return; ctx.fillStyle=m?"#FFC857":s.color; ctx.beginPath(); ctx.arc(X(i),Y(v),m?4:2.2,0,7); ctx.fill(); });
   });
 }
-function barChart(c, values, labels, h=150, hiCol="#fff"){
+// hi = barre mise en avant (par défaut la dernière), fv = texte de sa valeur, onPick(i) = toucher une barre
+function barChart(c, values, labels, h=150, hi=null, fv=null, onPick=null){
   const [ctx,w] = prepCanvas(c,h);
-  const mx = Math.max(1,...values), n=values.length, bw=Math.min(46,(w-8)/Math.max(1,n)), L=(w-bw*n)/2, R=L,T=8,B=20;
+  const mx = Math.max(1,...values), n=values.length, bw=Math.min(46,(w-8)/Math.max(1,n)), L=(w-bw*n)/2, R=L,T=fv?20:8,B=20;
+  if(hi===null||hi<0||hi>=n) hi=n-1;
   values.forEach((v,i)=>{ const bh=Math.max(v?3:0,(h-T-B)*v/mx), x=L+i*bw+bw*0.14, y=T+(h-T-B)-bh, ww=bw*0.72, r=Math.min(6,ww/2,bh/2);
-    ctx.fillStyle=i===n-1?hiCol:"rgba(255,255,255,.14)"; ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill(); });
+    ctx.fillStyle=i===hi?"#fff":"rgba(255,255,255,.14)"; ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill();
+    if(i===hi&&fv){ ctx.font='800 11px "InterD",-apple-system,sans-serif'; ctx.fillStyle="#fff"; const t=fv(v), tw=ctx.measureText(t).width; ctx.fillText(t,Math.max(0,Math.min(w-tw,x+ww/2-tw/2)),y-6); } });
+  if(onPick) c.onclick=e=>{ const r=c.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-L)/bw); if(i>=0&&i<n) onPick(i); };
   ctx.font=CFONT; ctx.fillStyle="#7C7C90";
   // dates sous les barres, en partant de la plus récente, sans jamais se chevaucher
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=L+i*bw+bw/2-tw/2; x=Math.max(0,Math.min(w-tw,x)); if(x+tw<edge-8){ ctx.fillText(t,x,h-5); edge=x; } }
@@ -831,6 +840,10 @@ function rangeFill(el){ el.style.setProperty("--pf",(el.value-el.min)/(el.max-el
 function slider(id,min,max,step,val,oninput,sc){ return `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" style="${sc?`--sc:${sc};`:""}--pf:${(val-min)/(max-min)}" oninput="rangeFill(this);${oninput}">`; }
 // repères placés exactement sous le centre du bouton du curseur
 function ticks(min,max,list){ return `<div class="ticks">${list.map(([v,l])=>`<span style="left:calc(13px + (100% - 26px) * ${(v-min)/(max-min)})">${l}</span>`).join("")}</div>`; }
+// carrousel de réglage : même modèle que la saisie d'une série
+const REST_VALS=[...Array(19)].map((_,k)=>30+k*15), restCls=v=>v===120||v===180?"in":"";
+function mountWheel(id, vals, val, fmtF, onChange, iw=72, cls){ const el=document.getElementById(id); if(!el) return null;
+  const W=wheel(el, vals, iw, {fmt:fmtF, cls, onChange:v=>onChange(v)}); requestAnimationFrame(()=>W.to(val)); return W; }
 const restTicks = () => ticks(30,300,[[30,"0:30"],[120,"2:00"],[180,"3:00"],[300,"5:00"]]);
 function dual(id,min,max,lo,hi,cb,sc){
   const p=v=>100*(v-min)/(max-min);
@@ -1108,11 +1121,12 @@ function exMenu(i){
 function restSheet(i){
   const e=S.draft.entries[i], r=e.line.rest||S.settings.rest;
   openSheet(`<div class="kick">${esc(e.ex)}</div><h2>Repos</h2>
-    <div class="lb"><span>Pour cet exercice, dans cette séance</span><b id="rsV">${mmss(r)}</b></div>${slider("rsS",30,300,15,r,"$('#rsV').textContent=mmss(+this.value)")}
-    ${restTicks()}
+    <div class="lb"><span>Pour cet exercice, dans cette séance</span><b id="rsV">${mmss(r)}</b></div><div class="wheel" id="rsW"></div>
+    <div class="tiny muted" style="text-align:center;margin-top:4px">● 2:00 isolation · 3:00 gros exercice</div>
     <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" onclick="restSave(${i},true)">${ic("play")} Lancer</button><button class="btn main" style="flex:1.4;font-size:16px" onclick="restSave(${i},false)">Enregistrer</button></div>`);
+  window._rs=r; mountWheel("rsW",REST_VALS,r,mmss,v=>{ window._rs=v; $("#rsV").textContent=mmss(v); },72,restCls);
 }
-function restSave(i,go){ const e=S.draft.entries[i], v=+$("#rsS").value; if(v!==(e.line.rest||S.settings.rest)){ e.line={...e.line, rest:v}; e.edited=true; save(); } closeModal(); render(); if(go) Timer.start(v); }
+function restSave(i,go){ const e=S.draft.entries[i], v=window._rs; if(v!==(e.line.rest||S.settings.rest)){ e.line={...e.line, rest:v}; e.edited=true; save(); } closeModal(); render(); if(go) Timer.start(v); }
 function rirSheet(i){
   const e=S.draft.entries[i];
   openSheet(`<div class="kick">${esc(e.ex)}</div><h2>RIR et notes</h2>
@@ -1133,16 +1147,16 @@ function editEntry(i){
   const e=S.draft.entries[i], l=e.line, n=S.draft.entries.length; EE={i, ex:e.ex};
   const L=openSheet(`<div class="kick">Pour cette séance seulement</div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeRcb")}
-    <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div>${slider("eeT",30,300,15,l.rest||S.settings.rest,"$('#eeTv').textContent=mmss(+this.value)")}
-    ${restTicks()}
+    <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div><div class="wheel" id="eeW"></div>
     <div class="lb"><span>Ordre dans la séance</span></div>
     <div class="row"><button class="btn grow" ${i?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},-1)">${ic("up")} Monter</button><button class="btn grow" ${i<n-1?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},1)">${ic("down")} Descendre</button></div>
     <div class="small muted" style="margin-top:10px">Ton programme ne change pas. Séries : « Ajouter / Retirer une série » dans le menu •••.</div>
     <button class="btn main block" style="margin-top:16px" onclick="saveEntry(${i})">Valider</button>`);
+  EE.rest=l.rest||S.settings.rest; mountWheel("eeW",REST_VALS,EE.rest,mmss,v=>{ EE.rest=v; $("#eeTv").textContent=mmss(v); },72,restCls);
 }
 function eeRcb(a,b){ $("#eeRv").textContent=`${a} – ${b}`; }
 function saveEntry(i){
-  const e=S.draft.entries[i], ex=EE.ex||e.ex, [rmin,rmax]=dualVal("eeR"), rest=+$("#eeT").value;
+  const e=S.draft.entries[i], ex=EE.ex||e.ex, [rmin,rmax]=dualVal("eeR"), rest=EE.rest;
   if(ex!==e.ex){ const p=(S.program[S.draft.session]||[]).find(l=>l.ex===ex||l.alt===ex);
     e.line = p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}; e.ex=ex;
     const a=advice({...e.line, ex}); e.sets.forEach(x=>{ if(!x.done) x.w=wstr(a.w); }); }
@@ -1328,15 +1342,22 @@ function vBilan(){
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
         <div class="pills" style="width:auto;gap:4px"><button class="${bc==="ton"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ton';render()">Tonnage</button><button class="${bc==="ses"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ses';render()">Séances</button></div></div>
-      <canvas id="cB" style="margin-top:10px"></canvas>
-      <div class="tiny muted" style="text-align:right">cette semaine · ${bc==="ton"?fmt(ton[ton.length-1]/1000,1)+" t":nses[nses.length-1]+" séance"+(nses[nses.length-1]>1?"s":"")}</div></div>
+      <canvas id="cB" style="margin-top:10px;cursor:pointer"></canvas>
+      <div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div>
+      <div class="tiny muted" style="text-align:center;margin-top:6px">Touche une barre pour voir sa semaine</div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
         +`<div class="tiny muted" style="margin-top:8px">Pistes : vérifie sommeil et récup, fais une semaine plus légère (−1 série par exercice) ou passe à l'alternative prévue.</div>`:`<div class="small muted" style="margin-top:6px">Aucune stagnation.</div>`}</div>
     <div class="sec">Derniers progrès</div>
     <div class="hscroll">${recents.slice(0,10).map(r=>`<div class="tile tap" style="flex:0 0 150px" data-ex="${esc(r.ex)}" onclick="showEx(this.dataset.ex)"><span class="chip gold">${REC_LABEL[r.rec]}</span><div style="font-weight:800;font-size:13px;margin-top:6px" class="ell">${esc(r.ex)}</div><div class="tiny muted ell">${esc(summary(r.sets))} · ${fdate(r.date)}</div></div>`).join("")||`<div class="small muted">Pas encore de progrès mesuré (la 1re séance sert de référence).</div>`}</div>`;
-  barChart($("#cB"), bc==="ton"?ton:nses, weeks.map(w=>fdate(w)), 140);
+  let wi=weeks.indexOf(sub.bweek); if(wi<0) wi=weeks.length-1;
+  const pick=i=>{ sub.bweek=weeks[i];
+    barChart($("#cB"), bc==="ton"?ton:nses, weeks.map(w=>fdate(w)), 150, i, bc==="ton"?v=>fmt(v/1000,1)+" t":v=>String(v), pick);
+    $("#bInfo").innerHTML=`<div><div class="tiny muted">${i===weeks.length-1?"Cette semaine":"Semaine du "+fdate(weeks[i])+" au "+fdate(addDays(weeks[i],6))}</div></div>
+      <div class="row" style="gap:14px"><div style="text-align:right"><b style="font-size:17px">${fmt(ton[i]/1000,1)}</b><span class="muted small"> t</span><div class="tiny muted">tonnage</div></div>
+      <div style="text-align:right"><b style="font-size:17px">${nses[i]}</b><span class="muted small">/${S.settings.objWeek}</span><div class="tiny muted">séances</div></div></div>`; };
+  pick(wi);
 }
 const ST_ORDER=[3,2,1,0], ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
 function vExos(){
@@ -1367,11 +1388,13 @@ function showEx(ex){
 function exChart(k){
   sub.exc=k; const ex=window._exS, h=hist(ex).slice(-30), box=$("#exc"); if(!box) return;
   box.innerHTML=`<div class="pills" style="margin-top:12px">${[["perf","Perf"],["charge","Charge"],["vol","Volume"]].map(([v,l])=>`<button class="${k===v?"on":""}" onclick="exChart('${v}')">${l}</button>`).join("")}</div>
-    <canvas id="cEx" style="margin-top:10px"></canvas><div class="legend" style="justify-content:flex-start">${k==="perf"?'<span><i style="background:var(--c)"></i>perf (1RM est.)</span><span><i style="background:var(--gold)"></i>progrès</span>':k==="charge"?'<span><i style="background:var(--c)"></i>charge de travail (kg)</span>':'<span><i style="background:#fff"></i>volume par séance (kg)</span>'}</div>`;
+    <canvas id="cEx" style="margin-top:10px"></canvas><div class="legend" style="justify-content:flex-start">${k==="perf"?'<span><i style="background:var(--c)"></i>perf (1RM est.)</span><span><i style="background:var(--gold)"></i>progrès</span>':k==="charge"?'<span><i style="background:var(--c)"></i>charge de travail (kg)</span>':'<span><i style="background:#fff"></i>volume par séance (kg)</span>'}</div>${k==="vol"?`<div class="tile row between" style="margin-top:8px;padding:9px 11px;gap:10px" id="vInfo"></div><div class="tiny muted" style="margin-top:6px">Volume = charge × reps, additionné sur toutes les séries de la séance. Il monte quand tu fais plus de reps, plus de séries ou plus lourd. Touche une barre pour voir sa séance.</div>`:""}`;
   const col=getComputedStyle(box).getPropertyValue("--c").trim()||"#5EE6FF", lab=h.map(x=>fdate(x.date));
   if(k==="perf") lineChart($("#cEx"),[{values:h.map(x=>x.perf),color:col,marks:h.map(x=>isProg(x.rec))}],lab,190);
-  else if(k==="charge") lineChart($("#cEx"),[{values:h.map(x=>x.top||null),color:col}],lab,190);
-  else barChart($("#cEx"),h.map(x=>x.vol),lab,160);
+  else if(k==="charge") lineChart($("#cEx"),[{values:h.map(x=>x.top||null),color:col}],lab,190,5);
+  else { const pick=i=>{ barChart($("#cEx"),h.map(x=>x.vol),lab,170,i,v=>fmt(v,0)+" kg",pick); const x=h[i];
+      $("#vInfo").innerHTML=`<div><div class="tiny muted">Séance du ${fdate(x.date,true)}</div><div class="small">${sumHtml(x.sets)}</div></div><div style="text-align:right"><b style="font-size:17px">${fmt(x.vol,0)}</b><span class="muted small"> kg</span></div>`; };
+    if(h.length) pick(h.length-1); }
 }
 function vMuscles(){
   const ws=weekStart(todayStr()), w=sub.mweek||0, wsel=addDays(ws,-7*w), cur=setsByMuscle(wsel), st=S.settings;
@@ -1455,14 +1478,13 @@ function editLine(k, i){
     <div class="row between"><h2 class="grow" id="leN">${esc(LE.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Changer d\\'exercice',LE.ex,x=>{ if(x){ LE.ex=x; $('#leN').textContent=x; } })">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
     <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
-    <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div>${slider("leT",30,300,15,LE.rest||S.settings.rest,"leTcb(+this.value)")}
-    ${restTicks()}<div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
+    <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div><div class="wheel" id="leW"></div><div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
     <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif"></div><div><label>Réglages machine</label><input id="leRg" value="${esc(LE.reglages)}" placeholder="siège 4…"></div></div>
     <label>Alternative si la machine est prise</label><button class="btn block" style="justify-content:space-between;border-radius:14px" onclick="pickExercise('Alternative',LE.alt,x=>{ LE.alt=x; $('#leA').textContent=x||'Aucune'; },true)"><span id="leA" class="ell">${esc(LE.alt||"Aucune")}</span>${ic("chevR")}</button>
     <label>Note</label><input id="leNo" value="${esc(LE.notes)}" placeholder="Pause d'1 s en haut…">
     <div class="row" style="margin-top:18px">${i>=0?`<button class="btn danger" style="flex:1" onclick="delLine(${k},${i})">Retirer</button>`:""}<button class="btn main" style="flex:1.6;font-size:16px" onclick="saveLine(${k},${i})">Enregistrer</button></div>`,
     {style:cvars(typeOf(sess)), onClose:()=>{ if(!LAYERS.length) LE=null; }});
-  leTcb(LE.rest||S.settings.rest);
+  leTcb(LE.rest||S.settings.rest); mountWheel("leW",REST_VALS,LE.rest,mmss,leTcb,72,restCls);
 }
 function leRcb(a,b){ LE.rmin=a; LE.rmax=b; $("#leRv").textContent=`${a} – ${b}`; }
 function leTcb(v){ LE.rest=v; $("#leTv").textContent=mmss(v); $("#leTh").textContent=v===180?"Gros exercice : 3 min conseillées":v===120?"Isolation : 2 min conseillées":""; }
@@ -1636,28 +1658,31 @@ function delBody(id){ if(confirm("Supprimer cette mesure ?")){ S.body=S.body.fil
 function setS(k,v){ S.settings[k]=v; save(); }
 function objSheet(){ const st=S.settings;
   openSheet(`<h2>Objectifs</h2>
-    <div class="lb"><span>Séances visées par semaine</span></div><div class="pills" id="oW">${[2,3,4,5,6,7].map(n=>`<button class="${st.objWeek===n?"on":""}" data-v="${n}">${n}</button>`).join("")}</div>
+    <div class="lb"><span>Séances visées par semaine</span><b id="oWv">${st.objWeek}</b></div><div class="wheel" id="oW"></div>
     <div class="lb"><span>Séries par muscle et par semaine</span><b id="oSv">${st.minSets} – ${st.maxSets}</b></div>${dual("oS",0,40,st.minSets,st.maxSets,"oScb","var(--good)")}
-    <div class="lb"><span>Poids d'un muscle secondaire</span></div><div class="pills" id="oSec">${[0,0.25,0.5,0.75,1].map(n=>`<button class="${st.secW===n?"on":""}" data-v="${n}">${fmt(n,2)}</button>`).join("")}</div>
+    <div class="lb"><span>Poids d'un muscle secondaire</span><b id="oSecv">${fmt(st.secW,2)}</b></div><div class="wheel" id="oSec"></div>
     <div class="tiny muted" style="margin-top:6px">Une série de développé couché compte 1 pour les pecs et ${fmt(st.secW,2)} pour les triceps.</div>`,{onClose:render});
-  pillsBind("#oW","objWeek"); pillsBind("#oSec","secW");
+  mountWheel("oW",[...Array(14)].map((_,k)=>k+1),st.objWeek,v=>v,v=>{ setS("objWeek",v); $("#oWv").textContent=v; },58);
+  mountWheel("oSec",[0,0.25,0.5,0.75,1],st.secW,v=>fmt(v,2),v=>{ setS("secW",v); $("#oSecv").textContent=fmt(v,2); },72);
 }
 function oScb(a,b){ S.settings.minSets=a; S.settings.maxSets=b; $("#oSv").textContent=`${a} – ${b}`; save(); }
 function pillsBind(sel,k){ document.querySelectorAll(sel+" button").forEach(b=>b.onclick=()=>{ setS(k,+b.dataset.v); document.querySelectorAll(sel+" button").forEach(x=>x.classList.toggle("on",x===b)); }); }
 function progSheet(){ const st=S.settings;
   openSheet(`<h2>Progression et statuts</h2>
-    <div class="lb"><span><span class="dot" style="background:var(--stable)"></span> Stable après</span><b id="pSv">${st.stable} séances</b></div>${slider("pS",1,10,1,st.stable,"setS('stable',+this.value);$('#pSv').textContent=this.value+' séances'","var(--stable)")}
-    <div class="lb"><span><span class="dot" style="background:var(--bad)"></span> Stagnation après</span><b id="pGv">${st.stag} séances</b></div>${slider("pG",2,12,1,st.stag,"setS('stag',+this.value);$('#pGv').textContent=this.value+' séances'","var(--bad)")}
+    <div class="lb"><span><span class="dot" style="background:var(--stable)"></span> Stable après</span><b id="pSv">${st.stable} séances</b></div><div class="wheel" id="pS"></div>
+    <div class="lb"><span><span class="dot" style="background:var(--bad)"></span> Stagnation après</span><b id="pGv">${st.stag} séances</b></div><div class="wheel" id="pG"></div>
     <div class="tiny muted" style="margin-top:4px">Nombre de séances d'un exercice sans progrès.</div>
-    <div class="lb"><span>Pas de charge par défaut</span><b>${fmt(st.inc,2)} kg</b></div><div class="pills" id="pI">${STEPS.map(n=>`<button class="${st.inc===n?"on":""}" data-v="${n}">${fmt(n,2)}</button>`).join("")}</div>
+    <div class="lb"><span>Pas de charge par défaut</span><b id="pIv">${fmt(st.inc,2)} kg</b></div><div class="wheel" id="pI"></div>
     <div class="tiny muted" style="margin-top:6px">Utilisé quand l'exercice n'a pas son propre pas (Programme › Bibliothèque).</div>`,{onClose:render});
-  pillsBind("#pI","inc");
+  mountWheel("pS",[...Array(15)].map((_,k)=>k+1),st.stable,v=>v,v=>{ setS("stable",v); $("#pSv").textContent=v+" séances"; },58);
+  mountWheel("pG",[...Array(19)].map((_,k)=>k+2),st.stag,v=>v,v=>{ setS("stag",v); $("#pGv").textContent=v+" séances"; },58);
+  mountWheel("pI",STEPS,STEPS.includes(st.inc)?st.inc:2.5,v=>fmt(v,2),v=>{ setS("inc",v); $("#pIv").textContent=fmt(v,2)+" kg"; },72);
 }
 function seanceSheet(){ const st=S.settings;
   openSheet(`<h2>Pendant la séance</h2>
-    <div class="lb"><span>Repos par défaut</span><b id="sRv">${mmss(st.rest)}</b></div>${slider("sR",30,300,15,st.rest,"setS('rest',+this.value);$('#sRv').textContent=mmss(+this.value)","var(--rest)")}
-    ${restTicks()}
+    <div class="lb"><span>Repos par défaut</span><b id="sRv">${mmss(st.rest)}</b></div><div class="wheel" id="sRW"></div>
     ${[["autoTimer","Lancer le repos en validant une série"],["sound","Bip à la fin du repos"],["wake","Garder l'écran allumé"]].map(([k,l])=>`<div class="row between" style="padding:14px 0;border-bottom:.5px solid var(--line)"><span style="font-weight:700">${l}</span><button class="tg ${st[k]?"on":""}" onclick="setS('${k}',!S.settings['${k}']);this.classList.toggle('on',S.settings['${k}'])"></button></div>`).join("")}`,{onClose:render});
+  mountWheel("sRW",REST_VALS,st.rest,mmss,v=>{ setS("rest",v); $("#sRv").textContent=mmss(v); },72,restCls);
 }
 function musclesSheet(){
   openSheet(`<h2>Muscles suivis</h2><div class="small muted" style="margin-top:4px">Un muscle par ligne.</div><textarea id="mList" rows="14" style="margin-top:10px">${esc(S.muscles.join("\n"))}</textarea>
