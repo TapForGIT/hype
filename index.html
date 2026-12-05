@@ -441,7 +441,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.6";
+const APP_VERSION = "2.7";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1423,11 +1423,14 @@ function exChart(k){
 /* Groupes de muscles et objectifs de séries (par niveau, ajustables) */
 const MGROUPS={"Poitrine":["Pec haut","Pec milieu","Pec bas"],"Dos":["Grand dorsal","Milieu du dos","Lombaires"]};
 const LEVELS={deb:"Débutant",inter:"Intermédiaire",adv:"Avancé"};
-// séries par semaine [min, max] ; "off" = non suivi. Repères inspirés des « volume landmarks » (MEV → MAV) de Renaissance Periodization, gardés plutôt bas.
+// séries par semaine [min, max] ; "off" = non suivi.
+// Repères « volume landmarks » de Renaissance Periodization (MV / MEV / MAV / MRV) :
+// intermédiaire = MEV → haut du MAV ; débutant = un cran en dessous ; avancé = bas du MAV → MRV.
+// Adducteurs / abducteurs : pas de repère RP, valeurs estimées.
 const LEVEL_T={
- deb:{"Poitrine":[6,10],"Dos":[6,12],"Trapèzes":[0,4],"Deltoïde antérieur":[0,4],"Deltoïde latéral":[4,10],"Deltoïde postérieur":[2,6],"Biceps":[4,8],"Triceps":[4,8],"Avant-bras":[0,4],"Quadriceps":[6,10],"Ischios":[4,8],"Fessiers":[0,6],"Adducteurs":[0,4],"Abducteurs":[0,4],"Abdos":[0,6],"Mollets":"off"},
- inter:{"Poitrine":[8,16],"Dos":[10,18],"Trapèzes":[0,8],"Deltoïde antérieur":[0,6],"Deltoïde latéral":[8,16],"Deltoïde postérieur":[4,8],"Biceps":[6,14],"Triceps":[6,12],"Avant-bras":[0,6],"Quadriceps":[8,16],"Ischios":[6,12],"Fessiers":[0,8],"Adducteurs":[0,6],"Abducteurs":[0,6],"Abdos":[0,10],"Mollets":"off"},
- adv:{"Poitrine":[12,20],"Dos":[14,22],"Trapèzes":[4,12],"Deltoïde antérieur":[0,8],"Deltoïde latéral":[12,20],"Deltoïde postérieur":[6,12],"Biceps":[10,18],"Triceps":[8,14],"Avant-bras":[2,10],"Quadriceps":[12,18],"Ischios":[10,16],"Fessiers":[4,12],"Adducteurs":[0,8],"Abducteurs":[0,8],"Abdos":[4,16],"Mollets":"off"}};
+ deb:{"Poitrine":[6,12],"Dos":[8,14],"Trapèzes":[0,12],"Deltoïde antérieur":[0,6],"Deltoïde latéral":[6,16],"Deltoïde postérieur":[6,16],"Biceps":[6,14],"Triceps":[4,10],"Avant-bras":[0,10],"Quadriceps":[6,12],"Ischios":[4,10],"Fessiers":[0,4],"Adducteurs":[0,6],"Abducteurs":[0,6],"Abdos":[0,16],"Mollets":"off"},
+ inter:{"Poitrine":[6,20],"Dos":[10,22],"Trapèzes":[0,20],"Deltoïde antérieur":[0,8],"Deltoïde latéral":[8,22],"Deltoïde postérieur":[6,22],"Biceps":[8,20],"Triceps":[6,14],"Avant-bras":[2,20],"Quadriceps":[8,18],"Ischios":[6,16],"Fessiers":[0,12],"Adducteurs":[0,8],"Abducteurs":[0,8],"Abdos":[0,20],"Mollets":"off"},
+ adv:{"Poitrine":[12,22],"Dos":[14,25],"Trapèzes":[12,26],"Deltoïde antérieur":[6,12],"Deltoïde latéral":[16,26],"Deltoïde postérieur":[16,26],"Biceps":[14,26],"Triceps":[10,18],"Avant-bras":[10,25],"Quadriceps":[12,20],"Ischios":[10,20],"Fessiers":[4,16],"Adducteurs":[0,12],"Abducteurs":[0,12],"Abdos":[16,25],"Mollets":"off"}};
 const groupOf = m => { for(const g in MGROUPS) if(MGROUPS[g].includes(m)) return g; return m; };
 function groupList(){ const out=[]; S.muscles.forEach(m=>{ const g=groupOf(m); if(!out.includes(g)) out.push(g); }); return out; }
 const groupMembers = g => MGROUPS[g] ? MGROUPS[g].filter(m=>S.muscles.includes(m)) : [g];
