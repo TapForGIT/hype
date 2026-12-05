@@ -467,7 +467,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.18";
+const APP_VERSION = "2.19";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -553,6 +553,20 @@ function load(){
       const t=norm(e.name);   // exercices perso de tirage sans muscle secondaire
       if(e.muscle==="Grand dorsal" && !e.muscle2){ if(/tirage vertical|traction|pulldown|pull-down/.test(t)) e.muscle2="Brachial"; else if(/rowing|tirage horizontal|row\b/.test(t)) e.muscle2="Trapèzes"; } });
     S.musV218=true; save();
+  }
+  // v2.19 : rowing T poitrine appuyée en deux variantes ; « prise large » devient « coudes ouverts » (renommé partout, historique conservé)
+  if(!S.rowV219){
+    const O="Rowing T poitrine appuyée prise large", N="Rowing T poitrine appuyée coudes ouverts", N2="Rowing T poitrine appuyée coudes à 45°";
+    const ren=x=>x===O?N:x;
+    const ex=S.exercises.find(e=>e.name===O);
+    if(ex && !S.exercises.some(e=>e.name===N)){ ex.name=N;
+      Object.values(S.program).forEach(a=>a.forEach(l=>{ l.ex=ren(l.ex); l.alt=ren(l.alt); }));
+      S.log.forEach(s=>s.entries.forEach(x=>{ x.ex=ren(x.ex); }));
+      if(S.draft) S.draft.entries.forEach(x=>{ x.ex=ren(x.ex); if(x.line){ x.line.ex=ren(x.line.ex); x.line.alt=ren(x.line.alt); } });
+      if(typeof _histCache!=="undefined") _histCache=null; }
+    const e1=S.exercises.find(e=>e.name===N); if(e1){ e1.muscle="Trapèzes"; e1.muscle2="Deltoïde postérieur"; }
+    if(!S.exercises.some(e=>e.name===N2)){ const i=S.exercises.findIndex(e=>e.name===N); S.exercises.splice(i<0?S.exercises.length:i+1,0,{name:N2,muscle:"Grand dorsal",muscle2:"Trapèzes",portion:"",inc:e1?e1.inc:2.5}); }
+    S.rowV219=true; save();
   }
 }
 function save(){
@@ -1888,7 +1902,7 @@ function vPlus(){
       ${plusRow("target","#5EE6FF","Objectifs",`${S.settings.objWeek} / sem. · ${LEVELS[S.settings.level||"inter"].toLowerCase()}`,"objSheet()")}
       ${plusRow("trend","#4ADE80","Progression et statuts","","progSheet()")}
       ${plusRow("clock","#FF5FA2","Pendant la séance","","seanceSheet()")}
-      ${plusRow("body","#B8A4FF","Muscles suivis",S.muscles.length,"musclesSheet()")}</div>
+</div>
     <div class="sec">Données</div><div class="gl" style="overflow:hidden">
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
@@ -2015,10 +2029,6 @@ function seanceSheet(){ const st=S.settings;
     <div class="lb"><span>Repos par défaut</span><b id="sRv">${mmss(st.rest)}</b></div><div class="wheel" id="sRW"></div>
     ${[["autoTimer","Lancer le repos en validant une série"],["sound","Bip à la fin du repos"],["wake","Garder l'écran allumé"]].map(([k,l])=>`<div class="row between" style="padding:14px 0;border-bottom:.5px solid var(--line)"><span style="font-weight:700">${l}</span><button class="tg ${st[k]?"on":""}" onclick="setS('${k}',!S.settings['${k}']);this.classList.toggle('on',S.settings['${k}'])"></button></div>`).join("")}`,{onClose:render});
   mountWheel("sRW",REST_VALS,st.rest,mmss,v=>{ setS("rest",v); $("#sRv").textContent=mmss(v); },72,restCls);
-}
-function musclesSheet(){
-  openSheet(`<h2>Muscles suivis</h2><div class="small muted" style="margin-top:4px">Un muscle par ligne.</div><textarea id="mList" rows="14" style="margin-top:10px">${esc(S.muscles.join("\n"))}</textarea>
-    <button class="btn main block" style="margin-top:12px" onclick="S.muscles=$('#mList').value.split('\\n').map(s=>s.trim()).filter(Boolean);save();closeModal();render()">Enregistrer</button>`);
 }
 function backupSheet(){
   const size=(new Blob([localStorage.getItem(KEY)||""]).size/1024).toFixed(0), age=backupAge();

@@ -942,3 +942,6 @@ window.EXO3D={EX, D, V, checkCables, makeScene(){ const s=new THREE.Scene(); s.a
   const d=new THREE.DirectionalLight(0xffffff,1.6); d.position.set(2,4,3); s.add(d); const d2=new THREE.DirectionalLight(0xffffff,0.5); d2.position.set(-3,2,-2); s.add(d2); return s; },
   setCam(cam,c,off){ const a=(c.ang+(off||0))*D; cam.position.set(c.target.x+c.dist*Math.sin(a), c.h, c.target.z+c.dist*Math.cos(a)); cam.lookAt(c.target); }};
 })();
+
+// Variantes du rowing T poitrine appuyée (v2.19) : même animation
+(function(E){ const a=E["Rowing T poitrine appuyée prise large"]; if(a){ E["Rowing T poitrine appuyée coudes ouverts"]=a; E["Rowing T poitrine appuyée coudes à 45°"]=a; } })(window.EXO3D.EX);
