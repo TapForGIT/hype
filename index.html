@@ -503,7 +503,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.23";
+const APP_VERSION = "2.24";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1956,15 +1956,23 @@ function bodyDelta(k){ if(k==="weight"){ const t=bodyTrend(); return t===null?nu
   const v=bodyVals(k); if(v.length<2) return null; const d=v[v.length-1][k]-v[v.length-2][k]; return {v:d,txt:`${d>=0?"+":"−"}${fmt(Math.abs(d))} cm depuis la dernière`}; }
 function sparkSvg(vals,col){ if(vals.length<2) return ""; const mn=Math.min(...vals), mx=Math.max(...vals), r=mx-mn||1;
   return `<svg viewBox="0 0 120 34" style="width:100%;height:34px;display:block"><polyline points="${vals.map((v,i)=>`${(i*120/(vals.length-1)).toFixed(1)},${(31-28*(v-mn)/r).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; }
+const BODY_TXT={weight:["Ton poids","Moyenne sur 7 jours, pour lisser les variations"],waist:["Ton tour de taille","Une mesure par mois suffit"],arm:["Ton tour de bras","Une mesure par mois suffit"],chest:["Ton tour de poitrine","Une mesure par mois suffit"],thigh:["Ton tour de cuisse","Une mesure par mois suffit"]};
+const GHOST=`<svg viewBox="0 0 300 64" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 50 C40 46 60 40 90 42 S150 30 180 32 S240 18 300 14" fill="none" stroke="rgba(94,230,255,.22)" stroke-width="2" stroke-dasharray="5 6" vector-effect="non-scaling-stroke"/></svg>`;
 function bodyCarousel(){
   const ci=Math.max(0,BODY_M.findIndex(x=>x[0]===(sub.bpage||"weight")));
-  return `<div class="gl" style="padding:12px 0 10px"><div class="car" id="bodyCar" data-ci="${ci}" style="margin:0">${BODY_M.map(([k,l,u])=>{ const v=bodyCur(k), d=bodyDelta(k), vals=bodyVals(k).slice(-30).map(x=>k==="weight"?avg7(x.date):x[k]), g=k==="weight"&&S.settings.goalWeight;
+  return `<div class="gl" style="padding:12px 0 10px"><div class="car" id="bodyCar" data-ci="${ci}" style="margin:0">${BODY_M.map(([k,l,u])=>{ const v=bodyCur(k), d=bodyDelta(k), vals=bodyVals(k).slice(-30).map(x=>k==="weight"?avg7(x.date):x[k]), g=k==="weight"&&S.settings.goalWeight, T=BODY_TXT[k];
+    if(v===null) return `<div class="pg tap" style="padding:0 14px" onclick="bodyAdd('${k}')">
+      <div class="row" style="gap:12px;align-items:center;min-height:62px"><span style="width:46px;height:46px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;flex:none;font-size:22px">${ic(k==="weight"?"target":"body")}</span>
+        <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:19px;letter-spacing:-.02em">${T[0]}</div><div class="tiny muted">${T[1]}</div></div></div>
+      <div style="position:relative;height:64px;margin-top:8px;display:flex;align-items:center;justify-content:center">${GHOST}
+        <span class="btn sm white" style="position:relative;padding:9px 16px;font-size:14px;gap:6px">${ic("plus")} Ajouter ma première mesure</span></div></div>`;
     return `<div class="pg tap" style="padding:0 14px" onclick="bodyDetail('${k}')">
       <div class="row between"><div><div class="tiny muted">${l}${k==="weight"?" · moyenne 7 jours":""}</div>
-        <div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05">${v!==null?fmt(v):"–"}<small style="font-size:14px;color:var(--muted)"> ${u}</small></div>
-        <div class="tiny" style="font-weight:700;color:${d?"var(--push)":"var(--muted)"};min-height:15px">${d?d.txt:v===null?"Aucune mesure":""}${g?` <span class="muted" style="font-weight:600">· objectif ${fmt(g)} kg</span>`:""}</div></div>
+        <div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05">${fmt(v)}<small style="font-size:14px;color:var(--muted)"> ${u}</small></div>
+        <div class="tiny" style="font-weight:700;color:${d?"var(--push)":"var(--muted)"};min-height:15px">${d?d.txt:""}${g?` <span class="muted" style="font-weight:600">${d?"· ":""}objectif ${fmt(g)} kg</span>`:""}</div></div>
         <button class="ib" style="width:40px;height:40px;background:#fff;color:var(--bg);border:0" onclick="event.stopPropagation();bodyAdd('${k}')" aria-label="Ajouter une mesure">${ic("plus")}</button></div>
-      <div style="margin-top:8px">${vals.length>1?sparkSvg(vals,"#5EE6FF").replace('height:34px','height:64px').replace('viewBox="0 0 120 34"','viewBox="0 0 120 34" preserveAspectRatio="none"'):`<div class="tiny muted" style="height:64px;display:flex;align-items:center">${v===null?"Touche + pour ajouter ta première mesure":"Encore une mesure pour voir la courbe"}</div>`}</div></div>`; }).join("")}</div>
+      <div style="margin-top:8px">${vals.length>1?sparkSvg(vals,"#5EE6FF").replace('height:34px','height:64px').replace('viewBox="0 0 120 34"','viewBox="0 0 120 34" preserveAspectRatio="none"')
+        :`<div style="position:relative;height:64px">${GHOST}<span style="position:absolute;right:0;top:8px;width:10px;height:10px;border-radius:50%;background:#5EE6FF;box-shadow:0 0 0 4px rgba(94,230,255,.18)"></span><span class="tiny muted" style="position:absolute;left:0;top:2px">Encore une mesure pour voir ta courbe</span></div>`}</div></div>`; }).join("")}</div>
     <div class="pdots" id="bodyDots">${BODY_M.map((_,k)=>`<i class="${k===ci?"on":""}"></i>`).join("")}</div></div>`;
 }
 function bodyWire(){ const c=$("#bodyCar"); if(!c) return; const ci=+c.dataset.ci; c.scrollLeft=ci*c.clientWidth;
