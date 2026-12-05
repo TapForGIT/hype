@@ -467,7 +467,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.17";
+const APP_VERSION = "2.18";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -541,6 +541,18 @@ function load(){
     S.exercises.forEach(e=>{ if(R[e.muscle]) e.muscle=R[e.muscle]; if(R[e.muscle2]) e.muscle2=R[e.muscle2]; if(e.muscle2&&e.muscle2===e.muscle) e.muscle2=""; });
     S.muscles=[...new Set(S.muscles.map(m=>R[m]||m))];
     S.musV217=true; save();
+  }
+  // v2.18 : muscles secondaires vérifiés (exercices de base uniquement, par leur nom)
+  if(!S.musV218){
+    const FIX={"Tirage vertical prise neutre serrée":["Grand dorsal","Brachial"],"Tirage vertical prise large":["Grand dorsal","Brachial"],"Tractions (poids du corps)":["Grand dorsal","Brachial"],
+      "Rowing haltère unilatéral":["Grand dorsal","Brachial"],"Tirage horizontal coudes serrés":["Grand dorsal","Trapèzes"],"Rowing machine assis poitrine appuyée":["Grand dorsal","Trapèzes"],
+      "Rowing T poitrine appuyée prise large":["Trapèzes","Deltoïde postérieur"],"Rowing haltères buste appuyé":["Trapèzes","Deltoïde postérieur"],"Face pull":["Deltoïde postérieur","Trapèzes"],
+      "Pull-over poulie":["Grand dorsal","Triceps longue portion"],"Pull-over haltère":["Grand dorsal","Pec bas"],
+      "Pec deck":["Pec milieu","Deltoïde antérieur"],"Écartés haltères banc incliné":["Pec haut","Deltoïde antérieur"],"Curl inversé barre EZ":["Brachio-radial","Brachial"]};
+    S.exercises.forEach(e=>{ const f=FIX[e.name]; if(f){ e.muscle=f[0]; e.muscle2=f[1]; return; }
+      const t=norm(e.name);   // exercices perso de tirage sans muscle secondaire
+      if(e.muscle==="Grand dorsal" && !e.muscle2){ if(/tirage vertical|traction|pulldown|pull-down/.test(t)) e.muscle2="Brachial"; else if(/rowing|tirage horizontal|row\b/.test(t)) e.muscle2="Trapèzes"; } });
+    S.musV218=true; save();
   }
 }
 function save(){
@@ -1787,6 +1799,7 @@ function vBiblio(){
     <div class="ztiles" style="margin-top:10px">${Z.map(x=>`<button class="ztile ${x[0]===sub.bz?"on":""}" data-z="${esc(x[0])}" onclick="sub.bz=this.dataset.z;sub.bm=null;render()"><div class="n">${esc(x[0])}</div><div class="s">${cnt(x)} exo${cnt(x)>1?"s":""}</div></button>`).join("")}</div>
     <div id="bib">${bibList()}</div>`;
 }
+function bibChip(b){ const r=b.parentNode, sl=r.scrollLeft, y=window.scrollY; sub.bm=b.dataset.m||null; $("#bib").innerHTML=bibList(); const n=$("#bib .hscroll"); if(n) n.scrollLeft=sl; window.scrollTo(0,y); }
 function bibList(){
   const q=norm(sub.bq||"").trim(), Z=zoneList(), z=Z.find(x=>x[0]===sub.bz)||["",[]], order=m=>{ const k=S.muscles.indexOf(m); return k<0?999:k; };
   const row=e=>{ const us=sessionsUsing(e.name);
@@ -1797,7 +1810,7 @@ function bibList(){
     return `<div class="sec">${r.length} résultat${r.length>1?"s":""}</div>`+(r.length?`<div class="gl" style="overflow:hidden">${r.map(row).join("")}</div>`:'<div class="empty">Aucun exercice trouvé.</div>'); }
   const inZ=all.filter(e=>z[1].includes(e.muscle)), list=inZ.filter(e=>!sub.bm||e.muscle===sub.bm).sort((a,b)=>order(a.muscle)-order(b.muscle)||a.name.localeCompare(b.name));
   const used=m=>inZ.some(e=>e.muscle===m);
-  return `<div class="hscroll" style="margin:10px 0 8px">${[null,...z[1].filter(used)].map(m=>`<button class="chip ${(sub.bm||null)===m?"on":""}" data-m="${esc(m||"")}" onclick="sub.bm=this.dataset.m||null;$('#bib').innerHTML=bibList()">${m?esc(m):"Tous"}</button>`).join("")}</div>`+
+  return `<div class="hscroll" style="margin:10px 0 8px">${[null,...z[1].filter(used)].map(m=>`<button class="chip ${(sub.bm||null)===m?"on":""}" data-m="${esc(m||"")}" onclick="bibChip(this)">${m?esc(m):"Tous"}</button>`).join("")}</div>`+
     (list.length?`<div class="gl" style="overflow:hidden">${list.map(row).join("")}</div>`:'<div class="empty">Aucun exercice dans cette zone. Touche + pour en créer un.</div>');
 }
 let EX_E=null;
