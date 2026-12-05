@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,6 +29,8 @@
   --r:22px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{-webkit-appearance:none;appearance:none}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:"InterD",-apple-system,"SF Pro Display",system-ui,sans-serif;font-size:16px;font-weight:500}
 html{scroll-behavior:auto;overscroll-behavior-y:none}
 /* La page défile, la barre d'onglets est fixée en bas (fonctionnement d'origine) */
@@ -104,7 +106,7 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
 
 /* Champs */
-input,select,textarea{background:var(--tile);color:var(--text);border:.5px solid var(--tb);border-radius:14px;padding:11px 12px;font-size:16px;width:100%}
+input,select,textarea{background:var(--tile);color:var(--text);border:.5px solid var(--tb);border-radius:14px;padding:11px 12px;font-size:16px!important;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--c);outline-offset:0}
 label,.lb{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);margin:14px 0 6px}
 .lb b{color:var(--text);font-size:15px;font-weight:800}
@@ -130,7 +132,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .tg.on{background:var(--good)}.tg.on::after{left:23px}
 
 /* Barre d'onglets : fixée en bas (position:fixed), style capsule */
-nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:560px;margin:0 auto;z-index:30;display:flex;border-radius:99px;background:rgba(22,22,30,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--gb);padding:4px}
+#navbg{position:fixed;left:0;right:0;bottom:0;height:calc(86px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,rgba(7,7,12,0));z-index:29;pointer-events:none}
+body.tmr #navbg{height:calc(150px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:560px;margin:0 auto;z-index:30;display:flex;border-radius:99px;background:#16161E;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--gb);padding:4px}
 nav button{flex:1;background:none;border:0;color:var(--muted);padding:7px 0 5px;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:99px}
 nav button svg.i{font-size:22px}
 nav button.on{color:#fff;background:rgba(255,255,255,.08)}
@@ -168,10 +172,12 @@ nav button.on{color:#fff;background:rgba(255,255,255,.08)}
 .stop{position:sticky;top:0;z-index:20;background:var(--bg);margin:-14px -14px 0;padding:calc(10px + env(safe-area-inset-top)) 14px 8px}
 body.insess{padding-top:0}
 .segs{display:flex;gap:4px;align-items:center;margin-top:10px}
-.sgm{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.1);position:relative;overflow:hidden;border:0;padding:0;transition:height .2s}
-.sgm b{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:9px}
-.sgm.dn{height:16px;background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;font-size:11px}
-.sgm.cu{height:16px;outline:1.5px solid #fff;outline-offset:1.5px}
+.sgm{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.12);position:relative;overflow:hidden;cursor:pointer;transition:height .15s}
+.sgm b{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
+.sgm.dn{height:18px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.sgm.cu{height:18px;outline:1.5px solid #fff;outline-offset:1.5px}
+.endb{flex:none;margin-left:4px;background:#fff;color:var(--bg);border:0;border-radius:99px;font-size:13px;font-weight:800;padding:7px 12px}
+.endb:active{transform:scale(.95)}
 .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:10px -14px 0}
 .car::-webkit-scrollbar{display:none}
 .pg{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 14px}
@@ -192,9 +198,10 @@ body.insess{padding-top:0}
 .wheel{position:relative;height:60px;margin-top:4px}
 .wheel .rail{position:relative;display:flex;height:60px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 .wheel .rail::-webkit-scrollbar{display:none}
-.wheel .it{flex:0 0 auto;height:60px;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--dim);position:relative;transition:font-size .12s,color .12s;font-variant-numeric:tabular-nums}
+.wheel .it{flex:0 0 auto;height:60px;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--dim);position:relative;transition:transform .1s,color .1s;font-variant-numeric:tabular-nums;will-change:transform}
 .wheel .it.in::after{content:"";position:absolute;left:50%;bottom:6px;width:5px;height:5px;border-radius:50%;background:var(--c);transform:translateX(-50%)}
-.wheel .it.c{color:#fff;font-size:30px;letter-spacing:-.03em}
+.wheel .it.c{color:#fff;transform:scale(1.45)}
+.wheel .it.c.in::after{transform:translateX(-50%) scale(.69)}
 .wheel .it.c.lo{color:var(--gold)}.wheel .it.c.hi{color:var(--good)}
 .wheel .win{position:absolute;left:50%;top:0;height:60px;transform:translateX(-50%);border-radius:18px;background:var(--soft);border:1px solid var(--c);pointer-events:none}
 .wheel .fade{position:absolute;top:0;height:60px;width:64px;pointer-events:none;z-index:1}
@@ -244,6 +251,7 @@ canvas{width:100%;display:block}
 <main id="view"></main>
 <div id="timer"><div><div class="tiny" style="color:var(--muted)">Repos</div><div class="t" id="timerT">0:00</div></div>
   <button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(-15)">−15</button><button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(15)">+15</button><button class="ib" onclick="Timer.stop()" aria-label="Arrêter le repos"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="navbg"></div>
 <nav id="nav"></nav>
 
 <script src="fiches.js"></script>
@@ -426,7 +434,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -672,8 +680,10 @@ const ICO={
  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>'
 };
 const ic=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:""}>${ICO[n]||""}</svg>`;
-const TCOL={push:["#5EE6FF","#04232B","rgba(94,230,255,.15)"],pull:["#B8A4FF","#1B1240","rgba(184,164,255,.16)"],legs:["#FF8A5C","#3A1406","rgba(255,138,92,.15)"],other:["#E8E8F0","#111118","rgba(232,232,240,.12)"]};
-const typeOf = n => /push/i.test(n||"")?"push":/pull/i.test(n||"")?"pull":/leg/i.test(n||"")?"legs":"other";
+const TCOL={push:["#5EE6FF","#04232B","rgba(94,230,255,.15)"],pull:["#B8A4FF","#1B1240","rgba(184,164,255,.16)"],legs:["#FF8A5C","#3A1406","rgba(255,138,92,.15)"],blue:["#6EA8FF","#06173A","rgba(110,168,255,.16)"],green:["#8EF07A","#0E2A07","rgba(142,240,122,.15)"],other:["#E8E8F0","#111118","rgba(232,232,240,.12)"]};
+const TNAME={push:"Cyan",pull:"Lilas",legs:"Corail",blue:"Bleu",green:"Vert",other:"Blanc"};
+// couleur d'une séance : celle choisie dans Programme, sinon d'après son nom (Push / Pull / Legs)
+const typeOf = n => { const c=S&&S.scolors&&S.scolors[n]; if(c&&TCOL[c]) return c; return /push/i.test(n||"")?"push":/pull/i.test(n||"")?"pull":/leg/i.test(n||"")?"legs":"other"; };
 const tcol = n => TCOL[typeOf(n)][0];
 const cvars = t => { const c=TCOL[t]||TCOL.other; return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; };
 const STRETCH_VARS = cvars("pull");
@@ -711,7 +721,7 @@ function lineChart(c, series, labels, h=200){
 }
 function barChart(c, values, labels, h=150, hiCol="#fff"){
   const [ctx,w] = prepCanvas(c,h);
-  const mx = Math.max(1,...values), L=4,R=4,T=8,B=20, n=values.length, bw=(w-L-R)/n;
+  const mx = Math.max(1,...values), n=values.length, bw=Math.min(46,(w-8)/Math.max(1,n)), L=(w-bw*n)/2, R=L,T=8,B=20;
   values.forEach((v,i)=>{ const bh=Math.max(v?3:0,(h-T-B)*v/mx), x=L+i*bw+bw*0.14, y=T+(h-T-B)-bh, ww=bw*0.72, r=Math.min(6,ww/2,bh/2);
     ctx.fillStyle=i===n-1?hiCol:"rgba(255,255,255,.14)"; ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill(); });
@@ -966,12 +976,13 @@ function topHtml(){
       <div class="grow"><div class="tiny muted">${d.id?"Modification":"En cours"}${d.start&&!d.id?` · <span id="elT">${mmss((Date.now()-d.start)/1000)}</span>`:""}</div>
         <div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(d.session==="Libre"?"Séance libre":d.session)}${isModified(d,d.entries)?'<span class="tiny muted" style="font-weight:700"> · modifiée</span>':""}</div></div>
       <div style="text-align:right"><div style="font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1.05">${rem?`≈ ${Math.max(1,Math.round(rem/60))} min`:"Terminé"}</div><div class="tiny muted">${rem?"restantes · ":""}${done}/${tot} séries</div></div></div>
-    <div class="segs">${d.entries.map((e,i)=>{ const n=e.sets.filter(s=>s.done).length, all=e.sets.length&&n===e.sets.length;
-        return `<button class="sgm ${all?"dn":""} ${i===cur?"cu":""}" onclick="goPage(${i})" aria-label="${esc(e.ex)}">${all?ic("check","stroke-width:3.2"):`<b style="width:${e.sets.length?100*n/e.sets.length:0}%"></b>`}</button>`; }).join("")}
-      <button class="sgm ${cur>=d.entries.length?"cu":""}" style="flex:0 0 16px" onclick="goPage(${d.entries.length})" aria-label="Fin de séance">${""}</button></div>
-    <div class="row between tiny" style="margin-top:6px"><span class="ell">${ce?esc(ce.ex):"Fin de séance"}</span><span class="muted">${ce?`${ce.sets.filter(s=>s.done).length}/${ce.sets.length} séries`:""}</span></div>`;
+    <div class="segs">${d.entries.map((e,i)=>{ const n=e.sets.filter(s=>s.done).length, all=e.sets.length&&n===e.sets.length, tc=TCOL[typeOf(d.session)];
+        return `<div class="sgm ${all?"dn":""} ${i===cur?"cu":""}" role="button" onclick="goPage(${i})" aria-label="${esc(e.ex)}" style="${all?`background:${tc[0]};color:${tc[1]}`:""}">${all?ic("check","stroke-width:3.4"):`<b style="width:${e.sets.length?100*n/e.sets.length:0}%;background:${tc[0]}"></b>`}</div>`; }).join("")}
+      <button class="endb" onclick="finSheet()">Terminer</button></div>`;
 }
 function updTop(){ const t=$("#stop"); if(t&&S.draft) t.innerHTML=topHtml(); }
+// mise à jour immédiate du cadre de l'exercice en cours pendant qu'on fait glisser
+function segCur(i){ document.querySelectorAll("#stop .sgm").forEach((s,k)=>s.classList.toggle("cu",k===i)); }
 setInterval(()=>{ const e=$("#elT"); if(e&&S.draft&&S.draft.start) e.textContent=mmss((Date.now()-S.draft.start)/1000); },1000);
 function refW(e){ const a=advice({...e.line, ex:e.ex}); if(a.w!==null&&a.w!==undefined) return a.w; const f=e.sets.find(s=>num(s.w)!==null); return f?num(f.w):null; }
 function capHtml(s,j,ref,next,fn){
@@ -1014,9 +1025,19 @@ function vSession(){
   document.body.style.cssText=cvars(typeOf(d.session));
   $("#view").innerHTML=`<div class="stop" id="stop">${topHtml()}</div><div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}</div>`;
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
-  let tm=null; car.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==S.draft.cur){ S.draft.cur=i; save(); updTop(); } },60); },{passive:true});
+  let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
+    clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); } },120); },{passive:true});
 }
-function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); d.cur=i; save(); updTop(); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
+function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); d.cur=i; save(); segCur(i); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
+function finSheet(){
+  const d=S.draft, rem=remainSecs(d), left=d.entries.reduce((a,e)=>a+e.sets.filter(s=>!s.done).length,0);
+  openSheet(`<div class="kick">${esc(d.session==="Libre"?"Séance libre":d.session)}</div><h2>Fin de séance</h2>
+    ${left?`<div class="small muted" style="margin-top:4px">Il reste ${left} série${left>1?"s":""} non validée${left>1?"s":""} : elles ne seront pas enregistrées.</div>`:""}
+    <button class="btn white block" style="padding:16px;font-size:17px;margin-top:14px" onclick="closeModal();finishSession()">${ic("check")} Terminer et enregistrer</button>
+    <label>Notes de séance</label><textarea rows="2" oninput="S.draft.notes=this.value;save()" placeholder="Forme, sommeil, sensations…">${esc(d.notes)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeModal();addExercise()">${ic("plus")} Exercice</button><input type="date" value="${d.date}" style="flex:1;width:auto;border-radius:99px" onchange="S.draft.date=this.value||todayStr();save()"></div>
+    <button class="btn danger block" style="margin-top:16px" onclick="closeModal();cancelSession()">${d.id?"Annuler les modifications":"Abandonner la séance"}</button>`,{style:cvars(typeOf(d.session))});
+}
 
 /* Saisie d'une série : carrousels reps + charge */
 const STEPS=[0.5,1,1.25,2,2.5,5];
@@ -1071,11 +1092,19 @@ function exMenu(i){
     ${rowBtn("pencil","Modifier (remplacer, fourchette, repos, ordre)",`closeModal();editEntry(${i})`)}
     ${rowBtn("plus","Ajouter une série",`closeModal();addSet(${i})`)}
     ${rowBtn("minus","Retirer une série",`closeModal();delSet(${i})`)}
-    ${rowBtn("clock",`Lancer le repos · ${mmss(l.rest||S.settings.rest)}`,`closeModal();Timer.start(${l.rest||S.settings.rest})`)}
+    ${rowBtn("clock",`Repos · ${mmss(l.rest||S.settings.rest)}`,`closeModal();restSheet(${i})`)}
     ${rowBtn("notes","RIR et notes",`closeModal();rirSheet(${i})`)}
     ${rowBtn("trend",`Statut · ${STATUS[st.code][1].toLowerCase()}`,`closeModal();showEx(this.dataset.ex)`).replace('onclick="',`data-ex="${esc(e.ex)}" onclick="`)}
     ${rowBtn("trash","Retirer de la séance",`closeModal();removeEntry(${i})`,"",true)}</div>`);
 }
+function restSheet(i){
+  const e=S.draft.entries[i], r=e.line.rest||S.settings.rest;
+  openSheet(`<div class="kick">${esc(e.ex)}</div><h2>Repos</h2>
+    <div class="lb"><span>Pour cet exercice, dans cette séance</span><b id="rsV">${mmss(r)}</b></div>${slider("rsS",30,300,15,r,"$('#rsV').textContent=mmss(+this.value)")}
+    <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div>
+    <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" onclick="restSave(${i},true)">${ic("play")} Lancer</button><button class="btn main" style="flex:1.4;font-size:16px" onclick="restSave(${i},false)">Enregistrer</button></div>`);
+}
+function restSave(i,go){ const e=S.draft.entries[i], v=+$("#rsS").value; if(v!==(e.line.rest||S.settings.rest)){ e.line={...e.line, rest:v}; e.edited=true; save(); } closeModal(); render(); if(go) Timer.start(v); }
 function rirSheet(i){
   const e=S.draft.entries[i];
   openSheet(`<div class="kick">${esc(e.ex)}</div><h2>RIR et notes</h2>
@@ -1095,7 +1124,7 @@ let EE=null;
 function editEntry(i){
   const e=S.draft.entries[i], l=e.line, n=S.draft.entries.length; EE={i, ex:e.ex};
   const L=openSheet(`<div class="kick">Pour cette séance seulement</div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
-    <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,30,l.rmin,l.rmax,"eeRcb")}
+    <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeRcb")}
     <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div>${slider("eeT",30,300,15,l.rest||S.settings.rest,"$('#eeTv').textContent=mmss(+this.value)")}
     <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div>
     <div class="lb"><span>Ordre dans la séance</span></div>
@@ -1279,6 +1308,7 @@ function vBilan(){
   const ton=weeks.map(w=>S.log.filter(s=>s.date>=w&&s.date<addDays(w,7)).reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0));
   const nses=weeks.map(w=>new Set(S.log.filter(s=>s.date>=w&&s.date<addDays(w,7)).map(s=>s.date)).size);
   const recents=[]; for(const ex in all) all[ex].forEach(x=>{ if(isProg(x.rec)) recents.push({ex,...x}); }); recents.sort((a,b)=>a.date<b.date?1:-1);
+  const f0=Math.max(0,ton.findIndex(v=>v>0)); weeks.splice(0,f0); ton.splice(0,f0); nses.splice(0,f0);
   const bc=sub.bchart||"ton", mname=toDate(today).toLocaleDateString("fr-FR",{month:"long"});
   $("#pv").innerHTML=`
     <div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center">
@@ -1291,7 +1321,7 @@ function vBilan(){
       <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
         <div class="pills" style="width:auto;gap:4px"><button class="${bc==="ton"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ton';render()">Tonnage</button><button class="${bc==="ses"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ses';render()">Séances</button></div></div>
       <canvas id="cB" style="margin-top:10px"></canvas>
-      <div class="tiny muted" style="text-align:right">cette semaine · ${bc==="ton"?fmt(ton[11]/1000,1)+" t":nses[11]+" séance"+(nses[11]>1?"s":"")}</div></div>
+      <div class="tiny muted" style="text-align:right">cette semaine · ${bc==="ton"?fmt(ton[ton.length-1]/1000,1)+" t":nses[nses.length-1]+" séance"+(nses[nses.length-1]>1?"s":"")}</div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
@@ -1376,22 +1406,30 @@ function sessMenuP(k){ const s=S.rotation[k], n=S.rotation.length;
   openSheet(`<h2>${esc(s)}</h2><div style="margin-top:8px">
     ${rowBtn("pencil","Renommer",`closeModal();renameSessionUI(${k})`)}
     ${rowBtn("copy","Dupliquer",`closeModal();dupSession(${k})`)}
+    ${rowBtn("target","Couleur",`closeModal();colorSheet(${k})`,`<span class="dot" style="background:var(--c);width:14px;height:14px"></span>`)}
     ${k?rowBtn("left","Avancer dans la rotation",`closeModal();moveSession(${k},-1)`):""}
     ${k<n-1?rowBtn("right","Reculer dans la rotation",`closeModal();moveSession(${k},1)`):""}
     ${rowBtn("trash","Supprimer la séance du programme",`delSessionType(${k})`,"",true)}</div>`,{style:cvars(typeOf(s))}); }
+function colorSheet(k){ const s=S.rotation[k], cur=typeOf(s);
+  openSheet(`<div class="kick" style="color:var(--muted)">${esc(s)}</div><h2>Couleur de la séance</h2>
+    <div class="tiles t3" style="margin-top:14px">${Object.keys(TCOL).map(c=>`<button class="tile" style="text-align:left;${cur===c?`border:2px solid ${TCOL[c][0]}`:""}" onclick="S.scolors=S.scolors||{};S.scolors[S.rotation[${k}]]='${c}';save();closeModal();render()">
+      <span style="display:block;width:100%;height:26px;border-radius:9px;background:${TCOL[c][0]}"></span><span style="display:block;margin-top:6px;font-weight:700;font-size:13px;color:#fff">${TNAME[c]}</span></button>`).join("")}</div>
+    <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la séance. Le jaune (records) et le rose (repos) sont réservés.</div>`);
+}
 function moveSession(i,d){ const a=S.rotation, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); render(); }
 function nameSheet(title, val, ph, cb){ window._nameCb=cb;
   const L=openSheet(`<h2>${esc(title)}</h2><input id="nmI" value="${esc(val)}" placeholder="${esc(ph)}" style="margin-top:14px" autocomplete="off"><button class="btn main block" style="margin-top:14px" onclick="const v=$('#nmI').value.trim();if(v){closeTop();window._nameCb(v);}">Enregistrer</button>`);
   setTimeout(()=>{ const i=L.el.querySelector("#nmI"); if(i) i.focus(); },250); }
-function addSessionType(){ nameSheet("Nouvelle séance","","Push C, Full body…",n=>{ if(S.program[n]){ toast("Ce nom existe déjà"); return; } S.program[n]=[]; S.rotation.push(n); sub.prog=n; save(); render(); }); }
+function addSessionType(){ nameSheet("Nouvelle séance","","Push C, Full body…",n=>{ if(S.program[n]){ toast("Ce nom existe déjà"); return; } S.program[n]=[]; S.rotation.push(n); sub.prog=n; save(); render(); colorSheet(S.rotation.length-1); }); }
 function renameSessionUI(i){ const old=S.rotation[i]; nameSheet("Renommer la séance",old,"",n=>{ if(n===old) return; if(S.program[n]){ toast("Ce nom existe déjà"); return; }
   S.program[n]=S.program[old]; delete S.program[old]; S.rotation[i]=n;
   S.log.forEach(s=>{ if(s.session===old) s.session=n; }); if(S.draft&&S.draft.session===old) S.draft.session=n;
   if(S.stretch.link[old]!==undefined){ S.stretch.link[n]=S.stretch.link[old]; delete S.stretch.link[old]; }
+  if(S.scolors&&S.scolors[old]){ S.scolors[n]=S.scolors[old]; delete S.scolors[old]; }
   sub.prog=n; invalidate(); save(); render(); }); }
 function dupSession(i){
   const old=S.rotation[i]; let n=old+" (copie)"; while(S.program[n]) n+="'";
-  S.program[n]=JSON.parse(JSON.stringify(S.program[old])); S.rotation.splice(i+1,0,n); sub.prog=n; save(); render();
+  S.program[n]=JSON.parse(JSON.stringify(S.program[old])); S.rotation.splice(i+1,0,n); if(S.scolors&&S.scolors[old]) S.scolors[n]=S.scolors[old]; sub.prog=n; save(); render();
 }
 function delSessionType(i){
   if(S.rotation.length<=1){ toast("Il faut garder au moins une séance"); return; }
@@ -1408,7 +1446,7 @@ function editLine(k, i){
   openSheet(`<div class="kick">${esc(sess)} · ${i>=0?`exercice ${i+1}`:"nouvel exercice"}</div>
     <div class="row between"><h2 class="grow" id="leN">${esc(LE.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Changer d\\'exercice',LE.ex,x=>{ if(x){ LE.ex=x; $('#leN').textContent=x; } })">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
-    <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,30,LE.rmin,LE.rmax,"leRcb")}
+    <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
     <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div>${slider("leT",30,300,15,LE.rest||S.settings.rest,"leTcb(+this.value)")}
     <div class="ticks"><span>0:30</span><span>2:00</span><span>3:00</span><span>5:00</span></div><div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
     <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif"></div><div><label>Réglages machine</label><input id="leRg" value="${esc(LE.reglages)}" placeholder="siège 4…"></div></div>
@@ -1798,6 +1836,8 @@ function start3D(name){
    18. DÉMARRAGE
    ===================================================================== */
 load(); render();
+// pas de zoom (pincement) dans l'appli
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
 if(S.draft) toast("Séance en cours reprise");
 let _lastW = window.innerWidth;
 window.addEventListener("resize",()=>{ if(window.innerWidth===_lastW) return; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(!document.activeElement || document.activeElement.tagName!=="INPUT") render(); },250); });
