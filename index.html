@@ -32,6 +32,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+*:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button{-webkit-appearance:none;appearance:none}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:"InterD",-apple-system,"SF Pro Display",system-ui,sans-serif;font-size:16px;font-weight:500}
@@ -502,7 +503,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.22";
+const APP_VERSION = "2.23";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2577,6 +2578,10 @@ load(); render();
 if(!S.tutoDone) tutoOpen(true); else wrapAuto();
 // pas de zoom (pincement) dans l'appli
 document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+// pas de loupe ni de sélection de texte en appui long (iPhone), sauf dans les champs de saisie
+const _isField=t=>t&&t.closest&&t.closest("input,textarea,[contenteditable]");
+document.addEventListener("selectstart",e=>{ if(!_isField(e.target)) e.preventDefault(); });
+document.addEventListener("contextmenu",e=>{ if(!_isField(e.target)) e.preventDefault(); });
 if(S.draft) toast("Séance en cours reprise");
 let _lastW = window.innerWidth;
 window.addEventListener("resize",()=>{ if(window.innerWidth===_lastW) return; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(!document.activeElement || document.activeElement.tagName!=="INPUT") render(); },250); });
