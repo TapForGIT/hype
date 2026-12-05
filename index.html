@@ -450,7 +450,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.9";
+const APP_VERSION = "2.10";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2023,33 +2023,54 @@ function tutoSteps(){
   const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":5,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps":12,"Triceps":16,"Avant-bras":3,"Quadriceps":9,"Ischios":8,"Fessiers":4,"Adducteurs":2,"Abducteurs":2,"Abdos":0};
   const map=muscleMapSvg(demoCur,groupSets(demoCur)).replace('id="mmap"','');
   const bar=(g,v,lo,hi,col)=>`<div style="margin-bottom:9px"><div class="row between" style="font-size:12px"><b>${g}</b><span class="muted">${v}</span></div><div style="height:9px;border-radius:6px;background:rgba(255,255,255,.07);position:relative;margin-top:4px"><div style="position:absolute;top:0;bottom:0;left:${lo}%;width:${hi-lo}%;border-radius:6px;background:rgba(74,222,128,.12);border:.5px dashed rgba(74,222,128,.5)"></div><div style="position:absolute;left:0;top:2px;bottom:2px;border-radius:5px;width:${v*3.4}%;background:${col}"></div></div></div>`;
+  // carrousel figé, identique à celui de la saisie
+  const wh=(vals,cur,iw,lo)=>`<div class="wheel"><div class="win" style="width:${iw}px"></div><div class="fade l"></div><div class="fade r"></div><div class="rail" style="justify-content:center;overflow:hidden">${vals.map(v=>`<div class="it ${v===cur?"c":""} ${v===cur&&lo?"lo":""}" style="width:${iw}px">${v}</div>`).join("")}</div></div>`;
+  const spark=pts=>`<svg width="64" height="24" viewBox="0 0 64 24"><polyline points="${pts}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/></svg>`;
   return [
-   {tag:"Bienvenue", c:"push", t:"Ton carnet de muscu", d:"Séances, progrès et conseil de charge. Tout reste sur ton téléphone, sans compte.",
+   {tag:"Bienvenue", c:"push", t:"Ton carnet de muscu", d:"Séances, progrès, conseils de charge. Tout reste sur ton téléphone.",
     i:`<div style="text-align:center">${ic("barbell","font-size:72px;color:#fff")}<div style="font-weight:800;font-size:38px;letter-spacing:-.045em;margin-top:8px">Muscu PPL</div>
       <div class="row" style="justify-content:center;gap:8px;margin-top:16px">${["push","pull","legs"].map(k=>`<span class="chip" style="${cs(k)};background:var(--c);color:var(--on);font-size:14px;padding:7px 14px">${k==="push"?"Push":k==="pull"?"Pull":"Legs"}</span>`).join("")}</div></div>`},
-   {tag:"Séance", c:"legs", t:"Lance ta séance", d:"La prochaine séance est proposée. Touche son nom pour en changer, puis Commencer.",
+   {tag:"Séance", c:"legs", t:"Lance ta séance", d:"La prochaine séance t'attend. Touche son nom pour en changer.",
     i:`<div class="gl hero" style="${cs("legs")};padding:16px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:44px">Legs B${ic("chevD")}</div>
       <div class="tile" style="margin-top:10px"><div class="row between"><span class="tiny muted">Cette semaine</span><b>4<span class="muted">/6</span></b></div>${week}</div>
       <div class="btn main block" style="margin-top:12px;padding:13px">Commencer</div></div>`},
-   {tag:"Séance", c:"legs", t:"Saisis tes séries", d:"Glisse d'un exercice à l'autre. Touche une capsule, choisis reps et charge, valide : le repos démarre.",
-    i:`<div style="${cs("legs")}"><div class="segs" style="margin:0 0 10px"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
-      <div class="gl" style="padding:16px"><div style="font-weight:800;font-size:18px">Leg curl assis</div><div class="big" style="font-size:46px;margin-top:8px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
-      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div>
-      <div class="row" style="justify-content:center;gap:0;height:50px;margin-top:10px">${[10,11,12,13,14].map(v=>`<div style="width:48px;text-align:center;font-weight:800;${v===12?"font-size:26px;color:#fff;border:1px solid var(--c);background:var(--soft);border-radius:14px;height:50px;line-height:50px":"font-size:17px;color:var(--dim);line-height:50px"}">${v}</div>`).join("")}</div></div>`},
-   {tag:"Conseil", c:"push", t:"La double progression", d:"Ajoute des reps jusqu'au haut de la fourchette, puis monte la charge. L'appli te le dit à chaque exercice.",
+   {tag:"Séance", c:"legs", t:"Avance exercice par exercice", d:"Glisse sur le côté pour passer au suivant. La barre du haut suit ta séance.",
+    i:`<div style="${cs("legs")}"><div class="row between"><div><div class="tiny muted">En cours · 24:05</div><div style="font-weight:800;font-size:22px">Legs B</div></div><div style="text-align:right"><b style="font-size:20px">≈ 29 min</b><div class="tiny muted">6/14 séries</div></div></div>
+      <div class="segs"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
+      <div class="gl" style="padding:16px;margin-top:10px"><div class="row between"><span class="tiny muted">Exercice 3 / 6</span><span class="row" style="gap:6px"><span class="ib sm">${ic("info")}</span><span class="ib sm">${ic("dots")}</span></span></div>
+      <div style="font-weight:800;font-size:20px;margin-top:4px">Leg curl assis</div><div class="big" style="font-size:46px;margin-top:8px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
+      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div></div>`},
+   {tag:"Séance", c:"legs", t:"Saisis tes séries", d:"Touche une capsule, glisse pour les reps et la charge, valide. Le repos démarre.",
+    i:`<div style="${cs("legs")};--wbg:#14141C;background:#14141C;border-radius:26px;padding:12px 16px 16px;border-top:.5px solid var(--gb)"><div class="grab"></div>
+      <div class="kick">Leg curl assis</div><h2 style="font-size:22px;font-weight:800;margin:0">Série 2</h2>
+      <div class="lb"><span>Reps</span><span>objectif 10–15 <span style="color:var(--c)">●</span></span></div>${wh([9,10,11,12,13,14,15],12,58)}
+      <div class="lb"><span>Charge (kg)</span><span>conseillée 30 <span style="color:var(--c)">●</span></span></div>
+      <div class="pills">${["0,5","1","1,25","2","2,5","5"].map(v=>`<button class="${v==="2,5"?"on":""}">${v}</button>`).join("")}</div>
+      <div style="margin-top:6px">${wh(["22,5","25","27,5","30","32,5"],"27,5",84,true)}</div><div class="wmsg" style="color:var(--gold)">Baissée de 2,5 kg pour cette série</div>
+      <div class="btn main block" style="margin-top:10px;padding:13px">Valider · 12 × 27,5 kg</div></div>`},
+   {tag:"Conseil", c:"push", t:"Progresse sans réfléchir", d:"Des reps d'abord, de la charge ensuite. L'appli te dit quoi faire.",
     i:`<div style="display:flex;flex-direction:column;gap:8px">${[["Tout au maximum","Monte la charge","var(--good)","up"],["Sous le minimum","Baisse d'un pas","var(--bad)","down"],["Sinon","Garde la charge, +1 rep","var(--push)","right"]].map(([a,b,c,i])=>`<div class="tile row" style="gap:12px;padding:14px"><span class="ib" style="border:0;background:${c}22;color:${c}">${ic(i)}</span><div><div class="tiny muted">${a}</div><div style="font-weight:800;font-size:17px">${b}</div></div></div>`).join("")}</div>`},
-   {tag:"Historique", c:"pull", t:"Retrouve tes séances", d:"Fais glisser le calendrier. Touche une séance pour la revoir ou la corriger.",
+   {tag:"Historique", c:"pull", t:"Retrouve tes séances", d:"Glisse le calendrier. Touche une séance pour la revoir ou la corriger.",
     i:`<div class="gl" style="padding:14px">${calGrid(todayStr().slice(0,7),ds=>{ const d=+ds.slice(8), t=[2,4,6,9,11,13,16,18,20,23,25,27].includes(d)?["push","pull","legs"][d%3]:null; return t&&ds<=todayStr()?{on:"",bg:TCOL[t][0],fg:TCOL[t][1]}:null; })}</div>`},
-   {tag:"Progrès", c:"push", t:"Suis tes muscles", d:"Tes séries de la semaine par muscle, en liste ou sur la carte du corps.",
+   {tag:"Progrès", c:"push", t:"Vois tes progrès", d:"Records, charges et reps en hausse : chaque exercice a sa courbe et son statut.",
+    i:`<div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center"><div><div class="tiny muted">Progrès ce mois</div><div style="font-weight:800;font-size:46px;letter-spacing:-.05em;line-height:1;color:var(--gold)">22</div><div class="tiny muted">dont 9 ★ records</div></div>
+      <div class="grow" style="display:flex;align-items:flex-end;gap:4px;height:64px">${[30,42,38,55,61,70,92].map((h,k)=>`<div style="flex:1;height:${h}%;border-radius:4px;background:${k===6?"#fff":"rgba(255,255,255,.14)"}"></div>`).join("")}</div></div>
+      <div class="gl" style="margin-top:8px;overflow:hidden">${[["Squat barre","legs","★ record","gold","good","2,22 10,18 20,19 30,13 40,11 52,6 62,3"],["Développé incliné haltères","push","↑ charge","gold","good","2,21 12,20 22,15 32,14 42,10 52,9 62,5"],["Curl pupitre","pull","4 sans progrès","bad","bad","2,18 12,12 22,9 32,10 42,9 52,10 62,9"]].map(([n,t,ch,cc,st,pts])=>`<div class="lrow" style="${cs(t)}"><span class="dot" style="background:var(--${st})"></span><div class="grow"><div class="t" style="font-size:14px">${n}</div><span class="chip ${cc}" style="margin-top:3px">${ch}</span></div>${spark(pts)}</div>`).join("")}</div>`},
+   {tag:"Progrès", c:"push", t:"Équilibre tes muscles", d:"Tes séries de la semaine par muscle, en liste ou sur la carte.",
     i:`<div class="row" style="gap:8px;align-items:stretch"><div class="gl" style="flex:1.05;padding:12px 10px"><div class="tiny muted" style="margin-bottom:8px">Liste</div>${bar("Poitrine",17,24,80,"var(--good)")}${bar("Dos",15,40,88,"var(--good)")}${bar("Deltoïde lat.",5,32,88,"#EAD98F")}${bar("Triceps",16,24,56,"var(--bad)")}${bar("Biceps",12,32,80,"var(--good)")}</div>
       <div class="gl" style="flex:1;padding:12px 4px 4px"><div class="tiny muted" style="margin:0 0 4px 8px">Carte</div>${map}</div></div>
       <div class="row" style="justify-content:center;gap:12px;margin-top:10px;font-size:12px"><span style="color:var(--good)">● dans l'objectif</span><span style="color:#EAD98F">● en dessous</span><span style="color:var(--bad)">● au-dessus</span></div>`},
-   {tag:"Programme", c:"legs", t:"Adapte ton programme", d:"Séances, exercices, séries, repos : tout se modifie. Choisis ton niveau dans Plus › Objectifs.",
+   {tag:"Programme", c:"legs", t:"Adapte ton programme", d:"Séances, exercices, séries, repos : tout se modifie, à ta façon.",
     i:`<div class="sgrid">${["Push A","Pull A","Legs A","Push B","Pull B","Legs B"].map((n,k)=>`<div class="stile ${k===2?"on":""}" style="${cs(typeOf(n))}"><div class="bar"></div><span class="o">${k+1}</span><div class="n">${n}</div><div class="s">6 exercices</div></div>`).join("")}</div>
-      <div class="pills" style="margin-top:12px"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>`},
-   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone : exporte une sauvegarde de temps en temps (Plus › Sauvegarde). Tutoriel à revoir dans Plus.",
+      <div class="gl" style="margin-top:8px;overflow:hidden;${cs("legs")}">${["Squat barre","Presse à cuisses","Leg extension"].map(e=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow"><div class="t" style="font-size:14px">${e}</div><div class="s">3 × 8–12 · 2:00</div></div></div>`).join("")}</div>`},
+   {tag:"Plus › Objectifs", c:"pull", t:"Fixe ton niveau", d:"Débutant, intermédiaire ou avancé : il règle tes séries par muscle. Ajuste-les si besoin.",
+    i:`<div class="gl" style="padding:14px"><div style="font-weight:800;font-size:20px">Objectifs</div><div class="lb"><span>Niveau</span></div>
+      <div class="pills"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>
+      <div style="margin-top:8px">${[["Poitrine","6–20",""],["Dos","10–22",""],["Deltoïde latéral","10–20","perso"],["Biceps","8–20",""]].map(([g,v,p])=>`<div class="mrow" style="padding:10px 2px"><span class="grow">${g}</span>${p?`<span class="chip c">${p}</span>`:""}<b>${v}</b></div>`).join("")}</div></div>`},
+   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone. Exporte-les de temps en temps dans Plus.",
     i:`<div style="text-align:center;margin-bottom:16px">${ic("check","font-size:64px;color:var(--good)")}</div>
-      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Plus › Sauvegarde et export</div></div></div>`}
+      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Plus › Sauvegarde et export</div></div></div>
+      <div class="small muted" style="text-align:center;margin-top:14px">Tutoriel à revoir dans Plus › Tutoriel</div>`}
   ];
 }
 let TUTO=null;
