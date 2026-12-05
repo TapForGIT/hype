@@ -190,12 +190,12 @@ body.insess{padding-top:0}
 .big{font-weight:800;font-size:60px;letter-spacing:-.05em;line-height:1}
 .big small{font-size:16px;color:var(--muted);letter-spacing:0;font-weight:700}
 .caps{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px}
-.cap{flex:1;min-width:62px;border-radius:99px;text-align:center;padding:10px 0 8px;font-weight:800;font-size:19px;line-height:1.05;border:.5px solid rgba(255,255,255,.25);background:none;color:var(--muted)}
+.cap{flex:1;min-width:62px;border-radius:99px;text-align:center;padding:10px 0 8px;font-weight:800;font-size:19px;line-height:1.05;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);background:none;color:var(--muted);-webkit-appearance:none;transform:translateZ(0)}
 .cap small{display:block;font-size:10.5px;font-weight:700;opacity:.8;margin-top:1px}
-.cap.on{background:var(--c);color:var(--on);border-color:var(--c)}
-.cap.low{background:var(--gold);color:#3A2800;border-color:var(--gold)}
-.cap.next{border-color:#fff;color:#fff}
-.cap.add{flex:0 0 46px;min-width:46px;border-style:dashed}
+.cap.on{background:var(--c);color:var(--on);box-shadow:none}
+.cap.low{background:var(--gold);color:#3A2800;box-shadow:none}
+.cap.next{box-shadow:inset 0 0 0 1.5px #fff;color:#fff}
+.cap.add{flex:0 0 46px;min-width:46px;box-shadow:none;border:1px dashed rgba(255,255,255,.3)}
 .cap.sm{min-width:48px;padding:6px 0 5px;font-size:15px}
 .cap.sm small{font-size:9px}
 
@@ -502,7 +502,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.21";
+const APP_VERSION = "2.22";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
