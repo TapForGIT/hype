@@ -302,6 +302,15 @@ canvas{width:100%;display:block}
 #wrap .wpg.live .will>*:nth-child(2){transition-delay:.1s}#wrap .wpg.live .will>*:nth-child(3){transition-delay:.2s}#wrap .wpg.live .will>*:nth-child(n+4){transition-delay:.3s}
 #wrap .wline{stroke-dasharray:1;stroke-dashoffset:1}#wrap .wpg.live .wline{stroke-dashoffset:0;transition:stroke-dashoffset 1.2s .3s ease-out}
 #wrap .row>.wt{flex:1;min-width:0}
+#wrap .wheat{display:grid;grid-auto-flow:row;gap:2px;margin-top:18px}#wrap .wheat i{aspect-ratio:1/1;border-radius:2px;background:rgba(255,255,255,.07);display:block}
+#wrap .wbars{display:flex;align-items:flex-end;gap:5px;height:260px}#wrap .wbars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+#wrap .wbars b{display:block;width:100%;border-radius:7px;transform-origin:bottom;transform:scaleY(0)}#wrap .wpg.live .wbars b{transform:none;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+#wrap .wbars span{font-size:11px;font-weight:800;margin-top:5px;min-height:14px}#wrap .wbars em{font-style:normal;font-size:11px;color:var(--muted);font-weight:700}
+#wrap .wpod{display:flex;align-items:flex-end;gap:8px}#wrap .wpod>div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+#wrap .wpn{font-size:12.5px;font-weight:700;line-height:1.2;min-height:30px;display:flex;align-items:flex-end;color:#DADAE3}
+#wrap .wpk{font-size:24px;font-weight:800;letter-spacing:-.03em;margin-top:4px}#wrap .wpk small{font-size:12px}
+#wrap .wpod b{width:100%;border-radius:12px 12px 4px 4px;margin-top:8px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:26px;font-weight:800;color:#07070C;transform-origin:bottom;transform:scaleY(0)}
+#wrap .wpg.live .wpod b{transform:none;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body>
@@ -493,7 +502,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.20";
+const APP_VERSION = "2.21";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1931,7 +1940,6 @@ function vPlus(){
 </div>
     <div class="sec">Données</div><div class="gl" style="overflow:hidden">
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
-      ${plusRow("star","#FFC857","Mes wraps","résumé du mois","wrapList()")}
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
     <div class="tiny muted" style="text-align:center;margin-top:14px">Muscu PPL · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
@@ -2315,16 +2323,30 @@ const UN={"bus":"un","éléphant":"un","piano à queue":"un","Airbus A320":"un"}
 function tonEq(kg){ for(const [min,w,s1,p,,pct] of TON_EQ){ if(kg<min) continue;
     if(pct) return {txt:`${fmt(Math.round(100*kg/w))} % ${s1}`,pct:true};
     const n=kg/w, r=n>=10?Math.round(n):Math.round(n*10)/10; return {txt:r<1.1?`${UN[s1]||"une"} ${s1}`:`${fmt(r)} ${r>=2?p:s1}`}; } return null; }
-function wrapData(ym){
-  const a=ym+"-01", b=monthAdd(ym,1)+"-01", inM=d=>d>=a&&d<b;
+function wrapData(ym){ const D=wrapCalc(ym+"-01",monthAdd(ym,1)+"-01",monthAdd(ym,-1)+"-01",monthLabel(monthAdd(ym,-1))); if(D){ D.ym=ym; D.kind="month"; } return D; }
+function wrapYearData(y){ const D=wrapCalc(`${y}-01-01`,`${y+1}-01-01`,`${y-1}-01-01`,String(y-1)); if(!D) return null; D.kind="year"; D.y=y;
+  D.months=[...Array(12)].map((_,k)=>{ const m=`${y}-${String(k+1).padStart(2,"0")}`, l=D.L.filter(s=>s.date.startsWith(m)); return {m,n:l.length,ton:l.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0)}; });
+  const bm=[...D.months].sort((x,z)=>z.n-x.n||z.ton-x.ton)[0]; D.bestMonth=bm.n?{...bm,label:monthLabel(bm.m)}:null;
+  // plus longue série de semaines où l'objectif est tenu
+  let w=weekStart(D.a), run=0; D.streak=0; for(;w<D.b;w=addDays(w,7)){ if(D.L.filter(s=>s.date>=w&&s.date<addDays(w,7)).length>=S.settings.objWeek){ run++; D.streak=Math.max(D.streak,run); } else if(w<=todayStr()) run=0; }
+  // podium : plus grosses charges de l'année (un exercice par marche)
+  const ids=new Set(D.L.map(s=>s.id)), H=allHist(), best={};
+  for(const ex in H) H[ex].forEach(x=>{ if(ids.has(x.sid)&&x.top&&(!best[ex]||x.top>best[ex].top)){ const r=Math.max(0,...x.sets.filter(s=>(num(s.w)||0)===x.top).map(s=>num(s.r)||0)); best[ex]={ex,top:x.top,r,date:x.date}; } });
+  D.podium=Object.values(best).sort((x,z)=>z.top-x.top).slice(0,3);
+  D.verdict=D.pct>=90?"Une année de machine":D.pct>=70?"Une année solide":D.recN?"Une année de progrès":"L'année où tout a commencé";
+  return D; }
+function wrapCalc(a,b,pa,plabel){
+  const inM=d=>d>=a&&d<b;
   const L=S.log.filter(s=>inM(s.date)).sort((x,y)=>x.date<y.date?-1:1); if(!L.length) return null;
-  const days=Math.round((toDate(b)-toDate(a))/864e5), wk=days/7, D={ym,a,b,L,n:L.length,days};
+  // si tu as commencé à utiliser l'appli pendant la période, les moyennes et l'objectif partent de ta première séance
+  const f0=sortedLog()[0].date, a0=f0>a?weekStart(f0):a;
+  const days=Math.round((toDate(b)-toDate(a0))/864e5), wk=days/7, D={a,b,a0,L,n:L.length,days:Math.round((toDate(b)-toDate(a))/864e5)};
   D.ton=L.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0); D.eq=tonEq(D.ton);
   const dur=L.map(durMin).filter(x=>x&&x>5&&x<300); D.durAvg=dur.length?dur.reduce((x,y)=>x+y,0)/dur.length:null;
   D.hours=D.durAvg?D.durAvg*D.n/60:null; D.hoursApprox=dur.length<D.n;
   D.target=Math.round(S.settings.objWeek*wk); D.pct=D.target?Math.round(100*D.n/D.target):null;
   // semaines (commençant dans le mois) où l'objectif est tenu
-  let w=weekStart(a); if(w<a) w=addDays(w,7); let wt=0, wo=0;
+  let w=weekStart(a0); if(w<a0) w=addDays(w,7); let wt=0, wo=0;
   for(;w<b;w=addDays(w,7)){ if(addDays(w,6)>=b) break; wt++; if(L.filter(s=>s.date>=w&&s.date<addDays(w,7)).length>=S.settings.objWeek) wo++; }
   D.weeksTot=wt; D.weeksOk=wo;
   const byDay=[0,0,0,0,0,0,0]; L.forEach(s=>byDay[toDate(s.date).getDay()]++); const fd=byDay.indexOf(Math.max(...byDay)); D.favDay={d:JOURS[fd],n:byDay[fd]};
@@ -2355,10 +2377,10 @@ function wrapData(ym){
   D.meas=[["arm","Bras"],["chest","Poitrine"],["thigh","Cuisse"],["waist","Taille"]].map(([k,l])=>{ const v=S.body.filter(x=>inM(x.date)&&x[k]).sort((x,y)=>x.date<y.date?-1:1); return v.length>1?{l,d:v[v.length-1][k]-v[0][k]}:null; }).filter(Boolean);
   const SL=(S.stretch.log||[]).filter(x=>inM(x.date)); if(SL.length){ const c={}; SL.forEach(x=>c[x.routine]=(c[x.routine]||0)+1); D.stretch={n:SL.length,min:Math.round(SL.reduce((t,x)=>t+(x.secs||0),0)/60),fav:Object.entries(c).sort((x,y)=>y[1]-x[1])[0][0]}; }
   // mois d'avant
-  const pm=monthAdd(ym,-1), pa=pm+"-01", PL=S.log.filter(s=>s.date>=pa&&s.date<a);
+  const PL=S.log.filter(s=>s.date>=pa&&s.date<a);
   if(PL.length){ const pids=new Set(PL.map(s=>s.id)); let pr=0; for(const ex in H) H[ex].forEach(x=>{ if(pids.has(x.sid)&&isProg(x.rec)) pr++; });
     const pd=PL.map(durMin).filter(x=>x&&x>5&&x<300);
-    D.prev={m:monthLabel(pm),n:PL.length,ton:PL.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0),rec:pr,dur:pd.length?pd.reduce((x,y)=>x+y,0)/pd.length:null,str:(S.stretch.log||[]).filter(x=>x.date>=pa&&x.date<a).length}; }
+    D.prev={m:plabel,n:PL.length,ton:PL.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0),rec:pr,dur:pd.length?pd.reduce((x,y)=>x+y,0)/pd.length:null,str:(S.stretch.log||[]).filter(x=>x.date>=pa&&x.date<a).length}; }
   // mot de la fin et cap
   const better=D.prev&&D.recN>D.prev.rec;
   D.verdict=D.pct>=90&&better?"Un mois record":D.pct>=90?"Régulier comme une horloge":better?"En pleine progression":D.pct>=60?"Un mois solide":"Un mois plus calme, on repart";
@@ -2440,10 +2462,66 @@ function wrapPages(D){
       <div class="wgrid" style="grid-template-columns:repeat(3,1fr);margin-top:14px">${wtile(D.n,"séances")}${wtile(fmt(D.ton/1000,D.ton<10000?1:0)+" t","soulevées")}${wtile(D.recN,"progrès")}</div>`});
   return P;
 }
+// ---------- wrap de l'année (en janvier) ----------
+function wrapYearPages(D){
+  const Y=String(D.y), P=[], ny=String(D.y+1);
+  P.push({c:WC.gold,tag:"Ton année",t:`Ton année ${Y}`,d:"Une année de muscu en un coup d'œil.",
+    i:`<div style="text-align:center"><div class="wl" style="font-size:15px">${Y}</div><div class="wbig" style="font-size:132px;color:var(--c)">${cnt(D.n)}</div><div class="wmid" style="opacity:.6">séance${D.n>1?"s":""}</div>
+      <div class="wgrid" style="margin-top:22px;text-align:left">${D.hours?wtile(`${D.hoursApprox?"≈ ":""}${cnt(D.hours)} h`,"à la salle"):""}${wtile(`${cnt(D.ton/1000,D.ton<10000?1:0)} t`,"soulevées")}</div>
+      ${D.eq?`<div class="wcard" style="margin-top:8px;text-align:left"><span class="wl">${D.eq.pct?"C'est":"Le poids"}</span><div style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin-top:1px">${D.eq.pct?D.eq.txt:(D.eq.txt.match(/^un|^une/)?"d'":"de ")+D.eq.txt}</div></div>`:""}</div>`});
+  // régularité : toute l'année en petits carrés
+  const start=weekStart(D.a), cols=[]; for(let w=start; w<D.b; w=addDays(w,7)) cols.push(w);
+  const heat=`<div class="wheat" style="grid-template-columns:repeat(${cols.length},1fr)">${[0,1,2,3,4,5,6].map(r=>cols.map(w=>{ const ds=addDays(w,r), c=D.dayCol[ds]; return `<i style="${ds<D.a||ds>=D.b?"visibility:hidden":c?`background:${c}`:""}"></i>`; }).join("")).join("")}</div>`;
+  P.push({c:WC.pull,tag:"Régularité",t:D.pct>=90?"Une régularité de pro":D.pct>=70?"Bien accroché toute l'année":"Une année en dents de scie",d:`Surtout le ${D.favDay.d}${D.hour!==null?` vers ${D.hour} h`:""}.`,
+    i:`<div class="row" style="align-items:flex-end;gap:10px"><div class="wbig" style="color:var(--c)">${cnt(Math.min(D.pct,999),0,"%")}</div><div class="wl" style="padding-bottom:10px">de ton<br>objectif</div></div>
+      ${heat}<div class="row" style="gap:7px;margin-top:12px">${wtile(`${D.weeksOk}/${D.weeksTot}`,"semaines tenues")}${wtile(`${D.streak} sem.`,"plus longue série")}</div>`});
+  // mois par mois
+  if(D.bestMonth){ const mx=Math.max(...D.months.map(m=>m.n),1);
+    P.push({c:WC.push,tag:"Mois par mois",t:`Ton meilleur mois : ${D.bestMonth.label}`,d:`${D.bestMonth.n} séances en ${D.bestMonth.label}.`,
+    i:`<div class="wbars">${D.months.map(m=>`<div><b style="height:${Math.max(m.n?4:0,100*m.n/mx)}%;background:${m.m===D.bestMonth.m?"var(--c)":"rgba(255,255,255,.18)"}"></b><span>${m.n||""}</span><em>${MOIS[+m.m.slice(5)-1][0].toUpperCase()}</em></div>`).join("")}</div>`}); }
+  // progrès
+  if(D.recN) P.push({c:WC.gold,tag:"Progrès",t:`${D.recN} progrès`,d:D.best?`Le plus fort : ${D.best.ex}.`:"Records, charges et reps en plus.",
+    i:`<div class="row" style="align-items:flex-end;gap:10px"><div class="wbig" style="color:var(--c);font-size:120px">${cnt(D.recN)}</div><div class="wl" style="padding-bottom:14px">progrès<br>en ${Y}</div></div>
+      <div class="row wrap" style="gap:6px;margin-top:12px">${D.rec.pr?`<span class="wchip">★ ${D.rec.pr} record${D.rec.pr>1?"s":""}</span>`:""}${D.rec.wp?`<span class="wchip">↑ ${D.rec.wp} charge</span>`:""}${D.rec.rp?`<span class="wchip">↑ ${D.rec.rp} reps</span>`:""}</div>
+      ${D.best?`<div class="wcard" style="margin-top:16px"><div class="wl">Plus forte progression de l'année</div><div style="font-weight:800;font-size:17px;margin-top:2px">${esc(D.best.ex)}</div>
+        <div class="row between" style="gap:14px;margin-top:6px"><div class="wmid" style="color:var(--c)">+${cnt(D.best.pct,1)} %</div><div style="flex:1;max-width:140px">${wspark(D.best.vals,WC.gold,36,140)}</div></div></div>`:""}`});
+  // exercice phare
+  if(D.fav) P.push({c:WC.push,tag:"Exercice phare",t:"Ton exercice de l'année",d:"Celui que tu as le plus travaillé.",
+    i:`<div style="text-align:center"><div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05">${esc(D.fav.ex)}</div>
+      <div class="wbig" style="color:var(--c);font-size:120px;margin-top:14px">${cnt(D.fav.sets)}</div><div class="wmid" style="opacity:.6">séries</div></div>
+      <div class="wgrid" style="grid-template-columns:repeat(3,1fr);margin-top:20px">${wtile(D.fav.n,`séance${D.fav.n>1?"s":""}`)}${D.fav.top?wtile(`${fmt(D.fav.top,2)} kg`,"charge max"):""}${wtile(`${D.fav.pct>=0?"+":""}${r1(D.fav.pct)} %`,"de force")}</div>
+      ${D.fav.vals&&D.fav.vals.length>1?`<div style="margin-top:14px">${wspark(D.fav.vals,WC.push,46)}</div>`:""}`});
+  // podium
+  if(D.podium.length){ const pd=D.podium, ord=pd.length===3?[1,0,2]:pd.map((_,k)=>k), H=[170,130,100], med=["#FFC857","#D7D7E0","#E0A271"];
+    P.push({c:WC.legs,tag:"Podium",t:"Tes plus grosses charges",d:"Les trois plus lourdes de l'année.",
+    i:`<div class="wpod">${ord.map(k=>{ const x=pd[k]; return `<div><div class="wpn">${esc(x.ex)}</div><div class="wpk">${fmt(x.top,2)}<small> kg</small></div><div class="wl">× ${x.r}</div><b style="height:${H[k]}px;background:${med[k]}">${k+1}</b></div>`; }).join("")}</div>`}); }
+  // muscles
+  P.push({c:WC.good,tag:"Muscles",t:"Ton corps sur l'année",d:D.low?`À remonter en ${ny} : ${D.low.g.toLowerCase()}.`:"Tous tes muscles ont eu leur minimum.",
+    i:`<div class="wmap">${muscleMapSvg(D.cur,D.gs).replace('id="mmap"','')}</div>
+      <div class="row" style="gap:7px;margin-top:10px">${D.topG?wtile(esc(D.topG.g),`le plus travaillé · ${r1(D.topG.v)}/sem.`):""}${D.low?wtile(`<span style="color:#EAD98F">${esc(D.low.g)}</span>`,`à remonter · ${r1(D.low.v)}/sem.`):""}</div>`});
+  // corps
+  if(D.weight||D.meas.length||D.stretch) P.push({c:WC.blue,tag:D.weight||D.meas.length?"Corps":"Étirements",t:D.weight||D.meas.length?"Ton corps en un an":"Tes étirements",d:D.weight&&D.weight.d!==null?`${D.weight.d>=0?"+":"−"}${fmt(Math.abs(D.weight.d),1)} kg sur l'année.`:"Tes mesures de l'année.",
+    i:`${D.weight?`<div class="row" style="align-items:flex-end;gap:10px"><div class="wbig" style="font-size:96px">${cnt(D.weight.v,1)}</div><div class="wl" style="padding-bottom:8px">kg · moyenne 7 j${D.weight.d!==null?`<br><b style="color:var(--c)">${D.weight.d>=0?"+":"−"}${fmt(Math.abs(D.weight.d),1)} kg</b>`:""}</div></div>
+        <div style="margin-top:10px">${wspark(D.weight.vals,WC.blue,46)}</div>`:""}
+      ${D.meas.length?`<div class="wgrid" style="margin-top:12px">${D.meas.map(m=>wtile(`${m.d>=0?"+":"−"}${fmt(Math.abs(m.d),1)} cm`,m.l)).join("")}</div>`:""}
+      ${D.stretch?`<div class="wcard" style="margin-top:12px;background:rgba(217,207,255,.12)"><div class="row between"><span style="font-weight:800;font-size:19px;color:${STRETCH_HEX}">${D.stretch.n} étirement${D.stretch.n>1?"s":""}</span><span class="wl">${D.stretch.min} min</span></div><div class="wl">Routine préférée : ${esc(D.stretch.fav)}</div></div>`:""}`});
+  // année d'avant
+  if(D.prev){ const p=D.prev, row=(l,a,b,f)=>{ const d=b-a, ar=Math.abs(d)<(a*0.03||0.5)?["→","#A0A0B0"]:d>0?["↑","#4ADE80"]:["↓","#FF6B6B"]; return `<div class="wcard row between"><span>${l}</span><span><span class="wl">${f(a)} →</span> <b>${f(b)}</b> <b style="color:${ar[1]}">${ar[0]}</b></span></div>`; };
+    const up=(D.n>=p.n)+(D.ton>=p.ton)+(D.recN>=p.rec);
+    P.push({c:WC.white,tag:`Face à ${p.m}`,t:up>=2?`Mieux qu'en ${p.m}`:`Un peu en dessous de ${p.m}`,d:"Ton année face à la précédente.",
+      i:`<div style="display:flex;flex-direction:column;gap:7px">${row("Séances",p.n,D.n,x=>x)}${row("Tonnage",p.ton,D.ton,x=>fmt(x/1000,1)+" t")}${row("Progrès",p.rec,D.recN,x=>x)}${p.dur&&D.durAvg?row("Durée moyenne",p.dur,D.durAvg,hm):""}</div>`}); }
+  // fin
+  P.push({c:WC.rest,last:true,tag:`${Y}, c'était`,t:D.verdict,d:`Bonne année ${ny} !`,
+    i:`<div class="wl" style="font-weight:800;color:var(--c);font-size:14px">Le cap pour ${ny}</div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">${D.cap.map(([i,t])=>`<div class="wcard row" style="gap:10px;align-items:flex-start">${ic(i,"color:var(--c);flex:none;margin-top:2px")}<span>${t}</span></div>`).join("")}</div>
+      <div class="wgrid" style="grid-template-columns:repeat(3,1fr);margin-top:14px">${wtile(D.n,"séances")}${wtile(fmt(D.ton/1000,D.ton<10000?1:0)+" t","soulevées")}${wtile(D.recN,"progrès")}</div>`});
+  return P;
+}
+
 let WR=null;
-function wrapOpen(ym){
-  const D=wrapData(ym); if(!D){ toast("Aucune séance ce mois-là"); return; }
-  closeModal(); const P=wrapPages(D), el=document.createElement("div"); el.id="wrap";
+function wrapOpen(key){ // "2026-11" = mois, "2026" = année
+  const yr=/^\d{4}$/.test(key), D=yr?wrapYearData(+key):wrapData(key); if(!D) return;
+  closeModal(); const P=yr?wrapYearPages(D):wrapPages(D), el=document.createElement("div"); el.id="wrap";
   el.innerHTML=`<div class="row between" style="padding:calc(12px + env(safe-area-inset-top)) 16px 6px"><div class="row" id="wDots" style="gap:5px">${P.map(()=>`<i class="tdot"></i>`).join("")}</div>
       <button class="ib" onclick="wrapClose()" aria-label="Fermer">${ic("x")}</button></div>
     <div class="car" id="wCar">${P.map(p=>`<div class="pg wpg" style="--c:${p.c};--soft:${wsoft(p.c)}"><div class="will">${p.i}</div>
@@ -2453,7 +2531,7 @@ function wrapOpen(ym){
   const car=el.querySelector("#wCar");
   car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==WR.i) wrapShow(i); },{passive:true});
   wrapShow(0);
-  S.wrapSeen=S.wrapSeen||[]; if(!S.wrapSeen.includes(ym)){ S.wrapSeen.push(ym); save(); }
+  S.wrapSeen=S.wrapSeen||[]; if(!S.wrapSeen.includes(key)){ S.wrapSeen.push(key); save(); }
 }
 function wrapShow(i){ if(!WR) return; WR.i=i; const el=$("#wrap"); if(!el) return; const last=i===WR.n-1, pc=el.querySelectorAll(".wpg")[i];
   if(pc){ el.style.setProperty("--c",pc.style.getPropertyValue("--c")); el.style.setProperty("--on","#07070C"); }
@@ -2467,16 +2545,15 @@ function wrapShow(i){ if(!WR) return; WR.i=i; const el=$("#wrap"); if(!el) retur
     s.textContent=fmt(0,d)+suf; requestAnimationFrame(f); }); }
 function wrapGo(d){ if(!WR) return; const car=$("#wCar"); if(d>0&&WR.i===WR.n-1) return wrapClose(); const i=Math.max(0,Math.min(WR.n-1,WR.i+d)); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
 function wrapClose(){ const el=$("#wrap"); if(el) el.remove(); WR=null; }
-function wrapShare(){ if(!WR) return; const D=WR.D, M=cap1(monthLabel(D.ym));
-  const t=`Mon wrap muscu — ${M} ${D.ym.slice(0,4)}\n${D.n} séances (${D.pct}% de l'objectif) · ${fmt(D.ton/1000,1)} t soulevées · ${D.recN} progrès${D.best?`\nPlus forte progression : ${D.best.ex} +${fmt(D.best.pct,1)} %`:""}${D.big?`\nPlus gros record : ${D.big.ex} ${fmt(D.big.top,2)} kg × ${D.big.r}`:""}\n${D.verdict}`;
+function wrapShare(){ if(!WR) return; const D=WR.D, per=D.kind==="year"?`année ${D.y}`:`${cap1(monthLabel(D.ym))} ${D.ym.slice(0,4)}`;
+  const t=`Mon wrap muscu — ${per}\n${D.n} séances (${D.pct}% de l'objectif) · ${fmt(D.ton/1000,1)} t soulevées · ${D.recN} progrès${D.best?`\nPlus forte progression : ${D.best.ex} +${fmt(D.best.pct,1)} %`:""}${D.big?`\nPlus gros record : ${D.big.ex} ${fmt(D.big.top,2)} kg × ${D.big.r}`:""}\n${D.verdict}`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Résumé copié"),()=>toast("Partage indisponible")); }
-// au premier lancement du mois : le wrap du mois précédent, une seule fois
-function wrapAuto(){ if(!S.tutoDone||S.draft) return; const pm=monthAdd(todayStr().slice(0,7),-1);
-  if((S.wrapSeen||[]).includes(pm)) return; if(S.log.some(s=>s.date.startsWith(pm))) setTimeout(()=>wrapOpen(pm),400); }
-// Plus › Mes wraps
-function wrapList(){ const cm=todayStr().slice(0,7), ms=[...new Set(S.log.map(s=>s.date.slice(0,7)))].filter(m=>m<cm).sort().reverse();
-  openSheet(`<h2>Mes wraps</h2><div class="small muted" style="margin-top:4px">Le résumé de chaque mois, disponible dès le mois suivant.</div><div style="margin-top:10px">${ms.length?ms.map(m=>{ const n=S.log.filter(s=>s.date.startsWith(m)).length;
-    return `<button class="mrow" onclick="wrapOpen('${m}')"><span class="grow"><b>${cap1(monthLabel(m))} ${m.slice(0,4)}</b><div class="tiny muted">${n} séance${n>1?"s":""}</div></span>${ic("chevR","color:var(--muted)")}</button>`; }).join(""):'<div class="empty">Ton premier wrap arrivera au début du mois prochain.</div>'}</div>`); }
+// Au premier lancement du mois, une seule fois (éphémère, pas de bouton pour le revoir).
+// Rien avant le mois qui suit l'arrivée du wrap dans l'appli (S.wrapStart). En janvier : le wrap de toute l'année.
+function wrapAuto(){ const cm=todayStr().slice(0,7); if(!S.wrapStart){ S.wrapStart=cm; save(); }
+  if(!S.tutoDone||S.draft||cm<=S.wrapStart) return;
+  const seen=S.wrapSeen||[], y=+cm.slice(0,4)-1, key=cm.endsWith("-01")?String(y):monthAdd(cm,-1);
+  if(seen.includes(key)) return; if(key.length===4?S.log.some(s=>s.date.startsWith(key)):S.log.some(s=>s.date.startsWith(key))) setTimeout(()=>wrapOpen(key),400); }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
