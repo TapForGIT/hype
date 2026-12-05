@@ -262,6 +262,13 @@ canvas{width:100%;display:block}
 .fiche ol,.fiche ul{margin:4px 0 10px;padding-left:20px;line-height:1.55;font-size:15px}
 .fiche h3{margin:18px 0 4px;font-size:16px;font-weight:800}
 .help h3{margin:18px 0 4px;font-size:16px;font-weight:800}.help p{font-size:14px;line-height:1.55;margin:6px 0;color:#D8D8E0}
+.excg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:26px}
+.exc{background:var(--tile);border:.5px solid var(--tb);border-radius:16px;padding:10px 11px 9px;text-align:left;color:var(--text);display:flex;flex-direction:column;min-width:0;-webkit-appearance:none}
+.exc:active{transform:scale(.97)}
+.exc .nm{font-weight:700;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
+.exc .v{font-weight:800;font-size:21px;letter-spacing:-.03em;margin-top:6px}
+.exc canvas{width:100%;height:28px;margin-top:4px;display:block}
+.exc .f{font-size:11px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -453,7 +460,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.13";
+const APP_VERSION = "2.15";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -724,7 +731,7 @@ const cvars = t => { const c=TCOL[t]||TCOL.other; return `--c:${c[0]};--on:${c[1
 // Étirements : nuance claire de la couleur de la séance qu'ils suivent (Après Push → cyan pâle…)
 function lighten(h,a){ const n=parseInt(h.slice(1),16), f=x=>Math.round(x+(255-x)*a).toString(16).padStart(2,"0"); return "#"+f(n>>16)+f(n>>8&255)+f(n&255); }
 function scolT(t){ const c=TCOL[t]||TCOL.pull, bg=lighten(c[0],.5), n=parseInt(bg.slice(1),16); return [bg,c[1],`rgba(${n>>16},${n>>8&255},${n&255},.16)`]; }
-function stretchType(r){ const s=S.rotation.find(x=>S.stretch.link[x]===r); return s?typeOf(s):(typeOf(r)==="other"?"pull":typeOf(r)); }
+function stretchType(r){ const c=S.stretch&&S.stretch.colors&&S.stretch.colors[r]; if(c&&TCOL[c]) return c; const s=S.rotation.find(x=>S.stretch.link[x]===r); return s?typeOf(s):(typeOf(r)==="other"?"pull":typeOf(r)); }
 const scol = r => scolT(stretchType(r||""));
 const svars = r => { const c=scol(r); return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; };
 const STRETCH_VARS = (()=>{ const c=scolT("pull"); return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; })(), STRETCH_HEX=scolT("pull")[0];
@@ -969,7 +976,7 @@ function weekStrip(kind){
     if(kind==="muscu"){ const s=S.log.filter(x=>x.date===d); if(s.length){ n++; col=tcol(s[0].session); } }
     else { const sl=S.stretch.log.find(x=>x.date===d); if(sl) col=scol(sl.routine)[0]; }
     return `<div class="d ${d===today?"today":""}"><i style="${col?`background:${col}`:""}"></i>${"LMMJVSD"[k]}</div>`; }).join("");
-  const head = kind==="muscu" ? `${n}<span class="muted">/${S.settings.objWeek}</span>` : `${S.stretch.log.filter(x=>x.date>=ws).length} <span class="muted" style="font-size:12px">routine${S.stretch.log.filter(x=>x.date>=ws).length>1?"s":""}</span>`;
+  const nr=S.stretch.log.filter(x=>x.date>=ws).length, head = kind==="muscu" ? `${n}<span class="muted">/${S.settings.objWeek}</span>` : `${nr}<span class="muted"> routine${nr>1?"s":""}</span>`;
   return `<div class="tile" style="margin-top:16px"><div class="row between"><span class="tiny muted">Cette semaine</span><b style="font-size:16px">${head}</b></div><div class="week">${days}</div></div>`;
 }
 function vSeance(){
@@ -993,7 +1000,7 @@ function vSeance(){
     const r=sub.rsel, items=S.stretch.routines[r]||[];
     card=`<div class="gl hero" style="${svars(sub.rsel)}">
       <div class="small muted">${r===sug&&last?`Suggéré après ${esc(last.session)}`:"Routine choisie"}</div>
-      <button class="nm" style="font-size:44px" onclick="pickRoutine()">${esc(r||"Aucune routine")}${ic("chevD")}</button>
+      <button class="nm" onclick="pickRoutine()">${esc(r||"Aucune routine")}${ic("chevD")}</button>
       ${weekStrip("etir")}
       <div class="tiles t2" style="margin-top:7px">
         <div class="tile"><div class="v">${r?Math.round(stretchSecs(r)/60):0}<small> min</small></div><div class="l">durée</div></div>
@@ -1437,23 +1444,40 @@ function vBilan(){
 }
 const ST_ORDER=[3,2,1,0], ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
 function vExos(){
-  const f=sub.exf||"all", exList=[...new Set([...Object.values(S.program).flat().map(l=>l.ex), ...Object.keys(allHist())])];
-  const rows=exList.map(ex=>({ex,st:statusOf(ex),t:exType(ex)})).filter(x=>f==="all"||x.t===f).sort((a,b)=>a.ex.localeCompare(b.ex));
-  const types=[["all","Tous"],["push","Push"],["pull","Pull"],["legs","Legs"]];
-  let h=`<div class="search">${ic("search")}<input type="search" placeholder="Rechercher un exercice" oninput="filterList(this.value,'#exl')" autocomplete="off"></div>
-    <div class="hscroll" style="margin-top:8px">${types.map(([k,l])=>`<button class="chip ${f===k?"on":""}" onclick="sub.exf='${k}';render()">${l}</button>`).join("")}</div><div id="exl">`;
-  ST_ORDER.forEach((c,gi)=>{ const g=rows.filter(x=>x.st.code===c); if(!g.length) return;
-    h+=`<div class="sec" data-group="${gi}"><span class="row" style="gap:6px"><span class="dot" style="background:${ST_HEAD[c][0]}"></span>${ST_HEAD[c][1]} · ${g.length}</span></div><div class="gl" data-group="${gi}" style="overflow:hidden">`+
-      g.map(x=>{ const lp=x.st.h.length?(()=>{ const l=x.st.h[x.st.h.length-1]; if(isProg(l.rec)) return `dernière : <span style="color:var(--gold)">${REC_LABEL[l.rec]}</span>`; let p=null; x.st.h.forEach(y=>{ if(isProg(y.rec)) p=y; }); return p?`dernier progrès : ${REC_LABEL[p.rec]} le ${fdate(p.date)}`:"pas encore de progrès"; })():"";
-        return `<div class="lrow tap" data-g="${gi}" data-search="${esc(x.ex+" "+(exInfo(x.ex).muscle||""))}" data-ex="${esc(x.ex)}" onclick="showEx(this.dataset.ex)"><div class="grow"><div class="t" style="font-size:14px">${esc(x.ex)}</div>
-          <div class="s">${x.st.h.length} séance${x.st.h.length>1?"s":""}${x.st.since?` · ${x.st.since} sans progrès`:""}${lp?" · "+lp:""}</div></div><canvas data-spark="${esc(x.ex)}" data-col="${TCOL[x.t][0]}" style="width:64px"></canvas></div>`; }).join("")+`</div>`; });
+  const mains=new Set(), pages=S.rotation.map(r=>{ const L=[...new Set((S.program[r]||[]).map(l=>l.ex))]; L.forEach(e=>mains.add(e)); return {name:r, list:L, t:typeOf(r)}; });
+  const other=Object.keys(allHist()).filter(e=>!mains.has(e)).sort((a,b)=>a.localeCompare(b));
+  if(other.length) pages.push({name:"Autres", list:other, t:"other", sub:"hors programme"});
+  let ci=pages.findIndex(p=>p.name===sub.expg); if(ci<0) ci=0;
+  const perfTxt=x=>{ if(!x) return "–"; const w=x.top||0, r=Math.max(0,...x.sets.filter(s=>(num(s.w)||0)===w).map(s=>num(s.r)||0)); return w?`${fmt(w,2)}<small class="muted" style="font-size:11px;font-weight:600"> kg × ${r}</small>`:`${r}<small class="muted" style="font-size:11px;font-weight:600"> reps</small>`; };
+  const foot=st=>{ const h=st.h, l=h[h.length-1]; if(!l) return `<span class="muted">pas encore fait</span>`;
+    if(isProg(l.rec)) return `<span style="color:var(--gold)">${REC_LABEL[l.rec]}${h.length>1?` · ${fdayl(l.date)}`:""}</span>`;
+    if(st.code===0) return `<span class="muted">${h.length} séance${h.length>1?"s":""}</span>`;
+    return `<span style="color:${st.code===3?"var(--bad)":"var(--muted)"}">${st.since} sans progrès</span>`; };
+  const card=(ex,t)=>{ const st=statusOf(ex), l=st.h[st.h.length-1];
+    return `<button class="exc" data-ex="${esc(ex)}" onclick="showEx(this.dataset.ex)"><div class="row between" style="gap:6px;align-items:flex-start"><span class="nm">${esc(ex)}</span><span class="dot" style="background:${ST_HEAD[st.code][0]};flex:none;margin-top:4px"></span></div>
+      <div class="v">${perfTxt(l)}</div><canvas data-spark="${esc(ex)}" data-col="${TCOL[t][0]}"></canvas><div class="f">${foot(st)}</div></button>`; };
+  let h=`<div class="gl" style="padding:12px 0 12px;position:relative">
+    <button class="ib" style="position:absolute;left:12px;top:16px;z-index:2" onclick="exPg(-1)" aria-label="Séance précédente">${ic("chevL")}</button>
+    <button class="ib" style="position:absolute;right:12px;top:16px;z-index:2" onclick="exPg(1)" aria-label="Séance suivante">${ic("chevR")}</button>
+    <div class="car" id="exCar" data-ci="${ci}" style="margin:0;align-items:flex-start;overflow-y:hidden;transition:height .25s">${pages.map(p=>{ const np=p.list.filter(e=>statusOf(e).code===1).length;
+      return `<div class="pg" style="padding:0 12px;${cvars(p.t)}"><div style="text-align:center;padding:0 44px"><div class="ell" style="font-weight:800;font-size:24px;letter-spacing:-.03em;color:var(--c)">${esc(p.name)}</div>
+        <div class="tiny muted">${p.list.length} exercice${p.list.length>1?"s":""}${p.sub?` · ${p.sub}`:` · ${np} en progrès`}</div></div>
+        <div class="excg">${p.list.map(e=>card(e,p.t)).join("")||'<div class="empty" style="grid-column:1/-1">Aucun exercice.</div>'}</div></div>`; }).join("")}</div>
+    <div class="pdots" id="exDots" style="position:absolute;top:66px;left:0;right:0;margin:0">${pages.map((p,k)=>`<i class="${k===ci?"on":""}"></i>`).join("")}</div></div>`;
   const lg=(sym,col,t)=>`<div class="row" style="gap:8px;padding:3px 0"><span style="width:84px;flex:none;color:${col};font-weight:700;white-space:nowrap">${sym}</span><span>${t}</span></div>`;
-  $("#pv").innerHTML=h+`</div><div class="tiny muted" style="margin:18px 4px 6px;line-height:1.35">
+  $("#pv").innerHTML=h+`<div class="tiny muted" style="margin:18px 4px 6px;line-height:1.35">
     <div style="font-weight:700;margin-bottom:4px">Ce qui compte comme un progrès</div>
     ${lg("★ record","var(--gold)","meilleure perf (1RM estimé)")}${lg("↑ charge","var(--gold)","charge jamais utilisée, minimum de reps tenu")}${lg("↑ reps","var(--gold)","plus de reps à charge égale ou plus lourde")}
     <div style="font-weight:700;margin:10px 0 4px">Statut, selon les séances sans progrès</div>
-    ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séances`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séances`)}</div>`;
+    ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séance${S.settings.stable>1?"s":""}`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séance${S.settings.stag>1?"s":""}`)}</div>`;
+  exWire();
 }
+function exPg(d){ const c=$("#exCar"); if(!c) return; const n=c.children.length, i=Math.round(c.scrollLeft/c.clientWidth)+d; if(i<0||i>=n) return; c.scrollTo({left:i*c.clientWidth,behavior:"smooth"}); }
+function exWire(){ const c=$("#exCar"); if(!c) return; c.scrollLeft=(+c.dataset.ci)*c.clientWidth;
+  const fit=()=>{ const p=c.children[Math.round(c.scrollLeft/c.clientWidth)]; if(p) c.style.height=p.offsetHeight+"px"; }; fit(); let tm=null;
+  c.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(fit,90); },{passive:true});
+  const names=[...S.rotation]; if(c.children.length>names.length) names.push("Autres");
+  c.addEventListener("scroll",()=>{ const i=Math.round(c.scrollLeft/c.clientWidth); if(names[i]&&sub.expg!==names[i]){ sub.expg=names[i]; document.querySelectorAll("#exDots i").forEach((d,k)=>d.classList.toggle("on",k===i)); } },{passive:true}); }
 function showEx(ex){
   const h=hist(ex), st=statusOf(ex), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
   window._exS=ex;
@@ -1567,8 +1591,8 @@ function vProgSeances(){
   $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="sub.prog=this.dataset.s;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addSessionType()">+ Nouvelle séance</button></div>
     <div class="gl" style="margin-top:10px;overflow:hidden;${cvars(typeOf(cur))}">
-      <div class="row between" style="padding:14px 12px 8px"><div class="grow"><div class="kick">Séance ${k+1} sur ${S.rotation.length}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(cur)}</div></div><button class="ib" onclick="sessMenuP(${k})" aria-label="Actions de la séance">${ic("dots")}</button></div>
-      ${ordBar()}<div id="plist">${L.map((l,i)=>`<div class="lrow"><span class="grip-h" aria-label="Déplacer">${ic("grip")}</span><div class="grow tap" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editLine(${k},${i})`}"><div class="t ell" style="font-size:14px">${esc(l.ex)}</div>
+      <div class="row between" style="padding:14px 12px 8px"><div class="grow" style="min-width:0"><div class="kick ell">Séance ${k+1} sur ${S.rotation.length}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(cur)}</div></div>${ordBtns()}<button class="ib" onclick="sessMenuP(${k})" aria-label="Actions de la séance">${ic("dots")}</button></div>
+      <div id="plist">${L.map((l,i)=>`<div class="lrow"><span class="grip-h" aria-label="Déplacer">${ic("grip")}</span><div class="grow tap" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editLine(${k},${i})`}"><div class="t ell" style="font-size:14px">${esc(l.ex)}</div>
           <div class="s">${l.sets} × ${l.rmin}–${l.rmax} · ${mmss(l.rest||S.settings.rest)}${l.alt?` · ↔ ${esc(l.alt)}`:""}${l.reglages?` · ⚙ ${esc(l.reglages)}`:""}</div></div>${infoBtn(l.ex)}</div>`).join("")}</div>
       ${L.length?"":'<div class="empty" style="padding:14px">Aucun exercice.</div>'}
       <div style="padding:6px 12px 12px"><button class="btn dashed block" onclick="editLine(${k},-1)">+ Ajouter un exercice</button></div></div>
@@ -1577,10 +1601,8 @@ function vProgSeances(){
 }
 // nouvel ordre en attente : affiché tout de suite, enregistré seulement avec Valider
 let PORD=null;
-function ordBar(){ if(!PORD) return "";
-  return `<div class="row" style="gap:8px;margin:2px 12px 8px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--soft);border:.5px solid var(--c)">
-    <span class="grow small" style="font-weight:700">Nouvel ordre</span>
-    <button class="btn sm" onclick="PORD=null;render()">Annuler</button><button class="btn sm main" style="padding:7px 13px;font-size:13px" onclick="ordSave()">${ic("check")} Valider</button></div>`; }
+function ordBtns(){ if(!PORD) return "";
+  return `<button class="ib" style="margin-right:6px" onclick="PORD=null;render()" aria-label="Annuler le nouvel ordre">${ic("x")}</button><button class="ib" style="margin-right:6px;background:var(--c);color:var(--on);border-color:var(--c)" onclick="ordSave()" aria-label="Valider le nouvel ordre">${ic("check")}</button>`; }
 function ordSave(){ if(!PORD) return; if(PORD.kind==="prog") S.program[PORD.key]=PORD.list; else S.stretch.routines[PORD.key]=PORD.list; PORD=null; save(); render(); toast("Ordre enregistré"); }
 function sessMenuP(k){ const s=S.rotation[k], n=S.rotation.length;
   openSheet(`<h2>${esc(s)}</h2><div style="margin-top:8px">
@@ -1645,32 +1667,48 @@ function saveLine(k,i){
 }
 function delLine(k,i){ const sess=S.rotation[k]; if(confirm("Retirer cet exercice de la séance ? (l'historique est conservé)")){ S.program[sess].splice(i,1); LE=null; save(); closeModal(); render(); } }
 
-/* Étirements (programme) */
+/* Étirements (programme) : même présentation que Séances, avec des routines */
 function vStretchProg(){
-  const R=S.stretch.routines, keys=Object.keys(R), open=sub.ropen&&R[sub.ropen]?sub.ropen:keys[0];
-  if(PORD && (PORD.kind!=="etir"||PORD.key!==open)) PORD=null;
-  const RL=r=>PORD&&r===open?PORD.list:R[r];
-  const after=r=>S.rotation.filter(s=>S.stretch.link[s]===r);
-  $("#pv").innerHTML=`<div class="tiny muted" style="margin:0 4px 10px">À part de la muscu : ne compte ni dans tes séances ni dans tes stats.</div><div style="${STRETCH_VARS}">`+
-    keys.map((r,ri)=>{ const op=r===open, a=after(r);
-      return `<div class="gl" style="margin-bottom:7px;overflow:hidden;${svars(r)}"><div class="row between tap" style="padding:12px" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()">
-        <div class="grow"><div style="font-weight:800;font-size:${op?20:16}px">${esc(r)}</div><div class="tiny muted">${R[r].length} étirement${R[r].length>1?"s":""} · ${Math.round(stretchSecs(r)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>
-        ${op?`<button class="ib" data-r="${esc(r)}" onclick="event.stopPropagation();routineMenu(this.dataset.r)" aria-label="Actions">${ic("dots")}</button>`:ic("chevD","color:var(--muted)")}</div>
-        ${op?`${ordBar()}<div id="rl${ri}">${RL(r).map((x,i)=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow tap" data-r="${esc(r)}" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editStretch(this.dataset.r,${i})`}"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")||'<div class="empty" style="padding:12px">Aucun étirement.</div>'}</div>
-        <div class="row" style="padding:6px 12px 12px"><button class="btn dashed grow" data-r="${esc(r)}" onclick="editStretch(this.dataset.r,-1)">+ Ajouter</button><button class="btn main grow" style="font-size:15px;padding:12px" data-r="${esc(r)}" onclick="startStretch(this.dataset.r)">Lancer</button></div>`:""}</div>`; }).join("")+
-    `<button class="btn dashed block" onclick="addRoutine()">+ Nouvelle routine</button></div>`;
-  const ri=keys.indexOf(open); if(ri>=0&&$("#rl"+ri)) enableDrag($("#rl"+ri),(f,t)=>{ if(!PORD) PORD={kind:"etir",key:open,list:[...S.stretch.routines[open]]}; moveArr(PORD.list,f,t); render(); });
+  const R=S.stretch.routines, keys=Object.keys(R), cur=sub.ropen&&R[sub.ropen]?sub.ropen:keys[0], k=keys.indexOf(cur);
+  if(PORD && (PORD.kind!=="etir"||PORD.key!==cur)) PORD=null;
+  const L=cur?(PORD?PORD.list:R[cur]):[], a=cur?S.rotation.filter(s=>S.stretch.link[s]===cur):[];
+  $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
+      <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addRoutine()">+ Nouvelle routine</button></div>
+    ${cur?`<div class="gl" style="margin-top:10px;overflow:hidden;${svars(cur)}">
+      <div class="row between" style="padding:14px 12px 8px"><div class="grow" style="min-width:0"><div class="kick ell">Routine ${k+1} sur ${keys.length} · ${Math.round(stretchSecs(cur)/60)} min</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(cur)}</div></div>${ordBtns()}<button class="ib" data-r="${esc(cur)}" onclick="routineMenu(this.dataset.r)" aria-label="Actions de la routine">${ic("dots")}</button></div>
+      <div id="rlist">${L.map((x,i)=>`<div class="lrow"><span class="grip-h" aria-label="Déplacer">${ic("grip")}</span><div class="grow tap" data-r="${esc(cur)}" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editStretch(this.dataset.r,${i})`}"><div class="t ell" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}</div>
+      ${L.length?"":'<div class="empty" style="padding:14px">Aucun étirement.</div>'}
+      <div style="padding:6px 12px 12px"><button class="btn dashed block" data-r="${esc(cur)}" onclick="editStretch(this.dataset.r,-1)">+ Ajouter un étirement</button></div></div>
+    <div class="tiny muted" style="margin:10px 4px">Maintiens ${ic("grip")} puis fais glisser pour changer l'ordre. Les étirements ne comptent ni dans tes séances ni dans tes stats.</div>`:""}`;
+  if(cur) enableDrag($("#rlist"),(f,t)=>{ if(!PORD) PORD={kind:"etir",key:cur,list:[...S.stretch.routines[cur]]}; moveArr(PORD.list,f,t); render(); });
 }
-function routineMenu(r){
+function routineMenu(r){ const keys=Object.keys(S.stretch.routines), k=keys.indexOf(r), n=keys.length, d=`data-r="${esc(r)}" onclick="`;
   openSheet(`<h2>${esc(r)}</h2><div style="margin-top:8px">
-    ${rowBtn("pencil","Renommer",`closeModal();renameRoutineUI(this.dataset.r)`).replace('onclick="',`data-r="${esc(r)}" onclick="`)}
+    ${rowBtn("pencil","Renommer",`closeModal();renameRoutineUI(this.dataset.r)`).replace('onclick="',d)}
+    ${rowBtn("copy","Dupliquer",`closeModal();dupRoutine(this.dataset.r)`).replace('onclick="',d)}
+    ${rowBtn("target","Couleur",`closeModal();stretchColorSheet(this.dataset.r)`,`<span class="dot" style="background:var(--c);width:14px;height:14px"></span>`).replace('onclick="',d)}
+    ${k?rowBtn("left","Avancer dans la liste",`closeModal();moveRoutine(this.dataset.r,-1)`).replace('onclick="',d):""}
+    ${k<n-1?rowBtn("right","Reculer dans la liste",`closeModal();moveRoutine(this.dataset.r,1)`).replace('onclick="',d):""}
     <div class="lb" style="margin-top:16px"><span>Proposée après ces séances</span></div><div class="pills" id="lkP">${S.rotation.map(s=>`<button class="${S.stretch.link[s]===r?"on":""}" style="flex:0 0 auto;padding:8px 12px" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
-    <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',`data-r="${esc(r)}" onclick="`)}</div></div>`,{style:svars(r), onClose:render});
+    <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',d)}</div></div>`,{style:svars(r), onClose:render});
   document.querySelectorAll("#lkP button").forEach(b=>b.onclick=()=>{ const s=b.dataset.s; if(S.stretch.link[s]===r){ S.stretch.link[s]=""; b.classList.remove("on"); } else { S.stretch.link[s]=r; b.classList.add("on"); } save(); });
 }
+// couleur d'une routine : palette pâle (dérivée des couleurs des séances)
+function stretchColorSheet(r){ const cur=stretchType(r), chosen=S.stretch.colors&&S.stretch.colors[r];
+  openSheet(`<div class="kick" style="color:var(--muted)">${esc(r)}</div><h2>Couleur de la routine</h2>
+    <div class="tiles t3" style="margin-top:14px">${Object.keys(TCOL).map(c=>{ const h=scolT(c)[0]; return `<button class="tile" style="text-align:left;${chosen&&cur===c?`border:2px solid ${h}`:""}" data-r="${esc(r)}" onclick="S.stretch.colors=S.stretch.colors||{};S.stretch.colors[this.dataset.r]='${c}';save();closeModal();render()">
+      <span style="display:block;width:100%;height:26px;border-radius:9px;background:${h}"></span><span style="display:block;margin-top:6px;font-weight:700;font-size:13px;color:#fff">${TNAME[c]} pâle</span></button>`; }).join("")}</div>
+    <button class="btn block" style="margin-top:12px;${chosen?"":`border:2px solid var(--c)`}" data-r="${esc(r)}" onclick="if(S.stretch.colors)delete S.stretch.colors[this.dataset.r];save();closeModal();render()">Automatique <span class="muted" style="font-weight:500">· d'après la séance liée</span></button>
+    <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la routine.</div>`,{style:svars(r)});
+}
+function reKey(fn){ const o={}; fn(Object.keys(S.stretch.routines)).forEach(([k,n])=>o[n]=S.stretch.routines[k]); S.stretch.routines=o; }
+function moveRoutine(r,d){ const ks=Object.keys(S.stretch.routines), i=ks.indexOf(r), j=i+d; if(j<0||j>=ks.length) return; [ks[i],ks[j]]=[ks[j],ks[i]]; reKey(()=>ks.map(k=>[k,k])); save(); render(); }
+function dupRoutine(r){ let n=r+" (copie)"; while(S.stretch.routines[n]) n+="'"; const ks=Object.keys(S.stretch.routines), i=ks.indexOf(r), copy=JSON.parse(JSON.stringify(S.stretch.routines[r]));
+  const o={}; ks.forEach((k,j)=>{ o[k]=S.stretch.routines[k]; if(j===i) o[n]=copy; }); S.stretch.routines=o;
+  if(S.stretch.colors&&S.stretch.colors[r]) S.stretch.colors[n]=S.stretch.colors[r]; sub.ropen=n; save(); render(); }
 function renameRoutineUI(r){ nameSheet("Renommer la routine",r,"",n=>{ if(n===r) return; if(S.stretch.routines[n]){ toast("Ce nom existe déjà"); return; }
-  const o={}; for(const k of Object.keys(S.stretch.routines)) o[k===r?n:k]=S.stretch.routines[k]; S.stretch.routines=o; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=n; sub.ropen=n; save(); render(); }); }
-function delRoutine(r){ if(!confirm("Supprimer cette routine ?")) return; delete S.stretch.routines[r]; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=""; save(); closeModal(); render(); }
+  const o={}; for(const k of Object.keys(S.stretch.routines)) o[k===r?n:k]=S.stretch.routines[k]; S.stretch.routines=o; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=n; if(S.stretch.colors&&S.stretch.colors[r]){ S.stretch.colors[n]=S.stretch.colors[r]; delete S.stretch.colors[r]; } sub.ropen=n; save(); render(); }); }
+function delRoutine(r){ if(!confirm("Supprimer cette routine ?")) return; delete S.stretch.routines[r]; if(S.stretch.colors) delete S.stretch.colors[r]; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=""; save(); closeModal(); render(); }
 function addRoutine(){ nameSheet("Nouvelle routine","","Après Full body, Matin…",n=>{ if(S.stretch.routines[n]){ toast("Ce nom existe déjà"); return; } S.stretch.routines[n]=[]; sub.ropen=n; save(); render(); }); }
 let SE=null;
 function editStretch(r,i){
@@ -1991,7 +2029,7 @@ function startStretch(r){
   Timer.unlock(); const steps=[]; list.forEach(x=>{ (x.sides?["Côté droit","Côté gauche"]:[""]).forEach(side=>steps.push({...x,side})); });
   closeModal();
   ST={r,steps,i:-1,left:0,paused:false,iv:null,t0:Date.now()};
-  openSheet(`<div class="fiche"><div class="row between"><div class="grow"><div class="kick">${esc(r)} · <span id="stStep"></span></div><h2 id="stName"></h2></div><button class="ib" id="stInfo" aria-label="Consignes">${ic("info")}</button></div>
+  openSheet(`<div class="fiche"><div class="row between"><div class="grow" style="min-width:0"><div class="kick ell">${esc(r)} · <span id="stStep"></span></div><h2 id="stName"></h2></div><button class="ib" id="stInfo" aria-label="Consignes">${ic("info")}</button></div>
     <div class="small" id="stSide" style="color:var(--c);margin:4px 0 8px;min-height:18px;font-weight:700"></div>
     <div class="v3d" id="v3d"><div class="ph">Chargement…</div></div>
     <div id="stTime" style="text-align:center;font-size:64px;font-weight:800;letter-spacing:-.04em;color:var(--c);font-variant-numeric:tabular-nums;margin:8px 0 4px"></div>
