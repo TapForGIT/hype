@@ -244,7 +244,11 @@ canvas{width:100%;display:block}
 #tuto{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}
 #tuto .tdot{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
 #tuto .tdot.on{width:20px;background:#fff}
-#tuto .tuill{pointer-events:none;margin-top:6px}
+#tuto .tupg{display:flex;flex-direction:column;padding:4px 18px;overflow-y:auto}
+#tuto .tuill{pointer-events:none;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:330px;margin:4px -6px 0;padding:18px 14px;border-radius:28px;background:radial-gradient(120% 80% at 50% 0%,var(--soft),transparent 70%)}
+#tuto .tutxt{padding:14px 2px 4px}
+#tuto .tutxt h2{font-size:28px;font-weight:800;letter-spacing:-.035em;margin:10px 0 6px;line-height:1.1}
+#tuto .tutxt p{font-size:15.5px;line-height:1.45;color:#C9C9D4;margin:0}
 /* Fiche ⓘ + 3D */
 .v3d{background:#e9e8e3;border-radius:18px;overflow:hidden;position:relative;margin-top:6px}
 .v3d canvas{width:100%;height:260px;display:block}
@@ -446,7 +450,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.8";
+const APP_VERSION = "2.9";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2016,48 +2020,36 @@ function showFiche(name){
 function tutoSteps(){
   const cs=k=>cvars(k), wk=["push","pull","legs",null,"push",null,null];
   const week=`<div class="week">${wk.map((t,k)=>`<div class="d ${k===5?"today":""}"><i style="${t?`background:${TCOL[t][0]}`:""}"></i>${"LMMJVSD"[k]}</div>`).join("")}</div>`;
-  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":10,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps":12,"Triceps":11,"Avant-bras":3,"Quadriceps":9,"Ischios":8,"Fessiers":4,"Adducteurs":2,"Abducteurs":2,"Abdos":0};
+  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":5,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps":12,"Triceps":16,"Avant-bras":3,"Quadriceps":9,"Ischios":8,"Fessiers":4,"Adducteurs":2,"Abducteurs":2,"Abdos":0};
   const map=muscleMapSvg(demoCur,groupSets(demoCur)).replace('id="mmap"','');
+  const bar=(g,v,lo,hi,col)=>`<div style="margin-bottom:9px"><div class="row between" style="font-size:12px"><b>${g}</b><span class="muted">${v}</span></div><div style="height:9px;border-radius:6px;background:rgba(255,255,255,.07);position:relative;margin-top:4px"><div style="position:absolute;top:0;bottom:0;left:${lo}%;width:${hi-lo}%;border-radius:6px;background:rgba(74,222,128,.12);border:.5px dashed rgba(74,222,128,.5)"></div><div style="position:absolute;left:0;top:2px;bottom:2px;border-radius:5px;width:${v*3.4}%;background:${col}"></div></div></div>`;
   return [
-   {t:"Bienvenue dans Muscu PPL", d:"Ton carnet de muscu : tes séances, tes progrès et un conseil de charge pour chaque exercice. Tout reste sur ton téléphone, sans compte.",
-    i:`<div style="text-align:center;padding:30px 0">${ic("barbell","font-size:64px;color:#fff")}<div style="font-weight:800;font-size:34px;letter-spacing:-.04em;margin-top:10px">Muscu PPL</div>
-      <div class="row" style="justify-content:center;gap:8px;margin-top:14px"><span class="chip" style="${cs("push")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Push</span><span class="chip" style="${cs("pull")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Pull</span><span class="chip" style="${cs("legs")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Legs</span></div></div>`},
-   {t:"Lancer une séance", d:"L'onglet Séance affiche la prochaine séance de ta rotation. Touche son nom pour en choisir une autre, puis Commencer. L'interrupteur du haut passe aux étirements.",
-    i:`<div class="seg" style="margin:0 0 10px"><div class="knob" style="width:calc(50% - 3px);left:3px"></div><button class="on">Séance</button><button>Étirements</button></div>
-      <div class="gl hero" style="${cs("legs")};padding:14px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:40px">Legs B${ic("chevD")}</div>
+   {tag:"Bienvenue", c:"push", t:"Ton carnet de muscu", d:"Séances, progrès et conseil de charge. Tout reste sur ton téléphone, sans compte.",
+    i:`<div style="text-align:center">${ic("barbell","font-size:72px;color:#fff")}<div style="font-weight:800;font-size:38px;letter-spacing:-.045em;margin-top:8px">Muscu PPL</div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:16px">${["push","pull","legs"].map(k=>`<span class="chip" style="${cs(k)};background:var(--c);color:var(--on);font-size:14px;padding:7px 14px">${k==="push"?"Push":k==="pull"?"Pull":"Legs"}</span>`).join("")}</div></div>`},
+   {tag:"Séance", c:"legs", t:"Lance ta séance", d:"La prochaine séance est proposée. Touche son nom pour en changer, puis Commencer.",
+    i:`<div class="gl hero" style="${cs("legs")};padding:16px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:44px">Legs B${ic("chevD")}</div>
       <div class="tile" style="margin-top:10px"><div class="row between"><span class="tiny muted">Cette semaine</span><b>4<span class="muted">/6</span></b></div>${week}</div>
-      <div class="btn main block" style="margin-top:12px;padding:12px">Commencer</div></div>`},
-   {t:"Pendant la séance", d:"Les exercices défilent sur le côté. La barre du haut montre ton avancement (un segment par exercice), et le temps restant est estimé. Le bouton Terminer est toujours là.",
-    i:`<div style="${cs("legs")}"><div class="row between"><div><div class="tiny muted">En cours · 24:05</div><div style="font-weight:800;font-size:22px">Legs B</div></div><div style="text-align:right"><b style="font-size:20px">≈ 29 min</b><div class="tiny muted">6/14 séries</div></div></div>
-      <div class="segs"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
-      <div class="gl" style="padding:14px;margin-top:10px"><div style="font-weight:800;font-size:18px">Leg curl assis</div><div class="small muted">3 × 10–15 · repos 2:00</div><div class="big" style="font-size:44px;margin-top:10px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
-      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div></div>`},
-   {t:"Remplir une série", d:"Touche une capsule : fais glisser les carrousels pour les reps et la charge (touche la valeur du centre pour la taper), puis Valider. Le repos démarre tout seul. Une capsule jaune = charge baissée sur cette série.",
-    i:`<div class="gl" style="padding:14px;${cs("legs")}"><div style="font-weight:800;font-size:18px">Série 2</div><div class="lb"><span>Reps</span><span>objectif 10–15 <span style="color:var(--c)">●</span></span></div>
-      <div class="row" style="justify-content:center;gap:0;height:52px">${[9,10,11,12,13,14,15].map(v=>`<div style="width:44px;text-align:center;font-weight:800;${v===12?"font-size:28px;color:#fff;border:1px solid var(--c);background:var(--soft);border-radius:14px;height:52px;line-height:52px":"font-size:18px;color:var(--dim)"}">${v}</div>`).join("")}</div>
-      <div class="lb"><span>Charge (kg)</span><span>pas 2,5</span></div>
-      <div class="row" style="justify-content:center;gap:0;height:52px">${["22,5","25","27,5","30","32,5"].map(v=>`<div style="width:62px;text-align:center;font-weight:800;${v==="27,5"?"font-size:26px;color:var(--gold);border:1px solid var(--c);background:var(--soft);border-radius:14px;height:52px;line-height:52px":"font-size:17px;color:var(--dim)"}">${v}</div>`).join("")}</div>
-      <div class="wmsg" style="color:var(--gold)">Baissée de 2,5 kg pour cette série</div><div class="btn main block" style="margin-top:8px;padding:12px">Valider · 12 × 27,5 kg</div></div>`},
-   {t:"Le conseil de charge", d:"C'est la double progression : tu ajoutes des reps jusqu'au haut de la fourchette, puis tu montes la charge. L'appli calcule le conseil pour chaque exercice d'après ta dernière séance.",
-    i:`<div style="display:flex;flex-direction:column;gap:8px">${[["Toutes les séries au maximum de la fourchette","Monte d'un pas (2,5 kg…)","var(--good)"],["Une série sous le minimum","Baisse d'un pas (sauf si seule la dernière rate d'1 rep)","var(--bad)"],["Sinon","Garde la charge, +1 rep sur au moins une série","var(--push)"]].map(([a,b,c])=>`<div class="tile"><div class="small muted">${a}</div><div style="font-weight:800;font-size:16px;color:${c};margin-top:3px">→ ${b}</div></div>`).join("")}</div>`},
-   {t:"Le menu ••• d'un exercice", d:"Sur chaque exercice : passer à l'alternative si la machine est prise, le modifier pour cette séance, ajouter ou retirer une série, régler le repos, noter le RIR. Le ⓘ ouvre la fiche avec l'animation 3D.",
-    i:`<div class="gl" style="padding:4px 14px;${cs("push")}">${[["swap","Alternative · Développé couché haltères"],["pencil","Modifier (remplacer, fourchette, repos, ordre)"],["plus","Ajouter une série"],["clock","Repos · 3:00"],["notes","RIR et notes"]].map(([i,l])=>`<div class="mrow">${ic(i)}<span class="grow">${l}</span></div>`).join("")}</div>`},
-   {t:"L'historique", d:"Fais glisser le calendrier pour changer de mois. Touche une séance pour la revoir, puis Modifier pour corriger une série, la date ou un exercice. L'interrupteur du haut affiche tes étirements (et permet de les supprimer).",
-    i:`<div class="gl" style="padding:12px">${calGrid(todayStr().slice(0,7),ds=>{ const d=+ds.slice(8); const t=[2,4,6,9,11,13,16,18,20,23,25,27][[2,4,6,9,11,13,16,18,20,23,25,27].indexOf(d)]?["push","pull","legs"][d%3]:null; return t&&ds<=todayStr()?{on:"",bg:TCOL[t][0],fg:TCOL[t][1]}:null; })}
-      <div class="tiny muted" style="text-align:center;margin-top:8px">${ic("chevL")} glisse pour changer de mois ${ic("chevR")}</div></div>`},
-   {t:"Tes progrès", d:"Bilan : progrès du mois et tonnage par semaine. Exercices : chacun avec son statut (<span style='color:var(--good)'>●</span> progression, <span style='color:var(--stable)'>●</span> stable, <span style='color:var(--bad)'>●</span> stagnation). Muscles : tes séries de la semaine, en liste ou sur la carte du corps.",
-    i:`<div class="gl" style="padding:10px 4px 4px">${map}</div><div class="row" style="justify-content:center;gap:12px;margin-top:8px;font-size:12px"><span style="color:var(--good)">● dans l'objectif</span><span style="color:#EAD98F">● en dessous</span><span style="color:var(--bad)">● au-dessus</span></div>`},
-   {t:"Ton programme", d:"Tout est modifiable : séances (grille, couleur, ordre de la rotation), exercices (maintiens la poignée pour les déplacer), séries, fourchette, repos, réglages machine et alternative. La Bibliothèque contient tous les exercices.",
+      <div class="btn main block" style="margin-top:12px;padding:13px">Commencer</div></div>`},
+   {tag:"Séance", c:"legs", t:"Saisis tes séries", d:"Glisse d'un exercice à l'autre. Touche une capsule, choisis reps et charge, valide : le repos démarre.",
+    i:`<div style="${cs("legs")}"><div class="segs" style="margin:0 0 10px"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
+      <div class="gl" style="padding:16px"><div style="font-weight:800;font-size:18px">Leg curl assis</div><div class="big" style="font-size:46px;margin-top:8px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
+      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div>
+      <div class="row" style="justify-content:center;gap:0;height:50px;margin-top:10px">${[10,11,12,13,14].map(v=>`<div style="width:48px;text-align:center;font-weight:800;${v===12?"font-size:26px;color:#fff;border:1px solid var(--c);background:var(--soft);border-radius:14px;height:50px;line-height:50px":"font-size:17px;color:var(--dim);line-height:50px"}">${v}</div>`).join("")}</div></div>`},
+   {tag:"Conseil", c:"push", t:"La double progression", d:"Ajoute des reps jusqu'au haut de la fourchette, puis monte la charge. L'appli te le dit à chaque exercice.",
+    i:`<div style="display:flex;flex-direction:column;gap:8px">${[["Tout au maximum","Monte la charge","var(--good)","up"],["Sous le minimum","Baisse d'un pas","var(--bad)","down"],["Sinon","Garde la charge, +1 rep","var(--push)","right"]].map(([a,b,c,i])=>`<div class="tile row" style="gap:12px;padding:14px"><span class="ib" style="border:0;background:${c}22;color:${c}">${ic(i)}</span><div><div class="tiny muted">${a}</div><div style="font-weight:800;font-size:17px">${b}</div></div></div>`).join("")}</div>`},
+   {tag:"Historique", c:"pull", t:"Retrouve tes séances", d:"Fais glisser le calendrier. Touche une séance pour la revoir ou la corriger.",
+    i:`<div class="gl" style="padding:14px">${calGrid(todayStr().slice(0,7),ds=>{ const d=+ds.slice(8), t=[2,4,6,9,11,13,16,18,20,23,25,27].includes(d)?["push","pull","legs"][d%3]:null; return t&&ds<=todayStr()?{on:"",bg:TCOL[t][0],fg:TCOL[t][1]}:null; })}</div>`},
+   {tag:"Progrès", c:"push", t:"Suis tes muscles", d:"Tes séries de la semaine par muscle, en liste ou sur la carte du corps.",
+    i:`<div class="row" style="gap:8px;align-items:stretch"><div class="gl" style="flex:1.05;padding:12px 10px"><div class="tiny muted" style="margin-bottom:8px">Liste</div>${bar("Poitrine",17,24,80,"var(--good)")}${bar("Dos",15,40,88,"var(--good)")}${bar("Deltoïde lat.",5,32,88,"#EAD98F")}${bar("Triceps",16,24,56,"var(--bad)")}${bar("Biceps",12,32,80,"var(--good)")}</div>
+      <div class="gl" style="flex:1;padding:12px 4px 4px"><div class="tiny muted" style="margin:0 0 4px 8px">Carte</div>${map}</div></div>
+      <div class="row" style="justify-content:center;gap:12px;margin-top:10px;font-size:12px"><span style="color:var(--good)">● dans l'objectif</span><span style="color:#EAD98F">● en dessous</span><span style="color:var(--bad)">● au-dessus</span></div>`},
+   {tag:"Programme", c:"legs", t:"Adapte ton programme", d:"Séances, exercices, séries, repos : tout se modifie. Choisis ton niveau dans Plus › Objectifs.",
     i:`<div class="sgrid">${["Push A","Pull A","Legs A","Push B","Pull B","Legs B"].map((n,k)=>`<div class="stile ${k===2?"on":""}" style="${cs(typeOf(n))}"><div class="bar"></div><span class="o">${k+1}</span><div class="n">${n}</div><div class="s">6 exercices</div></div>`).join("")}</div>
-      <div class="gl" style="margin-top:8px;overflow:hidden;${cs("legs")}">${["Squat barre","Presse à cuisses","Leg extension"].map(e=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow"><div class="t" style="font-size:14px">${e}</div><div class="s">3 × 8–12 · 2:00</div></div></div>`).join("")}</div>`},
-   {t:"Tes objectifs", d:"Plus › Objectifs : choisis ton niveau (débutant, intermédiaire, avancé). Il fixe une fourchette de séries par semaine pour chaque groupe musculaire, que tu peux ajuster.",
-    i:`<div class="gl" style="padding:14px"><div class="pills"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>
-      <div style="margin-top:10px">${[["Poitrine","6–20"],["Dos","10–22"],["Deltoïde latéral","8–22"],["Biceps","8–20"]].map(([g,v])=>`<div class="mrow" style="padding:10px 2px"><span class="grow">${g}</span><b>${v}</b></div>`).join("")}</div></div>`},
-   {t:"Tes données", d:"Tout est enregistré sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps (Plus › Sauvegarde), surtout avant de changer de téléphone : l'appli te le rappelle après 7 jours.",
-    i:`<div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:30px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Dernière sauvegarde il y a 12 jours</div><div class="small muted">Exporte-la pour ne rien perdre</div></div></div>
-      <div class="btn white block" style="margin-top:12px;padding:13px">${ic("upload")} Exporter une sauvegarde</div>`},
-   {t:"C'est parti", d:"Tu peux revoir ce tutoriel à tout moment dans Plus › Tutoriel. Bonne séance !",
-    i:`<div style="text-align:center;padding:40px 0">${ic("check","font-size:70px;color:var(--good)")}</div>`}
+      <div class="pills" style="margin-top:12px"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>`},
+   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone : exporte une sauvegarde de temps en temps (Plus › Sauvegarde). Tutoriel à revoir dans Plus.",
+    i:`<div style="text-align:center;margin-bottom:16px">${ic("check","font-size:64px;color:var(--good)")}</div>
+      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Plus › Sauvegarde et export</div></div></div>`}
   ];
 }
 let TUTO=null;
@@ -2065,7 +2057,8 @@ function tutoOpen(first){
   closeModal(); const steps=tutoSteps(), el=document.createElement("div"); el.id="tuto";
   el.innerHTML=`<div class="row between" style="padding:calc(12px + env(safe-area-inset-top)) 16px 6px"><div class="row" id="tuDots" style="gap:5px">${steps.map((_,k)=>`<i class="tdot"></i>`).join("")}</div>
       ${first?`<span class="tiny muted" id="tuN"></span>`:`<button class="ib" onclick="tutoClose()" aria-label="Fermer">${ic("x")}</button>`}</div>
-    <div class="car" id="tuCar" style="margin:0;flex:1">${steps.map(s=>`<div class="pg" style="padding:6px 18px;overflow-y:auto"><div class="tuill">${s.i}</div><h2 style="font-size:26px;font-weight:800;letter-spacing:-.03em;margin:18px 0 6px">${s.t}</h2><div style="font-size:15px;line-height:1.5;color:#D8D8E0">${s.d}</div></div>`).join("")}</div>
+    <div class="car" id="tuCar" style="margin:0;flex:1">${steps.map(s=>`<div class="pg tupg" style="${cvars(s.c)}"><div class="tuill">${s.i}</div>
+      <div class="tutxt"><span class="chip" style="background:var(--soft);color:var(--c);font-size:12px;padding:4px 10px">${s.tag}</span><h2>${s.t}</h2><p>${s.d}</p></div></div>`).join("")}</div>
     <div class="row" style="padding:10px 16px calc(16px + env(safe-area-inset-bottom))"><button class="btn" id="tuP" style="flex:1" onclick="tutoGo(-1)">Précédent</button><button class="btn main" id="tuS" style="flex:1.6;font-size:16px;padding:14px" onclick="tutoGo(1)">Suivant</button></div>`;
   document.body.appendChild(el); TUTO={first,i:0,n:steps.length};
   const car=el.querySelector("#tuCar"); car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==TUTO.i){ TUTO.i=i; tutoUpd(); } },{passive:true});
