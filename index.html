@@ -240,6 +240,11 @@ canvas{width:100%;display:block}
 .stile.on{background:var(--c);color:var(--on);border-color:var(--c)}
 .stile.on .bar{background:var(--on);opacity:.35}
 
+/* Tutoriel (plein écran) */
+#tuto{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}
+#tuto .tdot{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
+#tuto .tdot.on{width:20px;background:#fff}
+#tuto .tuill{pointer-events:none;margin-top:6px}
 /* Fiche ⓘ + 3D */
 .v3d{background:#e9e8e3;border-radius:18px;overflow:hidden;position:relative;margin-top:6px}
 .v3d canvas{width:100%;height:260px;display:block}
@@ -441,7 +446,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.7";
+const APP_VERSION = "2.8";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -709,7 +714,13 @@ const TNAME={push:"Cyan",pull:"Lilas",legs:"Corail",blue:"Bleu",green:"Vert",oth
 const typeOf = n => { const c=S&&S.scolors&&S.scolors[n]; if(c&&TCOL[c]) return c; return /push/i.test(n||"")?"push":/pull/i.test(n||"")?"pull":/leg/i.test(n||"")?"legs":"other"; };
 const tcol = n => TCOL[typeOf(n)][0];
 const cvars = t => { const c=TCOL[t]||TCOL.other; return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; };
-const STRETCH_VARS = cvars("pull");
+// Étirements : nuance claire de la couleur de la séance qu'ils suivent (Après Push → cyan pâle…)
+function lighten(h,a){ const n=parseInt(h.slice(1),16), f=x=>Math.round(x+(255-x)*a).toString(16).padStart(2,"0"); return "#"+f(n>>16)+f(n>>8&255)+f(n&255); }
+function scolT(t){ const c=TCOL[t]||TCOL.pull, bg=lighten(c[0],.5), n=parseInt(bg.slice(1),16); return [bg,c[1],`rgba(${n>>16},${n>>8&255},${n&255},.16)`]; }
+function stretchType(r){ const s=S.rotation.find(x=>S.stretch.link[x]===r); return s?typeOf(s):(typeOf(r)==="other"?"pull":typeOf(r)); }
+const scol = r => scolT(stretchType(r||""));
+const svars = r => { const c=scol(r); return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; };
+const STRETCH_VARS = (()=>{ const c=scolT("pull"); return `--c:${c[0]};--on:${c[1]};--soft:${c[2]}`; })(), STRETCH_HEX=scolT("pull")[0];
 function exType(ex){ for(const s of S.rotation){ if((S.program[s]||[]).some(l=>l.ex===ex||l.alt===ex)) return typeOf(s); } return "other"; }
 const infoBtn = (name, cls="sm") => `<button class="ib ${cls}" aria-label="Fiche" onclick="event.stopPropagation();showFiche(this.dataset.n)" data-n="${esc(name)}">${ic("info")}</button>`;
 const kg = w => `${fmt(w,2)}<small> kg</small>`;
@@ -948,7 +959,7 @@ function weekStrip(kind){
   const ws=weekStart(todayStr()), today=todayStr(); let n=0;
   const days=[...Array(7)].map((_,k)=>{ const d=addDays(ws,k); let col="";
     if(kind==="muscu"){ const s=S.log.filter(x=>x.date===d); if(s.length){ n++; col=tcol(s[0].session); } }
-    else if(S.stretch.log.some(x=>x.date===d)) col=TCOL.pull[0];
+    else { const sl=S.stretch.log.find(x=>x.date===d); if(sl) col=scol(sl.routine)[0]; }
     return `<div class="d ${d===today?"today":""}"><i style="${col?`background:${col}`:""}"></i>${"LMMJVSD"[k]}</div>`; }).join("");
   const head = kind==="muscu" ? `${n}<span class="muted">/${S.settings.objWeek}</span>` : `${S.stretch.log.filter(x=>x.date>=ws).length} <span class="muted" style="font-size:12px">routine${S.stretch.log.filter(x=>x.date>=ws).length>1?"s":""}</span>`;
   return `<div class="tile" style="margin-top:16px"><div class="row between"><span class="tiny muted">Cette semaine</span><b style="font-size:16px">${head}</b></div><div class="week">${days}</div></div>`;
@@ -972,7 +983,7 @@ function vSeance(){
       <button class="btn main block" style="margin-top:22px" onclick="startSession(sub.ssel)">Commencer</button></div>`;
   } else {
     const r=sub.rsel, items=S.stretch.routines[r]||[];
-    card=`<div class="gl hero" style="${STRETCH_VARS}">
+    card=`<div class="gl hero" style="${svars(sub.rsel)}">
       <div class="small muted">${r===sug&&last?`Suggéré après ${esc(last.session)}`:"Routine choisie"}</div>
       <button class="nm" style="font-size:44px" onclick="pickRoutine()">${esc(r||"Aucune routine")}${ic("chevD")}</button>
       ${weekStrip("etir")}
@@ -990,7 +1001,7 @@ function pickSession(){
 }
 function pickRoutine(){
   const last=lastSession(), sug=last&&S.stretch.link[last.session];
-  openSheet(`<div class="small muted">Choisir une routine</div>${Object.keys(S.stretch.routines).map(r=>`<button class="mrow" style="${STRETCH_VARS}" data-r="${esc(r)}" onclick="sub.rsel=this.dataset.r;closeModal();render()"><span class="dot" style="background:var(--c)"></span><span class="grow" style="font-size:18px;font-weight:800">${esc(r)}</span>${r===sug?'<span class="chip c">suggérée</span>':""}${r===sub.rsel?ic("check","color:var(--c)"):""}</button>`).join("")}`);
+  openSheet(`<div class="small muted">Choisir une routine</div>${Object.keys(S.stretch.routines).map(r=>`<button class="mrow" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.rsel=this.dataset.r;closeModal();render()"><span class="dot" style="background:var(--c)"></span><span class="grow" style="font-size:18px;font-weight:800">${esc(r)}</span>${r===sug?'<span class="chip c">suggérée</span>':""}${r===sub.rsel?ic("check","color:var(--c)"):""}</button>`).join("")}`);
 }
 function showSessionList(){
   if((sub.smode||"muscu")==="muscu"){
@@ -1000,7 +1011,7 @@ function showSessionList(){
   } else {
     const r=sub.rsel, L=S.stretch.routines[r]||[];
     openSheet(`<h2>${esc(r)}</h2><div class="small muted" style="margin:2px 0 8px">${L.length} étirements · ${Math.round(stretchSecs(r)/60)} min</div>
-      ${L.map(x=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}`,{style:STRETCH_VARS});
+      ${L.map(x=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}`,{style:svars(r)});
   }
 }
 function startSession(s){ Timer.unlock(); S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); }
@@ -1220,7 +1231,7 @@ function finishSession(){
     <div class="tiles t3" style="margin-top:12px"><div class="tile"><div class="v">${nsets}</div><div class="l">séries</div></div><div class="tile"><div class="v">${fmt(vol/1000,1)}<small> t</small></div><div class="l">tonnage</div></div>
       <div class="tile"><div class="v">${rec.end&&rec.start&&!d.id?Math.round((rec.end-rec.start)/60000):"–"}<small> min</small></div><div class="l">durée</div></div></div>
     ${prs.length?`<div class="sec">${prs.length} progrès aujourd'hui</div><div class="gl">${prs.map(e=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(e.ex)}</div><div class="s">${esc(summary(e.sets))}</div></div><span class="chip gold">${REC_LABEL[recOf(e)]}</span></div>`).join("")}</div>`:`<div class="small muted" style="margin-top:12px">Pas de progrès mesuré aujourd'hui. La régularité paie.</div>`}
-    ${hasR?`<button class="btn main block" style="margin-top:16px;${STRETCH_VARS}" data-r="${esc(lk)}" onclick="startStretch(this.dataset.r)">Étirements ${esc(lk)} · ${Math.round(stretchSecs(lk)/60)} min</button>`:""}
+    ${hasR?`<button class="btn main block" style="margin-top:16px;${svars(lk)}" data-r="${esc(lk)}" onclick="startStretch(this.dataset.r)">Étirements ${esc(lk)} · ${Math.round(stretchSecs(lk)/60)} min</button>`:""}
     <button class="btn block" style="margin-top:8px" onclick="closeModal();go('progres')">Voir mes progrès</button>`, {style:cvars(typeOf(rec.session))});
 }
 function cancelSession(force){
@@ -1237,31 +1248,69 @@ const monthName = m => { const [y,mm]=m.split("-").map(Number); return new Date(
 function monthAdd(m,d){ const [y,mm]=m.split("-").map(Number), x=new Date(y,mm-1+d,1); return `${x.getFullYear()}-${pad(x.getMonth()+1)}`; }
 const durMin = s => s.start&&s.end ? Math.round((s.end-s.start)/60000) : null;
 const progCount = s => s.entries.filter(e=>isProg((hist(e.ex).find(x=>x.sid===s.id)||{}).rec)).length;
-function vHisto(){
-  const today=todayStr(), cm=today.slice(0,7), first=S.log.length?sortedLog()[0].date.slice(0,7):cm;
-  if(!calM || calM>cm) calM=cm; if(calM<first) calM=first;
-  const L=sortedLog().filter(s=>s.date.startsWith(calM)), by={}; L.forEach(s=>(by[s.date]=by[s.date]||[]).push(s));
-  const [y,m]=calM.split("-").map(Number), off=(new Date(y,m-1,1).getDay()+6)%7, nd=new Date(y,m,0).getDate();
+function calGrid(month, dayFn){
+  const today=todayStr(), [y,m]=month.split("-").map(Number), off=(new Date(y,m-1,1).getDay()+6)%7, nd=new Date(y,m,0).getDate();
   let g=["L","M","M","J","V","S","D"].map(x=>`<div class="dn">${x}</div>`).join("")+"<div></div>".repeat(off);
-  for(let d=1; d<=nd; d++){ const ds=`${calM}-${pad(d)}`, l=by[ds]; const t=l?TCOL[typeOf(l[0].session)]:null;
-    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${l?`onclick="calDay('${ds}')" style="background:${t[0]};color:${t[1]}"`:""}>${d}</button>`; }
-  const ton=L.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0), prg=L.reduce((a,s)=>a+progCount(s),0);
-  const canP=calM>first, canN=calM<cm;
-  $("#view").innerHTML=`<div class="psub">${S.log.length} séance${S.log.length>1?"s":""} au total</div><div class="ptitle">Historique</div>
-    <div class="gl" style="padding:12px;margin-top:12px">
-      <div class="row between"><button class="ib" style="${canP?"":"opacity:.25"}" onclick="${canP?"calM=monthAdd(calM,-1);render()":""}" aria-label="Mois précédent">${ic("chevL")}</button>
-        <div style="font-weight:800;font-size:18px;text-transform:capitalize">${monthName(calM)}</div>
-        <button class="ib" style="${canN?"":"opacity:.25"}" onclick="${canN?"calM=monthAdd(calM,1);render()":""}" aria-label="Mois suivant">${ic("chevR")}</button></div>
-      <div class="cal" style="margin-top:12px">${g}</div>
-      <div class="legend"><span><i style="background:var(--push)"></i>Push</span><span><i style="background:var(--pull)"></i>Pull</span><span><i style="background:var(--legs)"></i>Legs</span></div></div>
-    <div class="tiles t3" style="margin-top:7px"><div class="tile"><div class="v">${L.length}</div><div class="l">séances</div></div>
+  for(let d=1; d<=nd; d++){ const ds=`${month}-${pad(d)}`, c=dayFn(ds);
+    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${c?`onclick="${c.on}" style="background:${c.bg};color:${c.fg}"`:""}>${d}</button>`; }
+  return `<div style="font-weight:800;font-size:18px;text-transform:capitalize;text-align:center;height:32px;line-height:32px">${monthName(month)}</div><div class="cal" style="margin-top:8px">${g}</div>`;
+}
+// calendrier en carrousel : on fait glisser d'un mois à l'autre
+function calCard(first, dayFn, legend){
+  const cm=todayStr().slice(0,7), months=[], prev=monthAdd(calM,-1), next=monthAdd(calM,1);
+  if(calM>first) months.push(prev); months.push(calM); if(calM<cm) months.push(next);
+  const ci=months.indexOf(calM);
+  return `<div class="gl" style="padding:12px 0;margin-top:12px;position:relative">
+    <button class="ib" style="position:absolute;left:12px;top:12px;z-index:2;${calM>first?"":"opacity:.25"}" onclick="${calM>first?"calGo(-1)":""}" aria-label="Mois précédent">${ic("chevL")}</button>
+    <button class="ib" style="position:absolute;right:12px;top:12px;z-index:2;${calM<cm?"":"opacity:.25"}" onclick="${calM<cm?"calGo(1)":""}" aria-label="Mois suivant">${ic("chevR")}</button>
+    <div class="car" id="calCar" data-ci="${ci}" style="margin:0">${months.map(mo=>`<div class="pg" style="padding:0 12px">${calGrid(mo,dayFn)}</div>`).join("")}</div>
+    ${legend||""}</div>`;
+}
+function calGo(d){ const c=$("#calCar"); if(!c) return; c.scrollTo({left:(+c.dataset.ci+d)*c.clientWidth,behavior:"smooth"}); }
+function calWire(){
+  const c=$("#calCar"); if(!c) return; const ci=+c.dataset.ci; c.scrollLeft=ci*c.clientWidth; let tm=null;
+  c.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const i=Math.round(c.scrollLeft/c.clientWidth); if(i!==ci){ calM=monthAdd(calM,i-ci); render(); } },140); },{passive:true});
+}
+function vHisto(){
+  const mode=sub.hmode||"muscu", today=todayStr(), cm=today.slice(0,7);
+  const SL=S.stretch.log||[], firstM=mode==="muscu"?(S.log.length?sortedLog()[0].date.slice(0,7):cm):(SL.length?[...SL].sort((a,b)=>a.date<b.date?-1:1)[0].date.slice(0,7):cm);
+  if(!calM || calM>cm) calM=cm; if(calM<firstM) calM=firstM;
+  let h=`<div class="psub">${mode==="muscu"?`${S.log.length} séance${S.log.length>1?"s":""} au total`:`${SL.length} routine${SL.length>1?"s":""} d'étirements au total`}</div><div class="ptitle">Historique</div>`
+    +segHtml([["muscu","Séances"],["etir","Étirements"]], mode, "histGo");
+  if(mode==="muscu"){
+    const L=sortedLog().filter(s=>s.date.startsWith(calM)), by={}; sortedLog().forEach(s=>(by[s.date]=by[s.date]||[]).push(s));
+    const ton=L.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0), prg=L.reduce((a,s)=>a+progCount(s),0);
+    h+=calCard(firstM, ds=>{ const l=by[ds]; if(!l) return null; const t=TCOL[typeOf(l[0].session)]; return {on:`calDay('${ds}')`,bg:t[0],fg:t[1]}; },
+        `<div class="legend"><span><i style="background:var(--push)"></i>Push</span><span><i style="background:var(--pull)"></i>Pull</span><span><i style="background:var(--legs)"></i>Legs</span></div>`)
+    +`<div class="tiles t3" style="margin-top:7px"><div class="tile"><div class="v">${L.length}</div><div class="l">séances</div></div>
       <div class="tile"><div class="v">${fmt(ton/1000,ton<10000?1:0)}<small> t</small></div><div class="l">tonnage</div></div>
       <div class="tile"><div class="v" style="color:var(--gold)">${prg}</div><div class="l">progrès</div></div></div>
     <div class="gl" style="margin-top:7px;overflow:hidden">${L.length?[...L].reverse().map(s=>{ const n=progCount(s), dm=durMin(s), vol=s.entries.reduce((b,e)=>b+volOf(e.sets),0);
       return `<div class="lrow tap" onclick="showSession('${s.id}')"><div class="bar4" style="background:${tcol(s.session)}"></div><div class="grow"><div class="t">${esc(sessName(s))} <span class="muted" style="font-weight:500;font-size:12px">· ${fdayl(s.date)}</span></div>
         <div class="s">${s.entries.length} exos · ${s.entries.reduce((a,e)=>a+e.sets.length,0)} séries · ${fmt(vol,0)} kg${dm?` · ${dm} min`:""}</div></div>${n?`<span class="chip gold">${ic("star","fill:currentColor;stroke:none")} ${n}</span>`:""}</div>`; }).join("")
       :`<div class="empty">Aucune séance ce mois-ci.${S.log.length?"":`<br><br><button class="btn main" onclick="go('seance')">Commencer une séance</button>`}</div>`}</div>`;
+  } else {
+    const L=SL.filter(x=>x.date.startsWith(calM)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0), days=new Set(SL.map(x=>x.date)), mins=Math.round(L.reduce((a,x)=>a+(x.secs||0),0)/60);
+    const dayR={}; [...SL].sort((a,b)=>a.date<b.date?-1:1).forEach(x=>dayR[x.date]=x.routine);
+    h+=`<div style="${STRETCH_VARS}">`+calCard(firstM, ds=>days.has(ds)?{on:`stretchDay('${ds}')`,bg:scol(dayR[ds])[0],fg:scol(dayR[ds])[1]}:null, "")
+    +`<div class="tiles t2" style="margin-top:7px"><div class="tile"><div class="v">${L.length}</div><div class="l">routines</div></div><div class="tile"><div class="v">${mins}<small> min</small></div><div class="l">au total</div></div></div>
+    <div class="gl" style="margin-top:7px;overflow:hidden">${L.length?L.map(x=>`<div class="lrow tap" onclick="showStretchLog('${x.id}')"><div class="bar4" style="background:${scol(x.routine)[0]}"></div><div class="grow"><div class="t">${esc(x.routine)} <span class="muted" style="font-weight:500;font-size:12px">· ${fdayl(x.date)}</span></div>
+        <div class="s">${mmss(x.secs||0)} · ${x.steps}/${x.total} étapes${x.steps<x.total?" · arrêtée avant la fin":""}</div></div>${ic("chevR","color:var(--muted)")}</div>`).join("")
+      :`<div class="empty">Aucune routine d'étirements ce mois-ci.</div>`}</div></div>`;
+  }
+  $("#view").innerHTML=h; calWire();
 }
+function histGo(v){ calM=null; segGo("histo","hmode",v); }
+function stretchDay(ds){ const l=(S.stretch.log||[]).filter(x=>x.date===ds); if(l.length===1) return showStretchLog(l[0].id);
+  openSheet(`<h2>${fdayL(ds)}</h2><div style="margin-top:8px">${l.map(x=>`<button class="mrow" onclick="closeModal();showStretchLog('${x.id}')"><span class="dot" style="background:var(--c)"></span><span class="grow">${esc(x.routine)} · ${mmss(x.secs||0)}</span>${ic("chevR")}</button>`).join("")}</div>`,{style:svars(l[0].routine)}); }
+function showStretchLog(id){
+  const x=(S.stretch.log||[]).find(y=>y.id===id); if(!x) return; closeModal();
+  openSheet(`<div class="kick">Étirements · ${fdayL(x.date)}</div><h2>${esc(x.routine)}</h2>
+    <div class="tiles t2" style="margin-top:12px"><div class="tile"><div class="v">${mmss(x.secs||0)}</div><div class="l">durée</div></div><div class="tile"><div class="v">${x.steps}<small> / ${x.total}</small></div><div class="l">étapes</div></div></div>
+    <div class="small muted" style="margin-top:10px">${x.steps<x.total?"Routine arrêtée avant la fin.":"Routine terminée."} Les étirements ne comptent ni dans tes séances ni dans tes stats de muscu.</div>
+    <button class="btn danger block" style="margin-top:16px" onclick="delStretchLog('${x.id}')">${ic("trash")} Supprimer</button>`,{style:svars(x.routine)});
+}
+function delStretchLog(id){ if(!confirm("Supprimer cette routine d'étirements de ton historique ?")) return; S.stretch.log=S.stretch.log.filter(x=>x.id!==id); save(); closeModal(); render(); toast("Étirements supprimés"); }
 function calDay(ds){ const l=S.log.filter(s=>s.date===ds); if(l.length===1) return showSession(l[0].id);
   openSheet(`<h2>${fdayL(ds)}</h2><div style="margin-top:8px">${l.map(s=>`<button class="mrow" style="${cvars(typeOf(s.session))}" onclick="closeModal();showSession('${s.id}')"><span class="dot" style="background:var(--c)"></span><span class="grow">${esc(sessName(s))}</span>${ic("chevR")}</button>`).join("")}</div>`); }
 function sumHtml(sets){
@@ -1358,7 +1407,7 @@ function vBilan(){
       <div class="grow" style="display:flex;flex-direction:column;gap:5px">
         <div class="tile row between" style="padding:8px 10px"><span class="tiny muted">semaine</span><b>${sessW}<span class="muted">/${S.settings.objWeek}</span></b></div>
         <div class="tile row between" style="padding:8px 10px"><span class="tiny muted">ce mois</span><b>${sessM}</b></div>
-        <div class="tile row between" style="padding:8px 10px"><span class="tiny muted">étirements</span><b style="color:var(--pull)">${S.stretch.log.filter(x=>x.date>=ws).length}</b></div></div></div>
+        <div class="tile row between" style="padding:8px 10px"><span class="tiny muted">étirements</span><b style="color:${STRETCH_HEX}">${S.stretch.log.filter(x=>x.date>=ws).length}</b></div></div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
         <div class="pills" style="width:auto;gap:4px"><button class="${bc==="ton"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ton';render()">Tonnage</button><button class="${bc==="ses"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ses';render()">Séances</button></div></div>
@@ -1440,10 +1489,10 @@ const isCustomT = g => (S.targets||{})[g]!==undefined;
 function groupSets(cur){ const r={}; groupList().forEach(g=>r[g]=groupMembers(g).reduce((a,m)=>a+(cur[m]||0),0)); return r; }
 function groupStatus(g,v){ const t=targetOf(g); if(!t) return {k:"off",col:"#5E5E6A",txt:"non suivi"};
   if(!v) return {k:"zero",col:"#8A8A98",txt:"pas travaillé"};
-  if(v<t[0]){ const a=[0x8a,0x8a,0x98], b=[0x4a,0xde,0x80], u=.25+.75*v/t[0]; return {k:"low",col:"rgb("+a.map((x,k)=>Math.round(x+(b[k]-x)*u)).join(",")+")",txt:`${fmt(t[0]-v)} série${t[0]-v>1?"s":""} sous le minimum`}; }
+  if(v<t[0]){ return {k:"low",col:"#EAD98F",txt:`${fmt(t[0]-v)} série${t[0]-v>1?"s":""} sous le minimum`}; }
   if(v>t[1]) return {k:"high",col:"#FF6B6B",txt:`${fmt(v-t[1])} au-dessus du maximum`};
   return {k:"ok",col:"#4ADE80",txt:"dans l'objectif"}; }
-const stCss = k => ({off:"var(--dim)",zero:"var(--dim)",low:"var(--stable)",high:"var(--bad)",ok:"var(--good)"})[k];
+const stCss = k => ({off:"var(--dim)",zero:"var(--dim)",low:"#EAD98F",high:"var(--bad)",ok:"var(--good)"})[k];
 
 function vMuscles(){
   const ws=weekStart(todayStr()), w=sub.mweek||0, wsel=addDays(ws,-7*w), cur=setsByMuscle(wsel), st=S.settings, mode=sub.mview==="carte"?"carte":"liste";
@@ -1460,11 +1509,11 @@ function vMuscles(){
       return `<div class="mb"><div class="row between small"><span style="font-weight:700">${esc(g)}</span><span><b>${fmt(v)}</b> <span class="muted tiny">${t?`· objectif ${t[0]}–${t[1]}`:"· non suivi"} · moy. ${fmt(gavg[g]||0)}</span></span></div>
         <div class="bt">${t?`<div class="zone" style="left:${p(t[0])}%;width:${Math.max(1,p(t[1])-p(t[0]))}%"></div>`:""}<div class="fill" style="width:${Math.max(v?2:0,p(v))}%;background:${stCss(s_.k)}"></div></div>
         ${mem.length>1?`<div class="tiny muted" style="margin-top:4px">${mem.map(m=>`${esc(m.replace(/^Pec /,"pec ").replace(/^Grand /,"grand ").replace(/^Milieu /,"milieu ").replace(/^Lombaires/,"lombaires"))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
-      <div class="legend" style="flex-wrap:wrap"><span><i style="background:rgba(74,222,128,.25);outline:1px dashed rgba(74,222,128,.6)"></i>objectif</span><span><i style="background:var(--stable)"></i>en dessous</span><span><i style="background:var(--good)"></i>dans l'objectif</span><span><i style="background:var(--bad)"></i>au-dessus</span></div>`;
+      <div class="legend" style="flex-wrap:wrap"><span><i style="background:rgba(74,222,128,.25);outline:1px dashed rgba(74,222,128,.6)"></i>objectif</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:var(--good)"></i>dans l'objectif</span><span><i style="background:var(--bad)"></i>au-dessus</span></div>`;
   } else {
     h+=`<div class="gl" style="margin-top:10px;padding:12px 4px 8px">${muscleMapSvg(cur,gs)}<div class="row" style="justify-content:space-around" ><span class="tiny muted">Face</span><span class="tiny muted">Dos</span></div></div>
       <div class="tile" id="bmInfo" style="margin-top:7px;min-height:54px"><div class="small muted">Touche un muscle pour voir ses séries.</div></div>
-      <div class="legend" style="flex-wrap:wrap"><span><i style="background:#8A8A98"></i>pas travaillé</span><span><i style="background:#6FB98C"></i>en dessous</span><span><i style="background:#4ADE80"></i>dans l'objectif</span><span><i style="background:#FF6B6B"></i>au-dessus</span><span><i style="background:#5E5E6A"></i>non suivi</span></div>`;
+      <div class="legend" style="flex-wrap:wrap"><span><i style="background:#8A8A98"></i>pas travaillé</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:#4ADE80"></i>dans l'objectif</span><span><i style="background:#FF6B6B"></i>au-dessus</span><span><i style="background:#5E5E6A"></i>non suivi</span></div>`;
   }
   h+=`<div class="tiny muted" style="text-align:center;margin-top:6px">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Plus › Objectifs</div>`;
   $("#pv").innerHTML=h;
@@ -1585,7 +1634,7 @@ function vStretchProg(){
   const after=r=>S.rotation.filter(s=>S.stretch.link[s]===r);
   $("#pv").innerHTML=`<div class="tiny muted" style="margin:0 4px 10px">À part de la muscu : ne compte ni dans tes séances ni dans tes stats.</div><div style="${STRETCH_VARS}">`+
     keys.map((r,ri)=>{ const op=r===open, a=after(r);
-      return `<div class="gl" style="margin-bottom:7px;overflow:hidden"><div class="row between tap" style="padding:12px" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()">
+      return `<div class="gl" style="margin-bottom:7px;overflow:hidden;${svars(r)}"><div class="row between tap" style="padding:12px" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()">
         <div class="grow"><div style="font-weight:800;font-size:${op?20:16}px">${esc(r)}</div><div class="tiny muted">${R[r].length} étirement${R[r].length>1?"s":""} · ${Math.round(stretchSecs(r)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>
         ${op?`<button class="ib" data-r="${esc(r)}" onclick="event.stopPropagation();routineMenu(this.dataset.r)" aria-label="Actions">${ic("dots")}</button>`:ic("chevD","color:var(--muted)")}</div>
         ${op?`<div id="rl${ri}">${R[r].map((x,i)=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow tap" data-r="${esc(r)}" onclick="editStretch(this.dataset.r,${i})"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")||'<div class="empty" style="padding:12px">Aucun étirement.</div>'}</div>
@@ -1597,7 +1646,7 @@ function routineMenu(r){
   openSheet(`<h2>${esc(r)}</h2><div style="margin-top:8px">
     ${rowBtn("pencil","Renommer",`closeModal();renameRoutineUI(this.dataset.r)`).replace('onclick="',`data-r="${esc(r)}" onclick="`)}
     <div class="lb" style="margin-top:16px"><span>Proposée après ces séances</span></div><div class="pills" id="lkP">${S.rotation.map(s=>`<button class="${S.stretch.link[s]===r?"on":""}" style="flex:0 0 auto;padding:8px 12px" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
-    <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',`data-r="${esc(r)}" onclick="`)}</div></div>`,{style:STRETCH_VARS, onClose:render});
+    <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',`data-r="${esc(r)}" onclick="`)}</div></div>`,{style:svars(r), onClose:render});
   document.querySelectorAll("#lkP button").forEach(b=>b.onclick=()=>{ const s=b.dataset.s; if(S.stretch.link[s]===r){ S.stretch.link[s]=""; b.classList.remove("on"); } else { S.stretch.link[s]=r; b.classList.add("on"); } save(); });
 }
 function renameRoutineUI(r){ nameSheet("Renommer la routine",r,"",n=>{ if(n===r) return; if(S.stretch.routines[n]){ toast("Ce nom existe déjà"); return; }
@@ -1608,7 +1657,7 @@ let SE=null;
 function editStretch(r,i){
   SE = i>=0 ? {...S.stretch.routines[r][i]} : (()=>{ const d=stretchInfo(STRETCHES[0][0]); return {name:d.name,dur:d.dur,reps:d.reps,sides:d.sides}; })();
   SE.r=r; SE.i=i; SE.mode=SE.reps?"reps":"dur";
-  closeModal(); openSheet("",{style:STRETCH_VARS}); seRender();
+  closeModal(); openSheet("",{style:svars(r)}); seRender();
 }
 function seRender(){
   const L=LAYERS[LAYERS.length-1];
@@ -1703,6 +1752,7 @@ function vPlus(){
       ${plusRow("body","#B8A4FF","Muscles suivis",S.muscles.length,"musclesSheet()")}</div>
     <div class="sec">Données</div><div class="gl" style="overflow:hidden">
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
+      ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
     <div class="tiny muted" style="text-align:center;margin-top:14px">Muscu PPL · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
   const c=$("#cBodyS"); if(c&&b.length>1) spark(c, b.slice(-20).map(x=>x.weight), "#5EE6FF");
@@ -1855,7 +1905,7 @@ function resetAll(){
   S=defaultState(); save(); invalidate(); closeModal(); render(); toast("Données effacées");
 }
 function aideSheet(){
-  openSheet(`<div class="help"><h2>Aide</h2>
+  openSheet(`<div class="help"><h2>Aide</h2><button class="btn block" style="margin-top:12px" onclick="tutoOpen(false)">${ic("play")} Revoir le tutoriel</button>
     <h3>À la salle</h3>
     <p>1. Onglet <b>Séance</b> : la prochaine séance de ta rotation est affichée en grand. Touche son nom pour en choisir une autre, puis <b>Commencer</b>.</p>
     <p>2. Les exercices défilent sur le côté. En haut : temps écoulé, temps restant estimé et une barre par exercice (touche-la pour sauter à un exercice).</p>
@@ -1900,7 +1950,7 @@ function startStretch(r){
     <button class="btn main block" id="stDone" style="display:none" onclick="stretchNext()">${ic("check")} Fait</button>
     <div class="row" style="margin-top:8px"><button class="btn grow" onclick="stretchPrev()" aria-label="Précédent">${ic("prev")}</button><button class="btn grow" id="stPause" onclick="stretchPause()" aria-label="Pause">${ic("pause")}</button><button class="btn grow" onclick="stretchNext()" aria-label="Suivant">${ic("next")}</button></div>
     <div class="small muted" id="stNext" style="margin-top:12px"></div>
-    <button class="btn block" style="margin-top:12px;background:none;border:0;color:var(--bad)" onclick="finishStretch(false)">Arrêter</button></div>`, {locked:true, nograb:true, style:STRETCH_VARS, onClose:()=>{ stopStretchTimer(); stop3D(); }});
+    <button class="btn block" style="margin-top:12px;background:none;border:0;color:var(--bad)" onclick="finishStretch(false)">Arrêter</button></div>`, {locked:true, nograb:true, style:svars(r), onClose:()=>{ stopStretchTimer(); stop3D(); }});
   keepAwake(true); stretchGo(0);
   ST.iv=setInterval(stretchTick,250);
 }
@@ -1931,7 +1981,7 @@ function finishStretch(done){
   closeModal(); render();
   openSheet(`<div class="kick">${esc(r)}</div><h2>${done?"Étirements terminés":"Étirements arrêtés"}</h2>
     <div class="tiles t2" style="margin-top:12px"><div class="tile"><div class="v">${mmss(secs)}</div><div class="l">durée</div></div><div class="tile"><div class="v">${n}<small> / ${total}</small></div><div class="l">étapes</div></div></div>
-    <div class="small muted" style="margin-top:10px">${n>0?"Enregistré dans ton suivi d'étirements (à part de la muscu).":"Rien n'a été enregistré."}</div>`,{style:STRETCH_VARS});
+    <div class="small muted" style="margin-top:10px">${n>0?"Enregistré dans ton suivi d'étirements (à part de la muscu).":"Rien n'a été enregistré."}</div>`,{style:svars(r)});
 }
 function showFicheStretch(name){
   // consignes par-dessus la routine, sans l'arrêter (texte seulement : la 3D reste celle de la routine)
@@ -1960,6 +2010,74 @@ function showFiche(name){
   load3D().then(()=>start3D(name)).catch(()=>{ const v=$("#v3d"); if(v) v.innerHTML='<div class="ph">Visuel indisponible hors ligne pour l\'instant (ouvre la fiche une fois avec du réseau).</div>'; });
 }
 
+/* =====================================================================
+   18. TUTORIEL (obligatoire une fois, puis accessible dans Plus)
+   ===================================================================== */
+function tutoSteps(){
+  const cs=k=>cvars(k), wk=["push","pull","legs",null,"push",null,null];
+  const week=`<div class="week">${wk.map((t,k)=>`<div class="d ${k===5?"today":""}"><i style="${t?`background:${TCOL[t][0]}`:""}"></i>${"LMMJVSD"[k]}</div>`).join("")}</div>`;
+  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":10,"Deltoïde postérieur":7,"Grand dorsal":9,"Milieu du dos":6,"Lombaires":0,"Trapèzes":2,"Biceps":12,"Triceps":11,"Avant-bras":3,"Quadriceps":9,"Ischios":8,"Fessiers":4,"Adducteurs":2,"Abducteurs":2,"Abdos":0};
+  const map=muscleMapSvg(demoCur,groupSets(demoCur)).replace('id="mmap"','');
+  return [
+   {t:"Bienvenue dans Muscu PPL", d:"Ton carnet de muscu : tes séances, tes progrès et un conseil de charge pour chaque exercice. Tout reste sur ton téléphone, sans compte.",
+    i:`<div style="text-align:center;padding:30px 0">${ic("barbell","font-size:64px;color:#fff")}<div style="font-weight:800;font-size:34px;letter-spacing:-.04em;margin-top:10px">Muscu PPL</div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:14px"><span class="chip" style="${cs("push")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Push</span><span class="chip" style="${cs("pull")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Pull</span><span class="chip" style="${cs("legs")};background:var(--soft);color:var(--c);font-size:13px;padding:6px 12px">Legs</span></div></div>`},
+   {t:"Lancer une séance", d:"L'onglet Séance affiche la prochaine séance de ta rotation. Touche son nom pour en choisir une autre, puis Commencer. L'interrupteur du haut passe aux étirements.",
+    i:`<div class="seg" style="margin:0 0 10px"><div class="knob" style="width:calc(50% - 3px);left:3px"></div><button class="on">Séance</button><button>Étirements</button></div>
+      <div class="gl hero" style="${cs("legs")};padding:14px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:40px">Legs B${ic("chevD")}</div>
+      <div class="tile" style="margin-top:10px"><div class="row between"><span class="tiny muted">Cette semaine</span><b>4<span class="muted">/6</span></b></div>${week}</div>
+      <div class="btn main block" style="margin-top:12px;padding:12px">Commencer</div></div>`},
+   {t:"Pendant la séance", d:"Les exercices défilent sur le côté. La barre du haut montre ton avancement (un segment par exercice), et le temps restant est estimé. Le bouton Terminer est toujours là.",
+    i:`<div style="${cs("legs")}"><div class="row between"><div><div class="tiny muted">En cours · 24:05</div><div style="font-weight:800;font-size:22px">Legs B</div></div><div style="text-align:right"><b style="font-size:20px">≈ 29 min</b><div class="tiny muted">6/14 séries</div></div></div>
+      <div class="segs"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
+      <div class="gl" style="padding:14px;margin-top:10px"><div style="font-weight:800;font-size:18px">Leg curl assis</div><div class="small muted">3 × 10–15 · repos 2:00</div><div class="big" style="font-size:44px;margin-top:10px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
+      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div></div>`},
+   {t:"Remplir une série", d:"Touche une capsule : fais glisser les carrousels pour les reps et la charge (touche la valeur du centre pour la taper), puis Valider. Le repos démarre tout seul. Une capsule jaune = charge baissée sur cette série.",
+    i:`<div class="gl" style="padding:14px;${cs("legs")}"><div style="font-weight:800;font-size:18px">Série 2</div><div class="lb"><span>Reps</span><span>objectif 10–15 <span style="color:var(--c)">●</span></span></div>
+      <div class="row" style="justify-content:center;gap:0;height:52px">${[9,10,11,12,13,14,15].map(v=>`<div style="width:44px;text-align:center;font-weight:800;${v===12?"font-size:28px;color:#fff;border:1px solid var(--c);background:var(--soft);border-radius:14px;height:52px;line-height:52px":"font-size:18px;color:var(--dim)"}">${v}</div>`).join("")}</div>
+      <div class="lb"><span>Charge (kg)</span><span>pas 2,5</span></div>
+      <div class="row" style="justify-content:center;gap:0;height:52px">${["22,5","25","27,5","30","32,5"].map(v=>`<div style="width:62px;text-align:center;font-weight:800;${v==="27,5"?"font-size:26px;color:var(--gold);border:1px solid var(--c);background:var(--soft);border-radius:14px;height:52px;line-height:52px":"font-size:17px;color:var(--dim)"}">${v}</div>`).join("")}</div>
+      <div class="wmsg" style="color:var(--gold)">Baissée de 2,5 kg pour cette série</div><div class="btn main block" style="margin-top:8px;padding:12px">Valider · 12 × 27,5 kg</div></div>`},
+   {t:"Le conseil de charge", d:"C'est la double progression : tu ajoutes des reps jusqu'au haut de la fourchette, puis tu montes la charge. L'appli calcule le conseil pour chaque exercice d'après ta dernière séance.",
+    i:`<div style="display:flex;flex-direction:column;gap:8px">${[["Toutes les séries au maximum de la fourchette","Monte d'un pas (2,5 kg…)","var(--good)"],["Une série sous le minimum","Baisse d'un pas (sauf si seule la dernière rate d'1 rep)","var(--bad)"],["Sinon","Garde la charge, +1 rep sur au moins une série","var(--push)"]].map(([a,b,c])=>`<div class="tile"><div class="small muted">${a}</div><div style="font-weight:800;font-size:16px;color:${c};margin-top:3px">→ ${b}</div></div>`).join("")}</div>`},
+   {t:"Le menu ••• d'un exercice", d:"Sur chaque exercice : passer à l'alternative si la machine est prise, le modifier pour cette séance, ajouter ou retirer une série, régler le repos, noter le RIR. Le ⓘ ouvre la fiche avec l'animation 3D.",
+    i:`<div class="gl" style="padding:4px 14px;${cs("push")}">${[["swap","Alternative · Développé couché haltères"],["pencil","Modifier (remplacer, fourchette, repos, ordre)"],["plus","Ajouter une série"],["clock","Repos · 3:00"],["notes","RIR et notes"]].map(([i,l])=>`<div class="mrow">${ic(i)}<span class="grow">${l}</span></div>`).join("")}</div>`},
+   {t:"L'historique", d:"Fais glisser le calendrier pour changer de mois. Touche une séance pour la revoir, puis Modifier pour corriger une série, la date ou un exercice. L'interrupteur du haut affiche tes étirements (et permet de les supprimer).",
+    i:`<div class="gl" style="padding:12px">${calGrid(todayStr().slice(0,7),ds=>{ const d=+ds.slice(8); const t=[2,4,6,9,11,13,16,18,20,23,25,27][[2,4,6,9,11,13,16,18,20,23,25,27].indexOf(d)]?["push","pull","legs"][d%3]:null; return t&&ds<=todayStr()?{on:"",bg:TCOL[t][0],fg:TCOL[t][1]}:null; })}
+      <div class="tiny muted" style="text-align:center;margin-top:8px">${ic("chevL")} glisse pour changer de mois ${ic("chevR")}</div></div>`},
+   {t:"Tes progrès", d:"Bilan : progrès du mois et tonnage par semaine. Exercices : chacun avec son statut (<span style='color:var(--good)'>●</span> progression, <span style='color:var(--stable)'>●</span> stable, <span style='color:var(--bad)'>●</span> stagnation). Muscles : tes séries de la semaine, en liste ou sur la carte du corps.",
+    i:`<div class="gl" style="padding:10px 4px 4px">${map}</div><div class="row" style="justify-content:center;gap:12px;margin-top:8px;font-size:12px"><span style="color:var(--good)">● dans l'objectif</span><span style="color:#EAD98F">● en dessous</span><span style="color:var(--bad)">● au-dessus</span></div>`},
+   {t:"Ton programme", d:"Tout est modifiable : séances (grille, couleur, ordre de la rotation), exercices (maintiens la poignée pour les déplacer), séries, fourchette, repos, réglages machine et alternative. La Bibliothèque contient tous les exercices.",
+    i:`<div class="sgrid">${["Push A","Pull A","Legs A","Push B","Pull B","Legs B"].map((n,k)=>`<div class="stile ${k===2?"on":""}" style="${cs(typeOf(n))}"><div class="bar"></div><span class="o">${k+1}</span><div class="n">${n}</div><div class="s">6 exercices</div></div>`).join("")}</div>
+      <div class="gl" style="margin-top:8px;overflow:hidden;${cs("legs")}">${["Squat barre","Presse à cuisses","Leg extension"].map(e=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow"><div class="t" style="font-size:14px">${e}</div><div class="s">3 × 8–12 · 2:00</div></div></div>`).join("")}</div>`},
+   {t:"Tes objectifs", d:"Plus › Objectifs : choisis ton niveau (débutant, intermédiaire, avancé). Il fixe une fourchette de séries par semaine pour chaque groupe musculaire, que tu peux ajuster.",
+    i:`<div class="gl" style="padding:14px"><div class="pills"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>
+      <div style="margin-top:10px">${[["Poitrine","6–20"],["Dos","10–22"],["Deltoïde latéral","8–22"],["Biceps","8–20"]].map(([g,v])=>`<div class="mrow" style="padding:10px 2px"><span class="grow">${g}</span><b>${v}</b></div>`).join("")}</div></div>`},
+   {t:"Tes données", d:"Tout est enregistré sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps (Plus › Sauvegarde), surtout avant de changer de téléphone : l'appli te le rappelle après 7 jours.",
+    i:`<div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:30px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Dernière sauvegarde il y a 12 jours</div><div class="small muted">Exporte-la pour ne rien perdre</div></div></div>
+      <div class="btn white block" style="margin-top:12px;padding:13px">${ic("upload")} Exporter une sauvegarde</div>`},
+   {t:"C'est parti", d:"Tu peux revoir ce tutoriel à tout moment dans Plus › Tutoriel. Bonne séance !",
+    i:`<div style="text-align:center;padding:40px 0">${ic("check","font-size:70px;color:var(--good)")}</div>`}
+  ];
+}
+let TUTO=null;
+function tutoOpen(first){
+  closeModal(); const steps=tutoSteps(), el=document.createElement("div"); el.id="tuto";
+  el.innerHTML=`<div class="row between" style="padding:calc(12px + env(safe-area-inset-top)) 16px 6px"><div class="row" id="tuDots" style="gap:5px">${steps.map((_,k)=>`<i class="tdot"></i>`).join("")}</div>
+      ${first?`<span class="tiny muted" id="tuN"></span>`:`<button class="ib" onclick="tutoClose()" aria-label="Fermer">${ic("x")}</button>`}</div>
+    <div class="car" id="tuCar" style="margin:0;flex:1">${steps.map(s=>`<div class="pg" style="padding:6px 18px;overflow-y:auto"><div class="tuill">${s.i}</div><h2 style="font-size:26px;font-weight:800;letter-spacing:-.03em;margin:18px 0 6px">${s.t}</h2><div style="font-size:15px;line-height:1.5;color:#D8D8E0">${s.d}</div></div>`).join("")}</div>
+    <div class="row" style="padding:10px 16px calc(16px + env(safe-area-inset-bottom))"><button class="btn" id="tuP" style="flex:1" onclick="tutoGo(-1)">Précédent</button><button class="btn main" id="tuS" style="flex:1.6;font-size:16px;padding:14px" onclick="tutoGo(1)">Suivant</button></div>`;
+  document.body.appendChild(el); TUTO={first,i:0,n:steps.length};
+  const car=el.querySelector("#tuCar"); car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==TUTO.i){ TUTO.i=i; tutoUpd(); } },{passive:true});
+  tutoUpd();
+}
+function tutoUpd(){ const t=TUTO, last=t.i===t.n-1;
+  document.querySelectorAll("#tuDots .tdot").forEach((d,k)=>d.classList.toggle("on",k===t.i)); const n=$("#tuN"); if(n) n.textContent=`${t.i+1} / ${t.n}`;
+  $("#tuP").style.visibility=t.i?"visible":"hidden"; $("#tuS").textContent=last?(t.first?"C'est parti":"Terminer"):"Suivant"; }
+function tutoGo(d){ const t=TUTO, car=$("#tuCar"); if(!t||!car) return; if(d>0&&t.i===t.n-1) return tutoClose(true);
+  const i=Math.max(0,Math.min(t.n-1,t.i+d)); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
+function tutoClose(done){ if(TUTO&&TUTO.first&&!done) return; if(done||!S.tutoDone){ S.tutoDone=true; save(); } const el=$("#tuto"); if(el) el.remove(); TUTO=null; }
+
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
   const def=window.EXO3D&&EXO3D.EX[name];
@@ -1979,6 +2097,7 @@ function start3D(name){
    18. DÉMARRAGE
    ===================================================================== */
 load(); render();
+if(!S.tutoDone) tutoOpen(true);
 // pas de zoom (pincement) dans l'appli
 document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
 if(S.draft) toast("Séance en cours reprise");
