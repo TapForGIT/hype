@@ -265,6 +265,31 @@ EX["Pushdown unilatéral prise supination"]={ cam:{target:V(0,1.1,0.1),dist:3.3,
     man.set({...STAND, hand:{L:V(-0.24,0.98,0.06),R:H}, elbow:{R:E}, foot:feetStand(0.15), elbowPole:{L:V(-1,0,-0.3),R:V(0,0,-1)}, kneePole:kneeFwd, footDir:toesOut}); }};
 }};
 
+EX["Pushdown unilatéral prise neutre"]={ cam:{target:V(0,1.1,0.1),dist:3.3,h:1.35,ang:60}, build(scene){
+  floor(scene); const man=Man(scene); const P=tower(scene,0.15,0.62,2.0,0); const c=cable(scene), hd=rod(scene,0.02,MAT.dark);
+  return { man, pose(t){ const ang=lerp(0,88,t)*D; const E=V(0.19,1.15,0.03);
+    const H=E.clone().add(V(0,-0.30*Math.sin(ang),0.30*Math.cos(ang)));
+    const ax=V(0,Math.cos(ang),Math.sin(ang)); // prise marteau : la poignée suit l'axe du pouce
+    between(c,P,H.clone().addScaledVector(ax,0.07)); between(hd,H.clone().addScaledVector(ax,-0.055),H.clone().addScaledVector(ax,0.055));
+    man.set({...STAND, hand:{L:V(-0.24,0.98,0.06),R:H}, elbow:{R:E}, foot:feetStand(0.15), elbowPole:{L:V(-1,0,-0.3),R:V(0,0,-1)}, kneePole:kneeFwd, footDir:toesOut}); }};
+}};
+
+EX["Extension triceps overhead unilatérale poulie"]={ cam:{target:V(0,1.05,-0.2),dist:3.4,h:1.3,ang:70}, build(scene){
+  floor(scene); const man=Man(scene); const P=tower(scene,0.18,-0.95,1.95,0); const c=cable(scene), hd=rod(scene,0.02,MAT.dark);
+  const T=tiltVecs(45), pelvis=V(0,0.86,-0.05);
+  return { man, pose(t){
+    const right=new THREE.Vector3().crossVectors(T.up,T.fwd).normalize(); const C=pelvis.clone().addScaledVector(T.up,0.5);
+    const ext=lerp(135,5,t)*D, S=C.clone().addScaledVector(right,0.2);
+    const E=C.clone().addScaledVector(right,0.12).addScaledVector(T.up,0.27).addScaledVector(T.fwd,0.10);
+    const u=new THREE.Vector3().subVectors(E,S).normalize(), back=T.fwd.clone().negate();
+    const H=E.clone().addScaledVector(u,0.30*Math.cos(ext)).addScaledVector(back,0.30*Math.sin(ext));
+    const fd=H.clone().sub(E).normalize(), ax=new THREE.Vector3().crossVectors(fd,right).normalize(); // prise neutre
+    const tip=H.clone().addScaledVector(fd,0.05); between(c,P,tip); between(hd,H.clone().addScaledVector(ax,-0.055),H.clone().addScaledVector(ax,0.055)); // câble accroché au bout du poing
+    const HL=C.clone().addScaledVector(right,-0.24).addScaledVector(T.up,-0.38).addScaledVector(T.fwd,0.12); // main libre posée sur la cuisse avant
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:HL,R:H}, elbow:{R:E}, foot:{L:V(-0.13,0.07,0.38),R:V(0.13,0.10,-0.45)},
+      elbowPole:{L:V(-1,0,-0.3),R:V(0,0,1)}, kneePole:{L:V(-0.1,0,1),R:V(0.1,-0.3,1)}, footDir:{L:V(-0.1,0,1),R:V(0.1,-0.5,1)}}); }};
+}};
+
 EX["Développé épaules machine"]={ cam:{target:V(0,1.15,0),dist:3.4,h:1.4,ang:50}, build(scene){
   floor(scene); const man=Man(scene);
   const seat=box(0.36,0.07,0.36,MAT.pad); seat.position.set(0,0.47,0.05); scene.add(seat); fixed(scene,0.035,V(0,0.44,0.05),V(0,0,0.05));

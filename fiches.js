@@ -54,6 +54,16 @@ window.FICHES = {
   cles:["Seul l'avant-bras bouge.","Marque une pause bras tendu.","Termine un bras puis change."],
   err:["Coude qui s'écarte du corps.","Se pencher sur le côté.","Poignet cassé."],
   src:"SmartWorkout — Extension triceps unilatérale en prise inversée à la poulie"},
+"Pushdown unilatéral prise neutre":{
+  exec:["Poignée simple (ou un bout de corde) à la poulie haute, prise marteau : pouce vers le haut.","Debout, droit, coude collé au corps, l'autre main sur la hanche.","Pars avant-bras parallèle au sol.","Tends le bras vers le bas jusqu'à extension complète, puis remonte lentement."],
+  cles:["Seul l'avant-bras bouge, le coude reste fixe.","Poignet aligné avec l'avant-bras.","Termine un bras puis change."],
+  err:["Coude qui avance ou s'écarte du corps.","Pencher le buste pour aider.","Remonter trop haut (le coude décolle)."],
+  src:"Rédigé pour l'appli (consignes classiques, à valider)"},
+"Extension triceps overhead unilatérale poulie":{
+  exec:["Poignée simple à la poulie haute, dos à la machine.","Grand pas en avant (fente), buste penché vers l'avant, dos plat, main libre sur la hanche.","Poignée derrière la tête, prise neutre, coude fléchi et pointé vers l'avant, près de la tête.","Tends le bras vers l'avant jusqu'à l'aligner avec le buste, puis reviens lentement."],
+  cles:["Seul l'avant-bras bouge, le coude reste près de la tête.","Bonne amplitude derrière la tête pour étirer la longue portion.","Termine un bras puis change."],
+  err:["Laisser le coude partir sur le côté.","Tourner le buste pour aider.","Raccourcir l'amplitude en bas du mouvement."],
+  src:"Rédigé pour l'appli (consignes classiques, à valider)"},
 "Développé épaules machine":{
   exec:["Règle le siège pour avoir les poignées à hauteur d'épaules.","Dos plaqué au dossier, pieds à plat.","Prise paumes vers l'avant, coudes légèrement devant le corps.","Pousse jusqu'à bras tendus sans verrouiller, puis redescends lentement."],
   cles:["Épaules basses, pas haussées.","Poitrine sortie, colonne neutre.","Descente contrôlée jusqu'à hauteur d'épaules."],

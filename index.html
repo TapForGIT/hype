@@ -116,6 +116,16 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
 .grab{width:42px;height:5px;border-radius:3px;background:#ffffff45;margin:0 auto 10px}
 .mhead h2{flex:1;margin:0;font-size:18px;line-height:1.25}
 .mclose{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#ffffff14;color:var(--text);font-size:18px;line-height:1;padding:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .dn{font-size:11px;color:var(--muted);padding-bottom:2px}
+.cal .d{position:relative;height:42px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:14px;background:transparent;border:1px solid transparent;color:var(--text)}
+.cal .d.out{visibility:hidden}
+.cal .d.fut{color:#ffffff40}
+.cal .d.today{border-color:var(--accent)}
+.cal .d.has{background:var(--card2)}
+.cal .dots{display:flex;gap:3px;margin-top:4px}
+.cal .dots i{width:7px;height:7px;border-radius:50%;display:block}
+.calnav{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:18px;padding:0}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style>
@@ -154,8 +164,10 @@ const DEFAULT_EXERCISES = [
  ["Extension triceps overhead poulie","Triceps","","Longue portion",1.25],
  ["Extension nuque haltère deux mains","Triceps","","Longue portion",2],
  ["Extension nuque unilatérale haltère","Triceps","","Longue portion",1],
+ ["Extension triceps overhead unilatérale poulie","Triceps","","Longue portion",1.25],
  ["Pushdown corde","Triceps","","Vaste latéral",1.25],
  ["Pushdown unilatéral prise supination","Triceps","","Vaste médial",1.25],
+ ["Pushdown unilatéral prise neutre","Triceps","","Vastes latéral et médial",1.25],
  ["Dips machine assis","Triceps","Pectoraux","Vastes latéral et médial",2.5],
  ["Kickback haltère","Triceps","","Vastes latéral et médial",1],
  ["Dips lestés","Pectoraux","Triceps","Pec bas + triceps (kg = lest)",2.5],
@@ -305,7 +317,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "1.19";
+const APP_VERSION = "1.20";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -328,6 +340,13 @@ function load(){
       if(!S.exercises.some(e=>e.name===n)){ const d=DEFAULT_EXERCISES.find(x=>x[0]===n); S.exercises.push({name:d[0],muscle:d[1],muscle2:d[2],portion:d[3],inc:d[4]}); }
     });
     S.exV19=true; save();
+  }
+  // v1.20 : 2 exercices triceps ajoutés à la bibliothèque (le programme n'est pas modifié)
+  if(!S.exV120){
+    ["Extension triceps overhead unilatérale poulie","Pushdown unilatéral prise neutre"].forEach(n=>{
+      if(!S.exercises.some(e=>e.name===n)){ const d=DEFAULT_EXERCISES.find(x=>x[0]===n); S.exercises.push({name:d[0],muscle:d[1],muscle2:d[2],portion:d[3],inc:d[4]}); }
+    });
+    S.exV120=true; save();
   }
 }
 function save(){
@@ -792,6 +811,27 @@ function weekCard(){
 /* =====================================================================
    9. HISTORIQUE
    ===================================================================== */
+// Calendrier : un point par séance de muscu (couleur selon Push / Pull / Legs). Les étirements ne comptent pas.
+let calM = null; // "AAAA-MM" affiché
+const CAL_COL = n => /push/i.test(n)?"#3ecf8e":/pull/i.test(n)?"#5aa9ff":/leg/i.test(n)?"#ffd166":"#c58cff";
+function calMove(d){ const [y,m]=calM.split("-").map(Number); const x=new Date(y,m-1+d,1); calM=`${x.getFullYear()}-${pad(x.getMonth()+1)}`; render(); }
+function calDay(ds){ const l=S.log.filter(s=>s.date===ds); if(l.length===1) showSession(l[0].id);
+  else if(l.length>1) modal(`<h2>${fdate(ds,true)}</h2>`+l.map(s=>`<button class="btn block" style="margin-bottom:8px" onclick="showSession('${s.id}')">${esc(sessName(s))}</button>`).join("")+`<button class="btn block ghost" onclick="closeModal()">Fermer</button>`); }
+function calendarCard(){
+  if(!calM) calM=todayStr().slice(0,7);
+  const [y,m]=calM.split("-").map(Number), first=new Date(y,m-1,1), nd=new Date(y,m,0).getDate(), off=(first.getDay()+6)%7, today=todayStr();
+  const byDay={}; S.log.forEach(s=>{ if(s.date.startsWith(calM)) (byDay[s.date]=byDay[s.date]||[]).push(s); });
+  const nDays=Object.keys(byDay).length;
+  let g=["L","M","M","J","V","S","D"].map(x=>`<div class="dn">${x}</div>`).join("");
+  for(let i=0;i<off;i++) g+=`<div class="d out"></div>`;
+  for(let d=1; d<=nd; d++){ const ds=`${calM}-${pad(d)}`, l=byDay[ds]||[];
+    g+=`<button class="d${l.length?" has":""}${ds===today?" today":""}${ds>today?" fut":""}" ${l.length?`onclick="calDay('${ds}')"`:"disabled"}>${d}<span class="dots">${l.slice(0,3).map(s=>`<i style="background:${CAL_COL(s.session)}"></i>`).join("")}</span></button>`; }
+  const title=first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  return `<div class="card"><div class="row between" style="margin-bottom:10px"><button class="calnav" onclick="calMove(-1)" aria-label="Mois précédent">‹</button>
+    <div style="text-align:center"><b style="text-transform:capitalize">${title}</b><div class="tiny muted">${nDays} jour${nDays>1?"s":""} à la salle</div></div>
+    <button class="calnav" onclick="calMove(1)" aria-label="Mois suivant">›</button></div><div class="cal">${g}</div>
+    <div class="legend" style="justify-content:center;margin-top:8px"><span><i style="background:#3ecf8e"></i>Push</span><span><i style="background:#5aa9ff"></i>Pull</span><span><i style="background:#ffd166"></i>Legs</span></div></div>`;
+}
 function vHisto(){
   setHeader("Historique", `${S.log.length} séance${S.log.length>1?"s":""} enregistrée${S.log.length>1?"s":""}`);
   const list = sortedLog().reverse();
@@ -799,6 +839,7 @@ function vHisto(){
   let html="", month="";
   for(const s of list){
     const m = s.date.slice(0,7);
+    if(!html) html = calendarCard();
     if(m!==month){ month=m; const d=toDate(s.date); html+=`<div class="small muted" style="margin:14px 4px 6px;text-transform:capitalize">${d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</div>`; }
     const prs = s.entries.filter(e=>isProg((hist(e.ex).find(x=>x.sid===s.id)||{}).rec)).length;
     const vol = s.entries.reduce((a,e)=>a+volOf(e.sets),0);
