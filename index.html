@@ -316,7 +316,7 @@ canvas{width:100%;display:block}
 .capw .cap{min-width:0;width:100%}
 .capv{font-size:10.5px;color:var(--muted);text-align:center;margin-top:4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .etile{margin-top:8px;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.35}
-.restov{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(100% 60% at 50% 32%,rgba(255,95,162,.16),rgba(18,18,25,0) 72%),#121219;display:none;flex-direction:column;align-items:center;padding:16px;z-index:5}
+.restov{position:fixed;left:16px;right:16px;max-width:560px;margin:0 auto;top:var(--rtop,120px);bottom:calc(var(--nb) + 70px);border-radius:28px;border:.5px solid var(--gb);touch-action:none;overscroll-behavior:contain;background:radial-gradient(100% 60% at 50% 32%,rgba(255,95,162,.16),rgba(18,18,25,0) 72%),#121219;display:none;flex-direction:column;align-items:center;padding:16px;z-index:30}
 .restov.on{display:flex}.restov .rnx{width:100%;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:10px 12px;box-sizing:border-box}
 body.rovis #timer{display:none!important}
 .btile{flex:1;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:9px 6px;text-align:center;display:flex;flex-direction:column}
@@ -331,6 +331,9 @@ body.rovis #timer{display:none!important}
 #wW .it.pv::before{width:62px;border-radius:99px}#wW .it.pv.c::before{width:52px}
 .regl{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:7px 13px 7px 10px;border-radius:99px;background:var(--soft);color:var(--c);font-size:14px;font-weight:600;align-self:flex-start}
 .regl b{font-size:16px;font-weight:800;color:#fff}.regl svg{width:16px;height:16px}
+html:has(body.rovis),body.rovis{overflow:hidden;overscroll-behavior:none}
+
+body.rovis #navbg{height:calc(var(--nb) + 74px)}
 </style>
 </head>
 <body>
@@ -522,7 +525,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.25";
+const APP_VERSION = "2.26";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -936,7 +939,9 @@ const Timer = {
 function restOv(left){ const ok=left>0 && S.draft && Timer.ei!=null && view==="seance";
   document.querySelectorAll(".restov.on").forEach(x=>{ if(!ok||x.id!=="rov"+Timer.ei){ x.classList.remove("on"); } });
   const show=ok && S.draft.cur===Timer.ei && !LAYERS.length; document.body.classList.toggle("rovis",!!show);
-  if(!ok) return; const el=$("#rov"+Timer.ei); if(!el) return; el.classList.add("on");
+  if(!ok) return; const el=$("#rov"+Timer.ei); if(!el) return;
+  if(!el.classList.contains("on")||show&&!el._top){ if(show){ window.scrollTo(0,0); const st=$("#stop"); el.style.setProperty("--rtop",((st?st.getBoundingClientRect().bottom:110)+8)+"px"); el._top=1; } }
+  el.classList.toggle("on",!!show);
   const C=2*Math.PI*72, f=Math.max(0,Math.min(1,left/Timer.total));
   el.querySelector(".rring").setAttribute("stroke-dashoffset",(C*(1-f)).toFixed(1));
   el.querySelector(".rtime").textContent=mmss(Math.ceil(left)); el.querySelector(".rtot").textContent=`repos sur ${mmss(Timer.total)}`;
