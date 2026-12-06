@@ -312,6 +312,25 @@ canvas{width:100%;display:block}
 #wrap .wpk{font-size:24px;font-weight:800;letter-spacing:-.03em;margin-top:4px}#wrap .wpk small{font-size:12px}
 #wrap .wpod b{width:100%;border-radius:12px 12px 4px 4px;margin-top:8px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:26px;font-weight:800;color:#07070C;transform-origin:bottom;transform:scaleY(0)}
 #wrap .wpg.live .wpod b{transform:none;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.capw{flex:1;min-width:62px;display:flex;flex-direction:column;align-items:stretch}
+.capw .cap{min-width:0;width:100%}
+.capv{font-size:10.5px;color:var(--muted);text-align:center;margin-top:4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etile{margin-top:8px;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.35}
+.restov{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(100% 60% at 50% 32%,rgba(255,95,162,.16),rgba(18,18,25,0) 72%),#121219;display:none;flex-direction:column;align-items:center;padding:16px;z-index:5}
+.restov.on{display:flex}.restov .rnx{width:100%;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:10px 12px;box-sizing:border-box}
+body.rovis #timer{display:none!important}
+.btile{flex:1;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:9px 6px;text-align:center;display:flex;flex-direction:column}
+.btile b{font-size:18px;font-weight:800;letter-spacing:-.02em}.btile span{font-size:11px;color:var(--muted);font-weight:600}
+.bprog{margin-top:10px;background:rgba(255,200,87,.09);border:.5px solid rgba(255,200,87,.3);border-radius:16px;padding:11px 13px;font-size:14px}
+.bcmp{margin-top:8px;background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:10px 13px;font-size:13.5px}
+.s3d{height:210px;margin:14px -8px 0;border-radius:18px;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.07),transparent 75%)}
+.s3d canvas{width:100%;height:100%;display:block}
+.s3d.none{display:none}
+.wheel .it.pv::before{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--gold);box-sizing:border-box}
+.wheel .it.pv.c::before{width:34px;height:34px;border-width:1.5px}
+#wW .it.pv::before{width:62px;border-radius:99px}#wW .it.pv.c::before{width:52px}
+.regl{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:7px 13px 7px 10px;border-radius:99px;background:var(--soft);color:var(--c);font-size:14px;font-weight:600;align-self:flex-start}
+.regl b{font-size:16px;font-weight:800;color:#fff}.regl svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -503,7 +522,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.24";
+const APP_VERSION = "2.25";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -898,12 +917,13 @@ function drawSparks(){ document.querySelectorAll("canvas[data-spark]").forEach(c
 const Timer = {
   end:0, iv:null, ac:null, beeped:false,
   unlock(){ try{ if(!this.ac){ this.ac = new (window.AudioContext||window.webkitAudioContext)(); } if(this.ac.state==="suspended") this.ac.resume(); }catch(e){} },
-  start(sec){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
-  add(s){ if(this.end){ this.end+=s*1000; this.beeped=false; $("#timer").classList.remove("done"); this.tick(); } },
-  stop(){ clearInterval(this.iv); this.end=0; document.body.classList.remove("tmr"); $("#timer").style.display="none"; },
+  ei:null, sj:null, total:0,
+  start(sec){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.total=sec; this.ei=S.draft?S.draft.cur:null; this.sj=null; this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
+  add(s){ if(this.end){ const left=(this.end-Date.now())/1000; if(left+s<1) s=1-left; this.end+=s*1000; this.total=Math.max(this.total+s,1); this.beeped=false; $("#timer").classList.remove("done"); this.tick(); } },
+  stop(){ clearInterval(this.iv); this.end=0; document.body.classList.remove("tmr"); $("#timer").style.display="none"; restOv(0); },
   tick(){
     const left=(this.end-Date.now())/1000;
-    $("#timerT").textContent = left>0 ? mmss(Math.ceil(left)) : "Go !";
+    $("#timerT").textContent = left>0 ? mmss(Math.ceil(left)) : "Go !"; restOv(left);
     if(left<=0 && !this.beeped){ this.beeped=true; $("#timer").classList.add("done"); this.beep(); restDone(); setTimeout(()=>{ if(this.beeped && Date.now()-this.end>15000) this.stop(); },16000); }
   },
   beep(){
@@ -912,6 +932,25 @@ const Timer = {
     [0,0.35,0.7].forEach(t=>{ const o=this.ac.createOscillator(), g=this.ac.createGain(); o.frequency.value=880; o.connect(g); g.connect(this.ac.destination); g.gain.setValueAtTime(0.25,this.ac.currentTime+t); g.gain.exponentialRampToValueAtTime(0.001,this.ac.currentTime+t+0.25); o.start(this.ac.currentTime+t); o.stop(this.ac.currentTime+t+0.26); });
   }
 };
+// repos affiché en grand dans la page de l'exercice (la capsule reste pour les autres onglets)
+function restOv(left){ const ok=left>0 && S.draft && Timer.ei!=null && view==="seance";
+  document.querySelectorAll(".restov.on").forEach(x=>{ if(!ok||x.id!=="rov"+Timer.ei){ x.classList.remove("on"); } });
+  const show=ok && S.draft.cur===Timer.ei && !LAYERS.length; document.body.classList.toggle("rovis",!!show);
+  if(!ok) return; const el=$("#rov"+Timer.ei); if(!el) return; el.classList.add("on");
+  const C=2*Math.PI*72, f=Math.max(0,Math.min(1,left/Timer.total));
+  el.querySelector(".rring").setAttribute("stroke-dashoffset",(C*(1-f)).toFixed(1));
+  el.querySelector(".rtime").textContent=mmss(Math.ceil(left)); el.querySelector(".rtot").textContent=`repos sur ${mmss(Timer.total)}`;
+  const e=S.draft.entries[Timer.ei]; if(!e) return; const ni=e.sets.findIndex(x=>!x.done), l=e.line;
+  el.querySelector(".rhead").textContent=`${e.ex}${Timer.sj!=null?` · série ${Timer.sj+1} faite`:""}`;
+  let nx; if(ni>=0){ const w=num(e.sets[ni].w); nx=`Série ${ni+1}${w?` · ${fmt(w,2)} kg`:""} · ${l.rmin}–${l.rmax} reps`; }
+  else { const n=S.draft.entries[Timer.ei+1]; nx=n?`Exercice suivant · ${n.ex}`:"Dernière série faite : direction le bilan"; }
+  el.querySelector(".rnext").textContent=nx; }
+function restSkip(){ Timer.stop(); restDone(); }
+const restOvHtml = i => `<div class="restov" id="rov${i}"><div class="tiny muted rhead" style="align-self:flex-start"></div>
+  <svg width="190" height="190" viewBox="0 0 170 170" style="margin-top:auto"><circle cx="85" cy="85" r="72" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle class="rring" cx="85" cy="85" r="72" fill="none" stroke="var(--rest)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*72).toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 85 85)"/>
+  <text class="rtime" x="85" y="92" text-anchor="middle" fill="#fff" font-size="40" font-weight="800" letter-spacing="-1"></text><text class="rtot" x="85" y="114" text-anchor="middle" fill="#8C8C9A" font-size="11" font-weight="600"></text></svg>
+  <div class="row" style="gap:8px;margin-top:16px"><button class="btn sm" onclick="Timer.add(-15)">−15 s</button><button class="btn sm" onclick="Timer.add(15)">+15 s</button><button class="btn sm" style="color:var(--rest)" onclick="restSkip()">Passer</button></div>
+  <div class="rnx" style="margin-top:auto"><div class="tiny muted">Ensuite</div><div class="rnext" style="font-weight:700;font-size:14px"></div></div></div>`;
 // fin du repos : si l'exercice est terminé, on glisse vers le suivant
 function restDone(){ const d=S.draft; if(!d||d.autoNext==null) return; const i=d.autoNext; d.autoNext=null; save(); if(view==="seance" && d.cur===i && !LAYERS.length) goPage(i+1); }
 let wakeLock=null;
@@ -1155,34 +1194,71 @@ function capHtml(s,j,ref,next,fn){
   return `<button class="cap ${next?"next":""}" onclick="${fn}">–<small>série ${j+1}</small></button>`;
 }
 function pageHtml(e,i){
-  const d=S.draft, l=e.line, a=advice({...l, ex:e.ex}), h=hist(e.ex), last=h[h.length-1], st=statusOf(e.ex), ref=refW(e);
+  const d=S.draft, l=e.line, a=advice({...l, ex:e.ex}), h=hist(e.ex).filter(x=>!d.id||x.sid!==d.id), last=h[h.length-1], st=statusOf(e.ex), ref=refW(e);
   const ni=e.sets.findIndex(s=>!s.done), bs=e.sets[ni>=0?ni:e.sets.length-1], bw=bs?num(bs.w):a.w;
   const big = bw>0 ? kg(bw) : (incFor(e.ex)===0||/poids du corps/i.test(e.ex) ? "PDC" : "–");
-  return `<div class="pg"><div class="gl ecard">
+  const prev = j => { const p=last&&last.sets[j]; if(!p||!(num(p.r)>0)) return "–"; const pw=num(p.w)||0, cw=num(e.sets[j].w)||bw||0; return `avant : ${p.r}${pw&&Math.abs(pw-cw)>1e-9?` × ${fmt(pw,2)}`:""}`; };
+  const L6=h.slice(-6), best=h.length?h.reduce((x,y)=>y.perf>x.perf?y:x):null, bestR=best?Math.max(0,...best.sets.filter(s=>(num(s.w)||0)===best.top).map(s=>num(s.r)||0)):0;
+  const alt=l.alt&&l.alt!==e.ex?l.alt:"";
+  return `<div class="pg"><div class="gl ecard" style="position:relative">
     <div class="row between"><span class="tiny muted">Exercice ${i+1} / ${d.entries.length}</span><span class="row" style="gap:6px">${infoBtn(e.ex)}<button class="ib sm" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></span></div>
     <div style="font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px">${esc(e.ex)}</div>
-    <div class="small muted">${l.sets} × ${l.rmin}–${l.rmax} · repos ${mmss(l.rest||S.settings.rest)}${l.reglages?` · ⚙ <span style="color:#fff">${esc(l.reglages)}</span>`:""}</div>
-    <div class="big" style="margin-top:18px">${big}</div>
+    <div class="small muted">${l.sets} × ${l.rmin}–${l.rmax} · repos ${mmss(l.rest||S.settings.rest)}</div>
+    <div class="big" style="margin-top:14px">${big}</div>
     <div style="font-size:14px;font-weight:700;color:var(--c);margin-top:4px">${esc(a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""))}</div>
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
     <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`)).join("")}</div>
-    <div style="margin-top:auto;padding-top:16px">
-      <div class="row wrap" style="gap:6px">${st.code?statusChip(st):""}${last&&isProg(last.rec)?`<span class="chip gold">${REC_LABEL[last.rec]}</span>`:""}${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
-      <div class="small muted" style="margin-top:6px">${last?`Dernière fois · ${esc(summary(last.sets))} (${fdate(last.date)})`:"Première fois sur cet exercice"}</div>
-      ${e.notes?`<div class="small" style="margin-top:4px">${esc(e.notes)}</div>`:""}</div>
+    <div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>
+    <div style="margin-top:auto;padding-top:14px">
+      <div class="row wrap" style="gap:6px">${l.reglages?`<div class="regl" style="margin-top:0"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
+      ${alt?`<div class="etile"><span class="muted">Alternative</span> <b>${esc(alt)}</b></div>`:""}
+      ${e.notes?`<div class="small" style="margin-top:6px">${esc(e.notes)}</div>`:""}</div>
+    ${restOvHtml(i)}
   </div></div>`;
 }
-function finPage(){
-  const d=S.draft;
-  return `<div class="pg"><div class="gl ecard">
-    <div class="tiny muted">Fin de séance</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em">${remainSecs(d)?"Presque fini":"Bien joué"}</div>
-    <label>Notes de séance</label><textarea rows="3" oninput="S.draft.notes=this.value;save()" placeholder="Forme, sommeil, sensations…">${esc(d.notes)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn grow" onclick="addExercise()">${ic("plus")} Exercice</button></div>
-    <label>Date de la séance</label><input type="date" value="${d.date}" onchange="S.draft.date=this.value||todayStr();save()">
-    <div style="margin-top:auto;padding-top:18px"><button class="btn white block" style="padding:16px;font-size:17px" onclick="finishSession()">Terminer et enregistrer</button>
-    <button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--bad)" onclick="cancelSession()">${d.id?"Annuler les modifications":"Abandonner"}</button></div>
-  </div></div>`;
+// animation 3D de l'exercice affiché (un seul rendu à la fois, en pause pendant le repos et les fenêtres)
+let _s3d=null;
+function sess3DStop(){ if(!_s3d) return; _s3d.stop=true; cancelAnimationFrame(_s3d.raf); try{ _s3d.r.dispose(); _s3d.r.forceContextLoss(); }catch(e){} _s3d=null; }
+function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance"||!box){ sess3DStop(); return; }
+  if(_s3d&&_s3d.box===box) return; sess3DStop();
+  load3D().then(()=>{ if(!S.draft||S.draft.cur!==i||!document.body.contains(box)||(_s3d&&_s3d.box===box)) return;
+    const def=window.EXO3D&&EXO3D.EX[box.dataset.ex]; if(!def){ box.classList.add("none"); return; }
+    sess3DStop(); box.innerHTML="<canvas></canvas>"; const cv=box.firstChild, W=box.clientWidth||320, H=box.clientHeight||200;
+    const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(W,H,false);
+    const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc); sc.background=null; EXO3D.setCam(cam,def.cam,0);
+    sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.material=o.material.clone(); o.material.color.set(0x22222b); } }); // sol fondu dans la carte
+    const st={r,box,stop:false,raf:0}; _s3d=st;
+    const loop=ts=>{ if(st.stop) return; if(!document.body.contains(box)){ sess3DStop(); return; }
+      if(!LAYERS.length && !document.body.classList.contains("rovis") && !document.hidden){ ex.pose(def.loop?(ts/(def.loop*1000))%1:(1-Math.cos(ts/2800*2*Math.PI))/2); r.render(sc,cam); }
+      st.raf=requestAnimationFrame(loop); };
+    st.raf=requestAnimationFrame(loop); }).catch(()=>box.classList.add("none")); }
+// progrès d'un exercice de la séance en cours, avec la même règle que l'historique
+function draftRec(e){ const d=S.draft, sets=e.sets.filter(s=>s.done&&num(s.r)>0); if(!sets.length) return null;
+  const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=hist(e.ex).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
+  const x={perf:p,top:workW(sets,rm),minr:Math.min(...workSets(sets,rm)),avg:avgTop(sets,rm)}, best=Math.max(...before.map(y=>y.perf));
+  if(x.perf>best) return {rec:"pr",x,sets}; const maxTop=Math.max(...before.map(y=>y.top)); if(x.top>0&&x.top>maxTop&&x.minr>=rm) return {rec:"wp",x,sets};
+  const comp=before.filter(y=>y.top>=x.top), bestAvg=comp.length?Math.max(...comp.map(y=>y.avg)):null;
+  return bestAvg!==null&&x.avg>bestAvg+1e-9&&x.top>=before[before.length-1].top?{rec:"rp",x,sets}:null; }
+// bilan de fin de séance (page de fin et fenêtre « Terminer »)
+function bilanHtml(inSheet){
+  const d=S.draft, ds=d.entries.flatMap(e=>e.sets.filter(s=>s.done)), tot=d.entries.reduce((a,e)=>a+e.sets.length,0), left=tot-ds.length;
+  const ton=d.entries.reduce((t,e)=>t+volOf(e.sets.filter(s=>s.done)),0), dur=d.start&&!d.id?(Date.now()-d.start)/60000:null;
+  const prog=d.entries.map(e=>({e,r:draftRec(e)})).filter(x=>x.r);
+  const prevS=sortedLog().filter(s=>s.session===d.session&&s.id!==d.id&&s.date<=d.date).pop(), prevT=prevS?prevS.entries.reduce((t,e)=>t+volOf(e.sets),0):null;
+  const lbl=x=>{ const s=x.r.sets, w=x.r.x.top, r=Math.max(0,...s.filter(z=>(num(z.w)||0)===w).map(z=>num(z.r)||0)); return x.r.rec==="pr"?`★ ${w?fmt(w,2)+" × ":""}${r}`:x.r.rec==="wp"?`↑ ${fmt(w,2)} kg`:"↑ reps"; };
+  const hm_=m=>{ const h=Math.floor(m/60), mm=Math.round(m%60); return h?`${h} h ${String(mm).padStart(2,"0")}`:`${mm} min`; };
+  return `<div style="text-align:center;margin-top:${inSheet?0:6}px"><div class="tiny muted">${esc(d.session==="Libre"?"Séance libre":d.session)} · ${fdayL(d.date)}</div>
+      <div style="font-weight:800;font-size:26px;letter-spacing:-.03em">${left?"Presque fini":"Séance terminée"}</div></div>
+    <div class="row" style="gap:6px;margin-top:12px">${dur!==null?`<div class="btile"><b>${hm_(dur)}</b><span>durée</span></div>`:""}<div class="btile"><b>${fmt(ton/1000,1)} t</b><span>tonnage</span></div><div class="btile"><b>${ds.length}/${tot}</b><span>séries</span></div></div>
+    ${left?`<div class="tiny muted" style="margin-top:8px;text-align:center">${left} série${left>1?"s":""} non validée${left>1?"s":""} : elle${left>1?"s":""} ne ser${left>1?"ont":"a"} pas enregistrée${left>1?"s":""}.</div>`:""}
+    ${prog.length?`<div class="bprog"><div style="font-weight:800;color:var(--gold);margin-bottom:4px">${prog.length} progrès aujourd'hui</div>${prog.map(x=>`<div class="row between" style="padding:3px 0;gap:8px"><span class="ell">${esc(x.e.ex)}</span><b style="color:var(--gold);flex:none">${lbl(x)}</b></div>`).join("")}</div>`:""}
+    ${prevT!==null&&ds.length?`<div class="bcmp row between"><span class="muted">Face à la dernière ${esc(d.session)}</span><b style="color:${ton>=prevT?"var(--good)":"var(--bad)"}">${ton>=prevT?"+":"−"}${fmt(Math.abs(ton-prevT)/1000,1)} t ${ton>=prevT?"↑":"↓"}</b></div>`:""}
+    <textarea rows="2" style="margin-top:10px" oninput="S.draft.notes=this.value;save()" placeholder="Notes : forme, sommeil, sensations…">${esc(d.notes)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn grow" onclick="${inSheet?"closeModal();":""}addExercise()">${ic("plus")} Exercice</button><input type="date" value="${d.date}" style="flex:1;width:auto;border-radius:99px" onchange="S.draft.date=this.value||todayStr();save()"></div>
+    <div style="margin-top:${inSheet?16:"auto"};padding-top:14px"><button class="btn white block" style="padding:16px;font-size:17px" onclick="${inSheet?"closeModal();":""}finishSession()">${ic("check")} Enregistrer la séance</button>
+    <button class="btn block" style="margin-top:6px;background:none;border:0;color:var(--bad)" onclick="${inSheet?"closeModal();":""}cancelSession()">${d.id?"Annuler les modifications":"Abandonner"}</button></div>`;
 }
+function finPage(){ return `<div class="pg"><div class="gl ecard" id="finP">${bilanHtml(false)}</div></div>`; }
 function vSession(){
   const d=S.draft; if(d.cur==null||d.cur>d.entries.length) d.cur=0;
   keepAwake(true);
@@ -1190,18 +1266,11 @@ function vSession(){
   $("#view").innerHTML=`<div class="stop" id="stop">${topHtml()}</div><div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}</div>`;
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
   let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
-    clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); } },120); },{passive:true});
+    clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); if(Timer.end) Timer.tick(); } sess3DMount(i); },150); },{passive:true});
+  if(Timer.end) Timer.tick(); setTimeout(()=>sess3DMount(d.cur),60);
 }
 function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); d.cur=i; save(); segCur(i); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
-function finSheet(){
-  const d=S.draft, rem=remainSecs(d), left=d.entries.reduce((a,e)=>a+e.sets.filter(s=>!s.done).length,0);
-  openSheet(`<div class="kick">${esc(d.session==="Libre"?"Séance libre":d.session)}</div><h2>Fin de séance</h2>
-    ${left?`<div class="small muted" style="margin-top:4px">Il reste ${left} série${left>1?"s":""} non validée${left>1?"s":""} : elles ne seront pas enregistrées.</div>`:""}
-    <button class="btn white block" style="padding:16px;font-size:17px;margin-top:14px" onclick="closeModal();finishSession()">${ic("check")} Terminer et enregistrer</button>
-    <label>Notes de séance</label><textarea rows="2" oninput="S.draft.notes=this.value;save()" placeholder="Forme, sommeil, sensations…">${esc(d.notes)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeModal();addExercise()">${ic("plus")} Exercice</button><input type="date" value="${d.date}" style="flex:1;width:auto;border-radius:99px" onchange="S.draft.date=this.value||todayStr();save()"></div>
-    <button class="btn danger block" style="margin-top:16px" onclick="closeModal();cancelSession()">${d.id?"Annuler les modifications":"Abandonner la séance"}</button>`,{style:cvars(typeOf(d.session))});
-}
+function finSheet(){ openSheet(bilanHtml(true),{style:cvars(typeOf(S.draft.session))}); }
 
 /* Saisie d'une série : carrousels reps + charge */
 const STEPS=[0.5,1,1.25,2,2.5,5];
@@ -1209,7 +1278,7 @@ function setWheelSheet(o){
   // o : {kick, title, ex, rmin, rmax, r, w, ref, okVerb, onOk(w,r), onErase, eraseLabel}
   let r=o.r, w=o.w===null||o.w===undefined?0:o.w, step=incFor(o.ex)||S.settings.inc||2.5; if(!STEPS.includes(step)) step=2.5;
   const L=openSheet(`<div class="kick">${esc(o.kick||"")}</div><h2>${esc(o.title)}</h2>
-    <div class="lb"><span>Reps</span><span>objectif ${o.rmin}–${o.rmax} <span style="color:var(--c)">●</span></span></div>
+    <div class="lb"><span>Reps</span><span>${o.prevR!=null?`<span style="color:var(--gold)">◯ dernière fois</span> · `:""}objectif ${o.rmin}–${o.rmax} <span style="color:var(--c)">●</span></span></div>
     <div class="wheel" id="wR"></div><div class="wmsg" id="mR"></div>
     <div class="lb"><span>Charge (kg)</span><span>${o.ref!==null&&o.ref!==undefined?`conseillée ${fmt(o.ref,2)} <span style="color:var(--c)">●</span>`:""}</span></div>
     <div class="pills" id="stp"></div>
@@ -1219,13 +1288,13 @@ function setWheelSheet(o){
     const m=el.querySelector("#mR"); if(r<o.rmin){ m.style.color="var(--bad)"; m.textContent=`${o.rmin-r} rep${o.rmin-r>1?"s":""} sous le minimum`; } else if(r>=o.rmax){ m.style.color="var(--good)"; m.textContent="Haut de la fourchette atteint"; } else m.textContent="";
     const k=el.querySelector("#mW"), ref=o.ref; if(ref!==null&&ref!==undefined&&w<ref-1e-9){ k.style.color="var(--gold)"; k.textContent=`Baissée de ${fmt(ref-w,2)} kg pour cette série`; } else if(ref!==null&&ref!==undefined&&w>ref+1e-9){ k.style.color="var(--good)"; k.textContent=`+${fmt(w-ref,2)} kg par rapport au conseil`; } else k.textContent=""; };
   const reps=[...Array(Math.max(51,r+11)).keys()];
-  const WR=wheel(el.querySelector("#wR"), reps, 58, {cls:v=>v>=o.rmin&&v<=o.rmax?"in":"", onChange:v=>{ r=v; lab(); },
+  const WR=wheel(el.querySelector("#wR"), reps, 58, {cls:v=>(v>=o.rmin&&v<=o.rmax?"in":"")+(o.prevR!=null&&v===o.prevR?" pv":""), onChange:v=>{ r=v; lab(); },
     onTapCenter:()=>{ const v=num(prompt("Nombre de reps",r)); if(v!==null&&v>=0){ r=Math.round(v); if(r>=reps.length){ reps.push(...[...Array(r-reps.length+5)].map((_,k)=>reps.length+k)); } WR.to(r); } }});
   let WW;
   const buildW=()=>{ const set=new Set(), base=o.ref!==null&&o.ref!==undefined?Math.min(w,o.ref):w, top=o.ref!==null&&o.ref!==undefined?Math.max(w,o.ref):w;
     for(let v=Math.max(0,Math.floor((base-60)/step)*step); v<=top+80+1e-9; v+=step) set.add(Math.round(v*100)/100); set.add(Math.round(w*100)/100); if(o.ref!==null&&o.ref!==undefined) set.add(Math.round(o.ref*100)/100);
     const vals=[...set].sort((a,b)=>a-b);
-    WW=wheel(el.querySelector("#wW"), vals, 84, {fmt:v=>fmt(v,2), cls:v=>o.ref!==null&&o.ref!==undefined&&Math.abs(v-o.ref)<1e-9?"in":"",
+    WW=wheel(el.querySelector("#wW"), vals, 84, {fmt:v=>fmt(v,2), cls:v=>(o.ref!==null&&o.ref!==undefined&&Math.abs(v-o.ref)<1e-9?"in":"")+(o.prevW!=null&&o.prevW>0&&Math.abs(v-o.prevW)<1e-9?" pv":""),
       onChange:(v,it)=>{ w=v; const ref=o.ref; if(ref!==null&&ref!==undefined){ it.classList.toggle("lo",v<ref-1e-9); it.classList.toggle("hi",v>ref+1e-9); } lab(); },
       onTapCenter:()=>{ const v=num(prompt("Charge (kg)",fmt(w,2))); if(v!==null&&v>=0){ w=Math.round(v*100)/100; buildW(); } }});
     requestAnimationFrame(()=>WW.to(w)); };
@@ -1241,12 +1310,13 @@ function setTap(i,j){
   const d=S.draft, e=d.entries[i], s=e.sets[j], l=e.line, h=hist(e.ex), last=h[h.length-1];
   let r=num(s.r); if(r===null){ const p=e.sets[j-1]; r = p&&p.done? num(p.r) : (last&&last.sets[j]? num(last.sets[j].r) : l.rmin); }
   let w=num(s.w); if(w===null) w=refW(e)||0;
-  setWheelSheet({kick:e.ex, title:`Série ${j+1}`, ex:e.ex, rmin:l.rmin, rmax:l.rmax, r:r||0, w, ref:refW(e), okVerb:s.done?"OK":"Valider",
+  const pv=last&&last.sets[j]&&num(last.sets[j].r)>0?last.sets[j]:null;
+  setWheelSheet({kick:e.ex, title:`Série ${j+1}`, ex:e.ex, rmin:l.rmin, rmax:l.rmax, r:r||0, w, ref:refW(e), okVerb:s.done?"OK":"Valider", prevR:pv?num(pv.r):null, prevW:pv?(num(pv.w)||0):null,
     onErase: s.done ? ()=>{ s.r=""; s.done=false; save(); render(); } : null,
     onOk:(w,r)=>{ const was=s.done; s.w=wstr(w); s.r=String(r); s.done=true;
       for(let n=j+1;n<e.sets.length;n++){ if(!e.sets[n].done) e.sets[n].w=wstr(w); }
       const all=e.sets.every(x=>x.done);
-      if(!was && S.settings.autoTimer){ Timer.start(l.rest||S.settings.rest); if(all) d.autoNext=i; }
+      if(!was && S.settings.autoTimer){ Timer.start(l.rest||S.settings.rest); Timer.ei=i; Timer.sj=j; if(all) d.autoNext=i; }
       save(); render();
       if(!was && all && !S.settings.autoTimer) setTimeout(()=>goPage(i+1),700); }});
 }
