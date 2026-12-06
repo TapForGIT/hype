@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HYPE">
 <meta name="theme-color" content="#07070C">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="hype-icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -150,9 +150,12 @@ nav button.on,nav button.hv{color:#fff}
 nav.drag button.hv{transform:scale(1.12)}
 nav .npill{position:absolute;left:0;top:4px;bottom:4px;border-radius:99px;background:rgba(255,255,255,.1);transition:transform .34s cubic-bezier(.3,1.25,.4,1),width .2s;pointer-events:none}
 nav.drag .npill{transition:transform .06s linear;background:rgba(255,255,255,.14)}
-#view.vin-r{animation:vinr .26s cubic-bezier(.2,.8,.2,1)}#view.vin-l{animation:vinl .26s cubic-bezier(.2,.8,.2,1)}
-@keyframes vinr{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
-@keyframes vinl{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+#view.vin-r{animation:vinr .3s cubic-bezier(.2,.85,.25,1)}#view.vin-l{animation:vinl .3s cubic-bezier(.2,.85,.25,1)}
+#view.vout-l{animation:voutl .13s ease-in forwards}#view.vout-r{animation:voutr .13s ease-in forwards}
+@keyframes vinr{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
+@keyframes vinl{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:none}}
+@keyframes voutl{to{opacity:0;transform:translateX(-30px)}}
+@keyframes voutr{to{opacity:0;transform:translateX(30px)}}
 
 /* Minuteur de repos */
 #timer{position:fixed;left:16px;right:16px;max-width:560px;margin:0 auto;bottom:calc(var(--nb) + 66px);z-index:31;display:none;align-items:center;gap:8px;background:rgba(48,14,32,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid rgba(255,95,162,.55);border-radius:99px;padding:7px 7px 7px 18px}
@@ -544,7 +547,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.40";
+const APP_VERSION = "2.42";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1100,8 +1103,14 @@ function go(v, s){
   const ks=VIEWS.map(x=>x[0]), dir=ks.indexOf(v)-ks.indexOf(view);
   view=v; if(s!==undefined) sub[v]=s; render();
   window.scrollTo(0,0);
-  if(dir){ const el=$("#view"); el.classList.remove("vin-l","vin-r"); void el.offsetWidth; el.classList.add(dir>0?"vin-r":"vin-l"); }   // la page arrive du côté de l'onglet choisi
+  if(dir){ const el=$("#view"); el.classList.remove("vout-l","vout-r","vin-l","vin-r"); void el.offsetWidth; el.classList.add(dir>0?"vin-r":"vin-l"); }   // la page arrive du côté de l'onglet choisi
 }
+// depuis la barre d'onglets : la page actuelle part d'un côté, puis la nouvelle arrive de l'autre
+let _goT=null;
+function goAnim(v){ if(v===view||_goT) return; const ks=VIEWS.map(x=>x[0]), dir=ks.indexOf(v)-ks.indexOf(view), el=$("#view");
+  navPillTo(v); el.classList.remove("vin-l","vin-r"); el.classList.add(dir>0?"vout-l":"vout-r");
+  _goT=setTimeout(()=>{ _goT=null; el.classList.remove("vout-l","vout-r"); go(v); },130); }
+function navPillTo(v){ const k=VIEWS.findIndex(x=>x[0]===v); $("#nav").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("on",j===k)); navPill(k); }
 // barre d'onglets : pastille qui glisse vers l'onglet choisi ; on peut aussi glisser le doigt sur la barre (comme Instagram)
 function renderNav(){ const nav=$("#nav"), k=VIEWS.findIndex(x=>x[0]===view);
   if(!nav.querySelector(".npill")){ nav.innerHTML=`<i class="npill"></i>`+VIEWS.map(([k,i,l])=>`<button data-v="${k}" aria-label="${l}">${ic(i)}</button>`).join(""); navWire(nav); }
@@ -1113,7 +1122,7 @@ function navWire(nav){ let drag=null;
   nav.addEventListener("pointerdown",e=>{ drag={x0:e.clientX,moved:false,j:at(e.clientX)}; nav.setPointerCapture(e.pointerId); nav.classList.add("drag"); navHover(drag.j); });
   nav.addEventListener("pointermove",e=>{ if(!drag) return; if(Math.abs(e.clientX-drag.x0)>6) drag.moved=true; drag.j=at(e.clientX);
     const bs=nav.querySelectorAll("button"), w=bs[0].offsetWidth, r=nav.getBoundingClientRect(); const sc=r.width/(nav.offsetWidth||r.width); navPill(0,Math.max(bs[0].offsetLeft,Math.min(bs[bs.length-1].offsetLeft,(e.clientX-r.left)/sc-w/2))); navHover(drag.j); });
-  const end=e=>{ if(!drag) return; const j=drag.j; drag=null; nav.classList.remove("drag"); navHover(-1); const v=VIEWS[j][0]; if(v!==view) go(v); else renderNav(); };
+  const end=e=>{ if(!drag) return; const j=drag.j; drag=null; nav.classList.remove("drag"); navHover(-1); const v=VIEWS[j][0]; if(v!==view) goAnim(v); else renderNav(); };
   nav.addEventListener("pointerup",end); nav.addEventListener("pointercancel",()=>{ drag=null; nav.classList.remove("drag"); navHover(-1); renderNav(); }); }
 function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("hv",k===j)); }
 function render(){
