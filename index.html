@@ -352,6 +352,9 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
 .ecard.exo .s3d{flex:1 1 auto;height:auto;min-height:80px;max-height:260px}
 .extitle{font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pg{min-width:0}.ecard.exo{width:100%;min-width:0}.ecard.exo button.etile{max-width:100%;overflow:hidden}
+.cap.ghost{color:rgba(255,255,255,.42)}.cap.ghost.next{color:rgba(255,255,255,.55)}
+#rot{display:none}
+@media (orientation:landscape) and (max-height:520px){#rot{display:flex;position:fixed;inset:0;z-index:999;background:var(--bg);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:18px;text-align:center;padding:20px}}
 </style>
 </head>
 <body>
@@ -360,6 +363,7 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
   <button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(-15)">−15</button><button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(15)">+15</button><button class="ib" onclick="Timer.stop()" aria-label="Arrêter le repos"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="navbg"></div>
 <nav id="nav"></nav>
+<div id="rot"><div style="font-size:42px">📱</div>Tourne ton téléphone<div class="small muted" style="font-weight:600">HYPE s'utilise en portrait</div></div>
 
 <script src="fiches.js"></script>
 <script>
@@ -543,7 +547,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.36";
+const APP_VERSION = "2.37";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1164,7 +1168,8 @@ function vSeance(){
   const mode=sub.smode||"muscu", nx=nextSession(), last=lastSession();
   if(!sub.ssel || !(S.rotation.includes(sub.ssel)||sub.ssel==="Libre")) sub.ssel=nx;
   const R=Object.keys(S.stretch.routines), sug=(last&&S.stretch.link[last.session])||R[0];
-  if(!sub.rsel || !S.stretch.routines[sub.rsel]) sub.rsel=sug;
+  const base=last?last.id:null;   // un choix manuel ne vaut que jusqu'à la séance suivante
+  if(!sub.rsel || !S.stretch.routines[sub.rsel] || sub.rselBase!==base){ sub.rsel=sug; sub.rselBase=base; }
   let card;
   if(mode==="muscu"){
     const s=sub.ssel, L=S.program[s]||[];
@@ -1231,14 +1236,16 @@ function updTop(){ const t=$("#stop"); if(t&&S.draft) t.innerHTML=topHtml(); }
 function segCur(i){ document.querySelectorAll("#stop .sgm").forEach((s,k)=>s.classList.toggle("cu",k===i)); const ex=!!S.draft&&i<S.draft.entries.length; document.body.classList.toggle("onex",ex); if(ex) window.scrollTo(0,0); }
 setInterval(()=>{ const e=$("#elT"); if(e&&S.draft&&S.draft.start) e.textContent=mmss((Date.now()-S.draft.start)/1000); },1000);
 function refW(e){ const a=advice({...e.line, ex:e.ex}); if(a.w!==null&&a.w!==undefined) return a.w; const f=e.sets.find(s=>num(s.w)!==null); return f?num(f.w):null; }
-function capHtml(s,j,ref,next,fn){
+function capHtml(s,j,ref,next,fn,pv){
   if(s.done){ const w=num(s.w)||0, lo=ref!==null&&w<ref-1e-9;
     return `<button class="cap ${lo?"low":"on"}" onclick="${fn}">${esc(s.r)}<small>${lo?fmt(w,2)+" kg":"✓"}</small></button>`; }
-  return `<button class="cap ${next?"next":""}" onclick="${fn}">–<small>série ${j+1}</small></button>`;
+  return `<button class="cap ${next?"next":""} ${pv!=null?"ghost":""}" onclick="${fn}">${pv!=null?pv:"–"}<small>série ${j+1}</small></button>`;
 }
 function pageHtml(e,i){
   const d=S.draft, l=e.line, a=advice({...l, ex:e.ex}), h=hist(e.ex).filter(x=>!d.id||x.sid!==d.id), last=h[h.length-1], st=statusOf(e.ex), ref=refW(e);
   const ni=e.sets.findIndex(s=>!s.done), bs=e.sets[ni>=0?ni:e.sets.length-1], bw=bs?num(bs.w):a.w;
+  // reps de la même série la dernière fois, affichées seulement si la charge prévue est la même (sinon « – »)
+  const prevReps=(s,j)=>{ const p=last&&last.sets[j]; if(!p||!(num(p.r)>0)) return null; const pw=num(p.w)||0, cw=num(s.w)||bw||0; return Math.abs(pw-cw)<1e-9?num(p.r):null; };
   const first=!h.length && !e.sets.some(x=>x.done);   // première fois : pas de charge conseillée affichée
   const big = first ? `?<small> kg</small>` : bw>0 ? kg(bw) : (incFor(e.ex)===0||/poids du corps/i.test(e.ex) ? "PDC" : "–");
   const prev = j => { const p=last&&last.sets[j]; if(!p||!(num(p.r)>0)) return "–"; const pw=num(p.w)||0, cw=num(e.sets[j].w)||bw||0; return `avant : ${p.r}${pw&&Math.abs(pw-cw)>1e-9?` × ${fmt(pw,2)}`:""}`; };
@@ -1251,7 +1258,7 @@ function pageHtml(e,i){
     <div class="row between" style="align-items:center;gap:10px;margin-top:14px"><div class="big">${big}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:none"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
     ${advTile(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
-    <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`)).join("")}</div>
+    <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`,prevReps(s,j))).join("")}</div>
     ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>`:""}
     <div style="margin-top:auto;padding-top:14px">
       <div class="row wrap" style="gap:6px">${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
@@ -2734,6 +2741,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
     if(Math.abs(dx)>70){ v.style.transform=""; v.style.opacity=""; v.style.transition=""; go(to); } else { v.style.transform=""; v.style.opacity=""; setTimeout(()=>{ v.style.transition=""; },220); } };
   document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
 })();
+
+// rester en portrait (Android, appli installée) ; sur iPhone, un écran demande de remettre le téléphone droit
+try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock("portrait").catch(()=>{}); }catch(e){}
 </script>
 </body>
 </html>
