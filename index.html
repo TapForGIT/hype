@@ -338,6 +338,7 @@ html:has(body.insess.onex),body.insess.onex{overflow:hidden;overscroll-behavior:
 button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:scale(.98)}
 #timer.pop{animation:tpop .42s cubic-bezier(.2,.9,.25,1.15)}
 @keyframes tpop{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+.advt{display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 13px;background:var(--tile);border:.5px solid var(--tb);border-radius:16px}
 </style>
 </head>
 <body>
@@ -529,7 +530,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.29";
+const APP_VERSION = "2.30";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1210,7 +1211,8 @@ function capHtml(s,j,ref,next,fn){
 function pageHtml(e,i){
   const d=S.draft, l=e.line, a=advice({...l, ex:e.ex}), h=hist(e.ex).filter(x=>!d.id||x.sid!==d.id), last=h[h.length-1], st=statusOf(e.ex), ref=refW(e);
   const ni=e.sets.findIndex(s=>!s.done), bs=e.sets[ni>=0?ni:e.sets.length-1], bw=bs?num(bs.w):a.w;
-  const big = bw>0 ? kg(bw) : (incFor(e.ex)===0||/poids du corps/i.test(e.ex) ? "PDC" : "–");
+  const first=!h.length && !e.sets.some(x=>x.done);   // première fois : pas de charge conseillée affichée
+  const big = first ? `?<small> kg</small>` : bw>0 ? kg(bw) : (incFor(e.ex)===0||/poids du corps/i.test(e.ex) ? "PDC" : "–");
   const prev = j => { const p=last&&last.sets[j]; if(!p||!(num(p.r)>0)) return "–"; const pw=num(p.w)||0, cw=num(e.sets[j].w)||bw||0; return `avant : ${p.r}${pw&&Math.abs(pw-cw)>1e-9?` × ${fmt(pw,2)}`:""}`; };
   const L6=h.slice(-6), best=h.length?h.reduce((x,y)=>y.perf>x.perf?y:x):null, bestR=best?Math.max(0,...best.sets.filter(s=>(num(s.w)||0)===best.top).map(s=>num(s.r)||0)):0;
   const alt=l.alt?(e.ex===l.alt?l.ex:l.alt):"";   // l'autre exercice possible (alternative, ou l'exercice prévu si on est déjà sur l'alternative)
@@ -1218,13 +1220,13 @@ function pageHtml(e,i){
     <div class="row between"><span class="tiny muted">Exercice ${i+1} / ${d.entries.length}</span><span class="row" style="gap:6px">${infoBtn(e.ex)}<button class="ib sm" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></span></div>
     <div style="font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px">${esc(e.ex)}</div>
     <div class="small muted">${l.sets} × ${l.rmin}–${l.rmax} · repos ${mmss(l.rest||S.settings.rest)}</div>
-    <div class="big" style="margin-top:14px">${big}</div>
-    <div style="font-size:14px;font-weight:700;color:var(--c);margin-top:4px">${esc(a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""))}</div>
+    <div class="row between" style="align-items:center;gap:10px;margin-top:14px"><div class="big">${big}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:none"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
+    ${advTile(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
     <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`)).join("")}</div>
     ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>`:""}
     <div style="margin-top:auto;padding-top:14px">
-      <div class="row wrap" style="gap:6px">${l.reglages?`<div class="regl" style="margin-top:0"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
+      <div class="row wrap" style="gap:6px">${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
       ${alt?`<button class="etile row" style="width:100%;text-align:left;gap:8px;color:var(--text)" onclick="swapAlt(${i})"><span class="grow"><span class="muted">${e.ex===l.alt?"Revenir à":"Alternative"}</span> <b>${esc(alt)}</b></span>${ic("swap","color:var(--c);flex:none")}</button>`:""}
       ${e.notes?`<div class="small" style="margin-top:6px">${esc(e.notes)}</div>`:""}</div>
   </div></div>`;
@@ -1245,6 +1247,10 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance
       if(!LAYERS.length && !document.body.classList.contains("rovis") && !document.hidden){ ex.pose(def.loop?(ts/(def.loop*1000))%1:(1-Math.cos(ts/2800*2*Math.PI))/2); r.render(sc,cam); }
       st.raf=requestAnimationFrame(loop); };
     st.raf=requestAnimationFrame(loop); }).catch(()=>box.classList.add("none")); }
+// conseil du jour en encadré (même style que le tutoriel)
+function advTile(a){ if(/^1ère fois/.test(a.txt)) return `<div class="advt"><span class="ib" style="border:0;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);flex:none">${ic("star")}</span><div style="font-weight:800;font-size:16px">Première fois</div></div>`;
+  const t=a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""), k=a.up?["Monte la charge","var(--good)","up"]:a.down?["Baisse la charge","var(--bad)","down"]:/^1ère/.test(t)?["Première fois","var(--gold)","star"]:["Garde la charge","var(--c)","right"];
+  return `<div class="advt"><span class="ib" style="border:0;background:color-mix(in srgb,${k[1]} 15%,transparent);color:${k[1]};flex:none">${ic(k[2])}</span><div style="min-width:0"><div class="tiny muted">${k[0]}</div><div style="font-weight:800;font-size:16px;line-height:1.2">${esc(t)}</div></div></div>`; }
 // progrès d'un exercice de la séance en cours, avec la même règle que l'historique
 function draftRec(e){ const d=S.draft, sets=e.sets.filter(s=>s.done&&num(s.r)>0); if(!sets.length) return null;
   const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=hist(e.ex).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
@@ -1324,7 +1330,7 @@ function setTap(i,j){
   let r=num(s.r); if(r===null){ const p=e.sets[j-1]; r = p&&p.done? num(p.r) : (last&&last.sets[j]? num(last.sets[j].r) : l.rmin); }
   let w=num(s.w); if(w===null) w=refW(e)||0;
   const pv=last&&last.sets[j]&&num(last.sets[j].r)>0?last.sets[j]:null;
-  setWheelSheet({kick:e.ex, title:`Série ${j+1}`, ex:e.ex, rmin:l.rmin, rmax:l.rmax, r:r||0, w, ref:refW(e), okVerb:s.done?"OK":"Valider", prevR:pv?num(pv.r):null, prevW:pv?(num(pv.w)||0):null,
+  setWheelSheet({kick:e.ex, title:`Série ${j+1}`, ex:e.ex, rmin:l.rmin, rmax:l.rmax, r:r||0, w, ref:h.length?refW(e):null, okVerb:s.done?"OK":"Valider", prevR:pv?num(pv.r):null, prevW:pv?(num(pv.w)||0):null,
     onErase: s.done ? ()=>{ s.r=""; s.done=false; save(); render(); } : null,
     onOk:(w,r)=>{ const was=s.done; s.w=wstr(w); s.r=String(r); s.done=true;
       for(let n=j+1;n<e.sets.length;n++){ if(!e.sets[n].done) e.sets[n].w=wstr(w); }
