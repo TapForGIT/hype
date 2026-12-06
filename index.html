@@ -534,7 +534,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.31";
+const APP_VERSION = "2.32";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1231,7 +1231,7 @@ function pageHtml(e,i){
     ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>`:""}
     <div style="margin-top:auto;padding-top:14px">
       <div class="row wrap" style="gap:6px">${e.rir!==""&&e.rir!==null?`<span class="chip">RIR ${esc(e.rir)}</span>`:""}</div>
-      ${alt?`<button class="etile row" style="width:100%;text-align:left;gap:8px;color:var(--text)" onclick="swapAlt(${i})"><span class="grow ell" style="min-width:0"><span class="muted">${e.ex===l.alt?"Revenir à":"Alternative"}</span> <b>${esc(alt)}</b></span>${ic("swap","color:var(--c);flex:none")}</button>`:""}
+      ${alt?`<button class="etile row" style="width:100%;text-align:left;gap:8px;color:var(--text)" onclick="swapAlt(${i})"><span class="grow ell" style="min-width:0">${e.ex===l.alt?`<span class="muted">Revenir à</span> `:""}<b>${esc(alt)}</b></span>${ic("swap","color:var(--c);flex:none")}</button>`:""}
       ${e.notes?`<div class="small" style="margin-top:6px">${esc(e.notes)}</div>`:""}</div>
   </div></div>`;
 }
@@ -1245,6 +1245,7 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance
     sess3DStop(); box.innerHTML="<canvas></canvas>"; const cv=box.firstChild, W=box.clientWidth||320, H=box.clientHeight||200;
     const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(W,H,false);
     const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc); sc.background=null; EXO3D.setCam(cam,def.cam,0);
+    { const t=def.cam.target; cam.position.sub(t).multiplyScalar(1.32).add(t); cam.lookAt(t); }   // vue un peu plus large : le mouvement rentre en entier
     sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.material=o.material.clone(); o.material.color.set(0x22222b); } }); // sol fondu dans la carte
     const st={r,box,stop:false,raf:0}; _s3d=st;
     const loop=ts=>{ if(st.stop) return; if(!document.body.contains(box)){ sess3DStop(); return; }
