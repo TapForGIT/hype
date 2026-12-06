@@ -543,7 +543,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.35";
+const APP_VERSION = "2.36";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2718,6 +2718,22 @@ if(S.draft) toast("Séance en cours reprise");
 let _lastW = window.innerWidth;
 window.addEventListener("resize",()=>{ if(window.innerWidth===_lastW) return; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(!document.activeElement || document.activeElement.tagName!=="INPUT") render(); },250); });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+
+// Glisser depuis le bord de l'écran pour changer d'onglet (gauche → onglet précédent, droite → suivant).
+// Seulement depuis les 22 px du bord : les carrousels, qui démarrent plus à l'intérieur, ne sont pas touchés.
+(function(){ const EDGE=22; let g=null; const V=()=>$("#view");
+  const blocked=()=>LAYERS.length||$("#tuto")||$("#wrap");
+  document.addEventListener("touchstart",e=>{ if(e.touches.length!==1||blocked()) return; const x=e.touches[0].clientX, W=window.innerWidth;
+    if(x>EDGE&&x<W-EDGE) return; const ks=VIEWS.map(v=>v[0]), k=ks.indexOf(view), side=x<=EDGE?-1:1, to=k+side;
+    if(to<0||to>=ks.length) return; g={x0:x,y0:e.touches[0].clientY,side,to:ks[to],on:false}; },{passive:true,capture:true});
+  document.addEventListener("touchmove",e=>{ if(!g) return; const t=e.touches[0], dx=t.clientX-g.x0, dy=t.clientY-g.y0;
+    if(!g.on){ if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){ g=null; return; } if(Math.abs(dx)<8) return; if(Math.sign(dx)!==-g.side){ g=null; return; } g.on=true; }
+    e.preventDefault(); e.stopPropagation(); const v=V(); v.style.transition="none"; v.style.transform=`translateX(${dx*0.4}px)`; v.style.opacity=String(Math.max(0.35,1-Math.abs(dx)/500)); },{passive:false,capture:true});
+  const end=e=>{ if(!g) return; const on=g.on, to=g.to, dx=(e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:g.x0)-g.x0; g=null; if(!on) return;
+    const v=V(); v.style.transition="transform .2s,opacity .2s";
+    if(Math.abs(dx)>70){ v.style.transform=""; v.style.opacity=""; v.style.transition=""; go(to); } else { v.style.transform=""; v.style.opacity=""; setTimeout(()=>{ v.style.transition=""; },220); } };
+  document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
+})();
 </script>
 </body>
 </html>
