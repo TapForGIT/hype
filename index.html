@@ -143,7 +143,8 @@ body.tmr #navbg{height:calc(var(--nb) + 140px)}
 nav{position:fixed;bottom:var(--nb);left:16px;right:16px;max-width:560px;margin:0 auto;z-index:30;display:flex;border-radius:99px;background:#16161E;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--gb);padding:4px}
 nav button{flex:1;background:none;border:0;color:var(--muted);padding:11px 0;display:flex;align-items:center;justify-content:center;border-radius:99px}
 nav button svg.i{font-size:24px}
-nav{touch-action:none;-webkit-user-select:none;user-select:none}
+nav{touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+nav.drag{transform:scale(1.045)}
 nav button{position:relative;z-index:1;transition:color .2s,transform .15s}
 nav button.on,nav button.hv{color:#fff}
 nav.drag button.hv{transform:scale(1.12)}
@@ -542,7 +543,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.33";
+const APP_VERSION = "2.34";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1110,7 +1111,7 @@ function navWire(nav){ let drag=null;
   const at=cx=>{ const bs=[...nav.querySelectorAll("button")], r=nav.getBoundingClientRect(); let j=Math.floor((cx-r.left-4)/((r.width-8)/bs.length)); return Math.max(0,Math.min(bs.length-1,j)); };
   nav.addEventListener("pointerdown",e=>{ drag={x0:e.clientX,moved:false,j:at(e.clientX)}; nav.setPointerCapture(e.pointerId); nav.classList.add("drag"); navHover(drag.j); });
   nav.addEventListener("pointermove",e=>{ if(!drag) return; if(Math.abs(e.clientX-drag.x0)>6) drag.moved=true; drag.j=at(e.clientX);
-    const bs=nav.querySelectorAll("button"), w=bs[0].offsetWidth, r=nav.getBoundingClientRect(); navPill(0,Math.max(bs[0].offsetLeft,Math.min(bs[bs.length-1].offsetLeft,e.clientX-r.left-w/2))); navHover(drag.j); });
+    const bs=nav.querySelectorAll("button"), w=bs[0].offsetWidth, r=nav.getBoundingClientRect(); const sc=r.width/(nav.offsetWidth||r.width); navPill(0,Math.max(bs[0].offsetLeft,Math.min(bs[bs.length-1].offsetLeft,(e.clientX-r.left)/sc-w/2))); navHover(drag.j); });
   const end=e=>{ if(!drag) return; const j=drag.j; drag=null; nav.classList.remove("drag"); navHover(-1); const v=VIEWS[j][0]; if(v!==view) go(v); else renderNav(); };
   nav.addEventListener("pointerup",end); nav.addEventListener("pointercancel",()=>{ drag=null; nav.classList.remove("drag"); navHover(-1); renderNav(); }); }
 function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("hv",k===j)); }
