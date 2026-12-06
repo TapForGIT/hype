@@ -353,8 +353,6 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
 .extitle{font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pg{min-width:0}.ecard.exo{width:100%;min-width:0}.ecard.exo button.etile{max-width:100%;overflow:hidden}
 .cap.ghost{color:rgba(255,255,255,.42)}.cap.ghost.next{color:rgba(255,255,255,.55)}
-#rot{display:none}
-@media (orientation:landscape) and (max-height:520px){#rot{display:flex;position:fixed;inset:0;z-index:999;background:var(--bg);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:18px;text-align:center;padding:20px}}
 </style>
 </head>
 <body>
@@ -363,7 +361,6 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
   <button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(-15)">−15</button><button class="ib" style="width:auto;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700" onclick="Timer.add(15)">+15</button><button class="ib" onclick="Timer.stop()" aria-label="Arrêter le repos"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="navbg"></div>
 <nav id="nav"></nav>
-<div id="rot"><div style="font-size:42px">📱</div>Tourne ton téléphone<div class="small muted" style="font-weight:600">HYPE s'utilise en portrait</div></div>
 
 <script src="fiches.js"></script>
 <script>
@@ -547,7 +544,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.37";
+const APP_VERSION = "2.38";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2742,8 +2739,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
   document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
 })();
 
-// rester en portrait (Android, appli installée) ; sur iPhone, un écran demande de remettre le téléphone droit
-try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock("portrait").catch(()=>{}); }catch(e){}
 </script>
 </body>
 </html>
