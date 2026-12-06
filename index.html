@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Muscu PPL">
+<meta name="apple-mobile-web-app-title" content="HYPE">
 <meta name="theme-color" content="#07070C">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<title>Muscu PPL</title>
+<title>HYPE</title>
 <style>
 /* =====================================================================
    MUSCU PPL — style « verre sombre » (v2)
@@ -529,7 +529,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.28";
+const APP_VERSION = "2.29";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2026,7 +2026,7 @@ function vPlus(){
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
-    <div class="tiny muted" style="text-align:center;margin-top:14px">Muscu PPL · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
+    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="ib sm" style="border:0;border-radius:9px;background:${col}22;color:${col}">${ic(i)}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
 /* Mesures du corps : carrousel dans Progrès › Bilan, détail par mesure */
@@ -2182,7 +2182,7 @@ async function shareOrDownload(name, text, mime){
 }
 async function exportJSON(){
   const data={...S, draft:S.draft, exportedAt:new Date().toISOString()};
-  if(await shareOrDownload(`muscu-sauvegarde-${todayStr()}.json`, JSON.stringify(data,null,1), "application/json")){ S.lastBackup=new Date().toISOString(); save(); closeModal(); render(); toast("Sauvegarde exportée"); }
+  if(await shareOrDownload(`hype-sauvegarde-${todayStr()}.json`, JSON.stringify(data,null,1), "application/json")){ S.lastBackup=new Date().toISOString(); save(); closeModal(); render(); toast("Sauvegarde exportée"); }
 }
 function exportCSV(){
   const max=Math.max(4,...S.log.flatMap(s=>s.entries.map(e=>e.sets.length)));
@@ -2195,7 +2195,7 @@ function exportCSV(){
     for(let i=0;i<max;i++){ const x=e.sets[i]; r.push(x?nf(x.w):"",x?nf(x.r):""); }
     r.push(nf(e.rir),e.notes||"",nf(perfOf(e.sets)),nf(volOf(e.sets))); rows.push(r);
   }
-  shareOrDownload(`muscu-journal-${todayStr()}.csv`, "\ufeff"+rows.map(r=>r.map(q).join(";")).join("\n"), "text/csv");
+  shareOrDownload(`hype-journal-${todayStr()}.csv`, "\ufeff"+rows.map(r=>r.map(q).join(";")).join("\n"), "text/csv");
 }
 function importJSON(file){ if(!file) return; const rd=new FileReader(); rd.onload=()=>importText(rd.result); rd.readAsText(file); }
 function importText(txt){
@@ -2335,7 +2335,7 @@ function tutoSteps(){
   const spark=pts=>`<svg width="64" height="24" viewBox="0 0 64 24"><polyline points="${pts}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/></svg>`;
   return [
    {tag:"Bienvenue", c:"push", t:"Ton carnet de muscu", d:"Séances, progrès, conseils de charge. Tout reste sur ton téléphone.",
-    i:`<div style="text-align:center">${ic("barbell","font-size:72px;color:#fff")}<div style="font-weight:800;font-size:38px;letter-spacing:-.045em;margin-top:8px">Muscu PPL</div>
+    i:`<div style="text-align:center">${ic("barbell","font-size:72px;color:#fff")}<div style="font-weight:800;font-size:38px;letter-spacing:-.045em;margin-top:8px">HYPE</div>
       <div class="row" style="justify-content:center;gap:8px;margin-top:16px">${["push","pull","legs"].map(k=>`<span class="chip" style="${cs(k)};background:var(--c);color:var(--on);font-size:14px;padding:7px 14px">${k==="push"?"Push":k==="pull"?"Pull":"Legs"}</span>`).join("")}</div></div>`},
    {tag:"Séance", c:"legs", t:"Lance ta séance", d:"La prochaine séance t'attend. Touche son nom pour en changer.",
     i:`<div class="gl hero" style="${cs("legs")};padding:16px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:44px">Legs B${ic("chevD")}</div>
@@ -2638,7 +2638,7 @@ function wrapShow(i){ if(!WR) return; WR.i=i; const el=$("#wrap"); if(!el) retur
 function wrapGo(d){ if(!WR) return; const car=$("#wCar"); if(d>0&&WR.i===WR.n-1) return wrapClose(); const i=Math.max(0,Math.min(WR.n-1,WR.i+d)); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
 function wrapClose(){ const el=$("#wrap"); if(el) el.remove(); WR=null; }
 function wrapShare(){ if(!WR) return; const D=WR.D, per=D.kind==="year"?`année ${D.y}`:`${cap1(monthLabel(D.ym))} ${D.ym.slice(0,4)}`;
-  const t=`Mon wrap muscu — ${per}\n${D.n} séances (${D.pct}% de l'objectif) · ${fmt(D.ton/1000,1)} t soulevées · ${D.recN} progrès${D.best?`\nPlus forte progression : ${D.best.ex} +${fmt(D.best.pct,1)} %`:""}${D.big?`\nPlus gros record : ${D.big.ex} ${fmt(D.big.top,2)} kg × ${D.big.r}`:""}\n${D.verdict}`;
+  const t=`Mon wrap HYPE — ${per}\n${D.n} séances (${D.pct}% de l'objectif) · ${fmt(D.ton/1000,1)} t soulevées · ${D.recN} progrès${D.best?`\nPlus forte progression : ${D.best.ex} +${fmt(D.best.pct,1)} %`:""}${D.big?`\nPlus gros record : ${D.big.ex} ${fmt(D.big.top,2)} kg × ${D.big.r}`:""}\n${D.verdict}`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Résumé copié"),()=>toast("Partage indisponible")); }
 // Au premier lancement du mois, une seule fois (éphémère, pas de bouton pour le revoir).
 // Rien avant le mois qui suit l'arrivée du wrap dans l'appli (S.wrapStart). En janvier : le wrap de toute l'année.
