@@ -550,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.50";
+const APP_VERSION = "2.51";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -872,7 +872,8 @@ const ICO={
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  cloud:'<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.5 4.3 4.3 0 0 0 7 18z"/>',
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
- send:'<path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>'
+ send:'<path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 };
 const ic=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:""}>${ICO[n]||""}</svg>`;
 const TCOL={push:["#5EE6FF","#04232B","rgba(94,230,255,.15)"],pull:["#B8A4FF","#1B1240","rgba(184,164,255,.16)"],legs:["#FF8A5C","#3A1406","rgba(255,138,92,.15)"],blue:["#6EA8FF","#06173A","rgba(110,168,255,.16)"],green:["#8EF07A","#0E2A07","rgba(142,240,122,.15)"],other:["#E8E8F0","#111118","rgba(232,232,240,.12)"]};
@@ -1532,6 +1533,12 @@ function calWire(){
   const c=$("#calCar"); if(!c) return; const ci=+c.dataset.ci; c.scrollLeft=ci*c.clientWidth; let tm=null;
   c.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const i=Math.round(c.scrollLeft/c.clientWidth); if(i!==ci){ calM=monthAdd(calM,i-ci); render(); } },140); },{passive:true});
 }
+// légende du calendrier : les séances de l'utilisateur, regroupées par couleur (« Push A » + « Push B » → « Push »)
+function sessLegend(names){ const by={}, seen=new Set();
+  names.forEach(n=>{ if(!n||seen.has(n)) return; seen.add(n); const t=typeOf(n), base=(n==="Libre"?"Séance libre":n).replace(/(?:\s+|\s*[-–·]\s*)(?:[A-Z]|\d+)$/,"").trim()||n;
+    (by[t]=by[t]||[]); if(!by[t].includes(base)) by[t].push(base); });
+  const ks=Object.keys(by); if(!ks.length) return "";
+  return `<div class="legend" style="flex-wrap:wrap">${ks.map(t=>`<span><i style="background:${TCOL[t][0]}"></i>${esc(by[t].join(" / "))}</span>`).join("")}</div>`; }
 function vHisto(){
   const mode=sub.hmode||"muscu", today=todayStr(), cm=today.slice(0,7);
   const SL=S.stretch.log||[], firstM=mode==="muscu"?(S.log.length?sortedLog()[0].date.slice(0,7):cm):(SL.length?[...SL].sort((a,b)=>a.date<b.date?-1:1)[0].date.slice(0,7):cm);
@@ -1541,7 +1548,7 @@ function vHisto(){
     const L=sortedLog().filter(s=>s.date.startsWith(calM)), by={}; sortedLog().forEach(s=>(by[s.date]=by[s.date]||[]).push(s));
     const ton=L.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0), prg=L.reduce((a,s)=>a+progCount(s),0);
     h+=calCard(firstM, ds=>{ const l=by[ds]; if(!l) return null; const t=TCOL[typeOf(l[0].session)]; return {on:`calDay('${ds}')`,bg:t[0],fg:t[1]}; },
-        `<div class="legend"><span><i style="background:var(--push)"></i>Push</span><span><i style="background:var(--pull)"></i>Pull</span><span><i style="background:var(--legs)"></i>Legs</span></div>`)
+        sessLegend([...S.rotation,...L.map(x=>x.session)]))
     +`<div class="tiles t3" style="margin-top:7px"><div class="tile"><div class="v">${L.length}</div><div class="l">séances</div></div>
       <div class="tile"><div class="v">${fmt(ton/1000,ton<10000?1:0)}<small> t</small></div><div class="l">tonnage</div></div>
       <div class="tile"><div class="v" style="color:var(--gold)">${prg}</div><div class="l">progrès</div></div></div>
@@ -1765,9 +1772,9 @@ const LEVELS={deb:"Débutant",inter:"Intermédiaire",adv:"Avancé"};
 // intermédiaire = MEV → haut du MAV ; débutant = un cran en dessous ; avancé = bas du MAV → MRV.
 // Adducteurs / abducteurs : pas de repère RP, valeurs estimées.
 const LEVEL_T={
- deb:{"Poitrine":[6,12],"Dos":[8,14],"Trapèzes":[0,12],"Deltoïde antérieur":[0,6],"Deltoïde latéral":[6,16],"Deltoïde postérieur":[6,16],"Biceps":[6,14],"Triceps":[4,10],"Avant-bras":[0,10],"Quadriceps":[6,12],"Ischios":[4,10],"Fessiers":[0,4],"Adducteurs":[0,6],"Abducteurs":[0,6],"Abdos":[0,16],"Mollets":"off"},
- inter:{"Poitrine":[6,20],"Dos":[10,22],"Trapèzes":[0,20],"Deltoïde antérieur":[0,8],"Deltoïde latéral":[8,22],"Deltoïde postérieur":[6,22],"Biceps":[8,20],"Triceps":[6,14],"Avant-bras":[2,20],"Quadriceps":[8,18],"Ischios":[6,16],"Fessiers":[0,12],"Adducteurs":[0,8],"Abducteurs":[0,8],"Abdos":[0,20],"Mollets":"off"},
- adv:{"Poitrine":[12,22],"Dos":[14,25],"Trapèzes":[12,26],"Deltoïde antérieur":[6,12],"Deltoïde latéral":[16,26],"Deltoïde postérieur":[16,26],"Biceps":[14,26],"Triceps":[10,18],"Avant-bras":[10,25],"Quadriceps":[12,20],"Ischios":[10,20],"Fessiers":[4,16],"Adducteurs":[0,12],"Abducteurs":[0,12],"Abdos":[16,25],"Mollets":"off"}};
+ deb:{"Poitrine":[6,12],"Dos":[8,14],"Trapèzes":[0,12],"Deltoïde antérieur":[0,6],"Deltoïde latéral":[6,16],"Deltoïde postérieur":[6,16],"Biceps":[6,14],"Triceps":[4,10],"Avant-bras":[0,10],"Quadriceps":[6,12],"Ischios":[4,10],"Fessiers":[0,4],"Adducteurs":[0,6],"Abducteurs":[0,6],"Abdos":[0,16],"Mollets":[4,10]},
+ inter:{"Poitrine":[6,20],"Dos":[10,22],"Trapèzes":[0,20],"Deltoïde antérieur":[0,8],"Deltoïde latéral":[8,22],"Deltoïde postérieur":[6,22],"Biceps":[8,20],"Triceps":[6,14],"Avant-bras":[2,20],"Quadriceps":[8,18],"Ischios":[6,16],"Fessiers":[0,12],"Adducteurs":[0,8],"Abducteurs":[0,8],"Abdos":[0,20],"Mollets":[8,16]},
+ adv:{"Poitrine":[12,22],"Dos":[14,25],"Trapèzes":[12,26],"Deltoïde antérieur":[6,12],"Deltoïde latéral":[16,26],"Deltoïde postérieur":[16,26],"Biceps":[14,26],"Triceps":[10,18],"Avant-bras":[10,25],"Quadriceps":[12,20],"Ischios":[10,20],"Fessiers":[4,16],"Adducteurs":[0,12],"Abducteurs":[0,12],"Abdos":[16,25],"Mollets":[12,20]}};
 const groupOf = m => { for(const g in MGROUPS) if(MGROUPS[g].includes(m)) return g; return m; };
 function groupList(){ const out=[]; S.muscles.forEach(m=>{ const g=groupOf(m); if(!out.includes(g)) out.push(g); }); return out; }
 const groupMembers = g => MGROUPS[g] ? MGROUPS[g].filter(m=>S.muscles.includes(m)) : [g];
@@ -2087,6 +2094,7 @@ function vReglages(){
       ${plusRow("trend","#4ADE80","Progression et statuts","","progSheet()")}
       ${plusRow("clock","#FF5FA2","Pendant la séance","","seanceSheet()")}
       ${typeof socNotifRow==="function"?socNotifRow():""}
+      ${typeof socPrivRow==="function"?socPrivRow():""}
 </div>
     <div class="sec">Données</div><div class="gl" style="overflow:hidden">
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
@@ -2826,7 +2834,6 @@ function vPlus(){
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;position:relative;color:#fff" onclick="go('plus','amis')"><span style="font-size:24px;color:var(--c)">${ic("users")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Mes amis</div><div class="tiny muted">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</div>
      ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
-   <div class="gl" style="padding:13px 14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Partager mes performances</div><div class="tiny muted" style="margin-top:2px">${p.share!==false?"Tes amis voient tes séances et tes records":"Tes amis ne voient rien de tes séances"}</div></div><button class="tg ${p.share!==false?"on":""}" onclick="toggleShare()"></button></div></div>
    ${pushCard()}${liveHtml()}${pingsHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
@@ -2927,7 +2934,7 @@ async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.
   try{
     if(f.handle!==old.handle){ const h=await _fb.get("handles/"+f.handle); if(h&&h.uid!==me){ f.hOk=false; handleStatus(); throw {msg:"Ce pseudo est déjà pris."}; }
       if(!h) await _fb.set("handles/"+f.handle,{uid:me}); }
-    const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", share:old.share!==false, upd:Date.now()};
+    const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", share:old.share!==false, showLive:old.showLive!==false, upd:Date.now()};
     await _fb.set("users/"+me,p);
     if(old.code) _fb.del("codes/"+old.code).catch(()=>{}); // ancien code ami (v2.43), plus utilisé
     if(old.handle&&old.handle!==f.handle) _fb.del("handles/"+old.handle).catch(()=>{});
@@ -2937,8 +2944,17 @@ async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.
   }catch(e){ er.textContent=e.msg||socErr(e); b.disabled=false; b.style.opacity=1; } }
 
 /* ---------- Partage des performances ---------- */
-function toggleShare(){ const p=SOC.prof; p.share=p.share===false; SL.prof=p; slSave(); render();
-  _fb.set("users/"+SOC.user.uid,{share:p.share},true).then(()=>socPushNow(true)).catch(e=>toast(socErr(e))); }
+// Réglages › Confidentialité : ce que voient les amis (perfs, et « en séance »)
+function privSet(k){ const p=SOC.prof; if(!p) return; p[k]=p[k]===false; SL.prof=p; slSave();
+  _fb.set("users/"+SOC.user.uid,{[k]:p[k]},true).then(()=>socPushNow(true)).catch(e=>toast(socErr(e))); }
+function privSheet(){ if(!socOn()){ toast("Connecte-toi d'abord dans Social"); return; } const L=openSheet("",{onClose:render}); const draw=()=>{ const p=SOC.prof, sh=p.share!==false, lv=p.showLive!==false;
+  const row=(k,on,t,d,dis)=>`<div class="gl" style="padding:14px;margin-top:10px;${dis?"opacity:.45":""}"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div><button class="tg ${on?"on":""}" ${dis?"disabled":""} onclick="privSet('${k}');this.closest('.modal').dispatchEvent(new Event('redraw'))"></button></div></div>`;
+  setSheet(L,`<h2 style="margin-bottom:8px">Confidentialité</h2>
+   ${row("share",sh,"Montrer mes performances","Séances du mois, records, dernière séance")}
+   ${row("showLive",sh&&lv,"Montrer quand je suis en séance","Tes amis te voient « en séance » et peuvent te motiver",!sh)}
+   <div class="small muted" style="margin-top:14px;line-height:1.5">Seuls tes amis voient ces informations. Ton poids et tes mensurations ne sont jamais partagés.</div>`); };
+  L.el.addEventListener("redraw",draw); draw(); }
+function socPrivRow(){ return SL.uid?plusRow("lock","#4ADE80","Confidentialité",!SOC.prof?"":SOC.prof.share===false?"perfs masquées":SOC.prof.showLive===false?"séance masquée":"visible par mes amis","privSheet()"):""; }
 // Ce que voient les amis : séances du mois, records, dernière séance. Jamais le poids du corps ni les mensurations.
 function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(), rec={}; let mRec=0, lastRec=null;
   const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
@@ -2946,7 +2962,7 @@ function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(
       if(!top||x.perf>top.perf) top=x; if(x.rec==="pr"&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:b.w,r:b.r,date:x.date}; } }
     const b=top&&bestSet(top.sets); if(b) rec[ex]=[b.w,b.r,Math.round(top.perf*10)/10]; }
   const l=log[log.length-1];
-  const d=S.draft, live=d&&!d.id&&remainSecs(d)?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
+  const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
   return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live}; }
 // un ami est « en séance » si sa dernière mise à jour dit qu'il a une séance en cours (et date de moins de 3 h)
 const liveOf=f=>{ const s=f&&f.stats; return s&&!s.hidden&&s.live&&Date.now()-s.upd<3*3600e3?s.live:null; };
@@ -3243,7 +3259,9 @@ function backStep(){
   if(view==="plus"&&sub.plus){ go("plus",String(sub.plus).startsWith("ami:")?"amis":""); return true; }
   if(view!=="seance"){ goAnim("seance"); return true; }
   return false; }
-(function(){ if(!window.history||!history.pushState) return;
+// Seulement hors iPhone/iPad : sur iOS, une entrée d'historique active le geste « glisser depuis le bord » de Safari (écran noir)
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+(function(){ if(isIOS||!window.history||!history.pushState) return;
   const arm=()=>{ try{ history.pushState({hype:1},""); }catch(e){} };
   arm(); window.addEventListener("popstate",()=>{ if(backStep()) arm(); });
 })();
