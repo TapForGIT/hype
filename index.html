@@ -547,7 +547,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.43";
+const APP_VERSION = "2.44";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2778,6 +2778,7 @@ async function socAfterAuth(){
   const u=SOC.user; if(!u||!u.emailVerified) return;
   try{ const p=await _fb.get("users/"+u.uid);
     if(!p){ SOC.prof=null; socRender(); profileSheet(true); return; }
+    if(p.code){ const c=p.code; delete p.code; _fb.set("users/"+u.uid,p).then(()=>_fb.del("codes/"+c)).catch(()=>{}); } // code ami de la v2.43 retiré
     SOC.prof=p; SL.prof=p; slSave(); socRender();
     await backupCheck(); socLoadReq(); socPushSoon(1500);
   }catch(e){ if(!SOC.prof) SOC.st="offline"; socRender(); }
@@ -2815,7 +2816,7 @@ function vPlus(){
    <div class="row" style="gap:10px;margin-top:10px">
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;position:relative;color:#fff" onclick="go('plus','amis')"><span style="font-size:24px;color:var(--c)">${ic("users")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Mes amis</div><div class="tiny muted">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</div>
      ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
-    <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par pseudo ou code</div></button></div>
+    <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
    <div class="gl" style="padding:13px 14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Partager mes performances</div><div class="tiny muted" style="margin-top:2px">${p.share!==false?"Tes amis voient tes séances et tes records":"Tes amis ne voient rien de tes séances"}</div></div><button class="tg ${p.share!==false?"on":""}" onclick="toggleShare()"></button></div></div>
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
 }
@@ -2833,7 +2834,7 @@ function verifyCard(u){ return `<div class="gl" style="padding:22px 18px;margin-
   <button class="btn" style="width:100%;justify-content:center;padding:12px;margin-top:8px;background:none;color:var(--muted)" onclick="verifyResend()">Renvoyer l'email</button>
   <button class="btn" style="width:100%;justify-content:center;padding:8px;background:none;color:var(--muted);font-size:13px" onclick="socSignOut()">Utiliser un autre compte</button></div>`; }
 function profCard(p,line,edit){ return `<div class="gl${edit?" tap":""}" style="padding:14px;margin-top:12px;display:flex;align-items:center;gap:12px"${edit?` onclick="profileSheet(false)"`:""}>${avHtml(p,48)}
-  <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)} · code ami <b style="color:#fff;letter-spacing:.04em">${esc(p.code||"")}</b></div>${line?`<div class="tiny muted" style="margin-top:2px">${line}</div>`:""}</div>${edit?ic("pencil","color:var(--muted)"):""}</div>`; }
+  <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.name)}</div><div class="small muted">@${esc(p.handle)}</div>${line?`<div class="tiny muted" style="margin-top:2px">${line}</div>`:""}</div>${edit?ic("pencil","color:var(--muted)"):""}</div>`; }
 
 /* ---------- Connexion ---------- */
 async function loginGoogle(){ try{ await socStart(); if(!_fb) throw {code:"auth/network-request-failed"}; await _fb.google(); }catch(e){ toast(socErr(e)); } }
@@ -2908,7 +2909,6 @@ function cropSheet(im,url){ const S0=240, base=Math.max(S0/im.naturalWidth,S0/im
     g.fillStyle="#000"; g.fillRect(0,0,O,O); g.drawImage(im,((S0-w)/2+x)*k,((S0-h)/2+y)*k,w*k,h*k);
     _pf.photo=c.toDataURL("image/jpeg",.82); closeLayer(L); drawProfile(); };
   draw(); }
-function newCode(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="HY-"; for(let i=0;i<4;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
 async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.user.uid, old=SOC.prof||{};
   f.name=($("#pfN").value||"").trim().slice(0,20);
   if(!f.name){ er.textContent="Choisis un prénom."; return; } if(!handleOk(f.handle)){ er.textContent="Pseudo : 3 à 20 caractères (lettres, chiffres, . et _)."; return; }
@@ -2916,9 +2916,9 @@ async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.
   try{
     if(f.handle!==old.handle){ const h=await _fb.get("handles/"+f.handle); if(h&&h.uid!==me){ f.hOk=false; handleStatus(); throw {msg:"Ce pseudo est déjà pris."}; }
       if(!h) await _fb.set("handles/"+f.handle,{uid:me}); }
-    let code=old.code; if(!code){ for(let i=0;i<6&&!code;i++){ const c=newCode(); if(!(await _fb.get("codes/"+c))){ await _fb.set("codes/"+c,{uid:me}); code=c; } } if(!code) throw {msg:"Réessaie dans un instant."}; }
-    const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", code, share:old.share!==false, upd:Date.now()};
+    const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", share:old.share!==false, upd:Date.now()};
     await _fb.set("users/"+me,p);
+    if(old.code) _fb.del("codes/"+old.code).catch(()=>{}); // ancien code ami (v2.43), plus utilisé
     if(old.handle&&old.handle!==f.handle) _fb.del("handles/"+old.handle).catch(()=>{});
     SOC.prof=p; SL.prof=p; slSave(); closeLayer(f.L); _pf=null; toast(f.first?"Profil créé":"Profil enregistré");
     if(f.first){ await backupCheck(); socLoadReq(); }
@@ -3002,20 +3002,22 @@ async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, n
   SOC.loadedAt=0; socLoadReq(); }
 async function reqCancel(to){ try{ await _fb.del(`requests/${SOC.user.uid}_${to}`); }catch(e){ toast(socErr(e)); } SOC.loadedAt=0; socLoadReq(); }
 function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
-  openSheet(`<div style="padding:4px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:14px">Ajouter un ami</div>
-   <div class="gl" style="padding:12px 14px;display:flex;align-items:center;gap:10px">${ic("search","color:var(--muted)")}<input id="afQ" placeholder="Pseudo ou code ami" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit" onkeydown="if(event.key==='Enter')afSearch()"><button class="btn sm white" style="padding:7px 12px" onclick="afSearch()">Chercher</button></div>
+  openSheet(`<div style="padding:4px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:12px">Ajouter un ami</div>
+   <div class="gl" style="padding:12px 14px;display:flex;align-items:center;gap:2px"><span class="muted" style="font-size:16px;font-weight:700">@</span><input id="afQ" placeholder="son pseudo" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="afInput(this)" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit" onkeydown="if(event.key==='Enter')afSearch()"><button class="btn sm white" style="padding:7px 12px;margin-left:8px" onclick="afSearch()">Chercher</button></div>
    <div id="afRes" style="min-height:8px"></div>
    <div class="tiny muted" style="text-align:center;margin:16px 0 10px">ou</div>
-   <button class="btn" style="width:100%;justify-content:center;gap:8px;padding:13px;background:var(--tile);border:.5px solid var(--tb)" onclick="shareMyCode()">${ic("share")} Envoyer mon code à un ami</button>
-   <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b> · ton code : <b style="color:#fff">${esc(p.code)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`);
+   <button class="btn" style="width:100%;justify-content:center;gap:8px;padding:13px;background:var(--tile);border:.5px solid var(--tb)" onclick="shareMyCode()">${ic("share")} Envoyer mon pseudo à un ami</button>
+   <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`);
   setTimeout(()=>{ const i=$("#afQ"); if(i) i.focus(); },250); }
+// « @ » est affiché devant le champ : un « @ » tapé ou collé est retiré, ainsi que les majuscules et caractères interdits
+function afInput(el){ const v=el.value, w=v.toLowerCase().replace(/\s/g,"").replace(/^@+/,"").replace(/[^a-z0-9._]/g,"").slice(0,20); if(w!==v) el.value=w; }
 let _afU=null;
-async function afSearch(){ const q=($("#afQ").value||"").trim(), r=$("#afRes"), me=SOC.user.uid; if(!q) return;
+async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().replace(/^@+/,"").replace(/[^a-z0-9._]/g,""), r=$("#afRes"), me=SOC.user.uid; if(!q) return;
   r.innerHTML=`<div class="small muted" style="padding:12px 4px">Recherche…</div>`;
-  try{ const code=q.toUpperCase().replace(/^HY-?/,""), isCode=/^HY-?[A-Z0-9]{4}$/i.test(q);
-    const k=isCode?await _fb.get("codes/HY-"+code):await _fb.get("handles/"+q.toLowerCase().replace(/^@/,"").replace(/[^a-z0-9._]/g,""));
+  try{ if(!handleOk(q)){ r.innerHTML=`<div class="small muted" style="padding:12px 4px">Un pseudo fait 3 à 20 caractères.</div>`; return; }
+    const k=await _fb.get("handles/"+q);
     const msg=t=>`<div class="small muted" style="padding:12px 4px">${t}</div>`;
-    if(!k){ r.innerHTML=msg("Personne avec ce pseudo ou ce code. Vérifie l'orthographe."); return; }
+    if(!k){ r.innerHTML=msg("Personne avec ce pseudo. Vérifie l'orthographe."); return; }
     if(k.uid===me){ r.innerHTML=msg("C'est toi 🙂"); return; }
     const p=await _fb.get("users/"+k.uid); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
     _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid);
@@ -3026,7 +3028,7 @@ async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=
   try{ await _fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle});
     b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle}); }
   catch(e){ b.disabled=false; toast(e.code==="permission-denied"?"Demande impossible (déjà envoyée ?)":socErr(e)); } }
-function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle} (code ${p.code})\nhttps://tapforgit.github.io/muscu-ppl/`;
+function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\nhttps://tapforgit.github.io/muscu-ppl/`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Copié")).catch(()=>{}); }
 
 /* ---------- Fiche d'un ami ---------- */
