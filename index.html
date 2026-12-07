@@ -550,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.45";
+const APP_VERSION = "2.46";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2743,6 +2743,7 @@ function fbReal(){
       verify:()=>B.sendEmailVerification(auth.currentUser),
       reload:async()=>{ await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return U(auth.currentUser); },
       reset:e=>B.sendPasswordResetEmail(auth,e),
+      token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject({code:"auth/no-user"}),
       signOut:()=>B.signOut(auth),
       deleteUser:()=>B.deleteUser(auth.currentUser),
       get:p=>C.getDoc(D(p)).then(s=>s.exists()?s.data():null),
@@ -2784,7 +2785,7 @@ async function socAfterAuth(){
     if(!p){ SOC.prof=null; socRender(); profileSheet(true); return; }
     if(p.code){ const c=p.code; delete p.code; _fb.set("users/"+u.uid,p).then(()=>_fb.del("codes/"+c)).catch(()=>{}); } // code ami de la v2.43 retiré
     SOC.prof=p; SL.prof=p; slSave(); socRender();
-    await backupCheck(); socLoadReq(); socPushSoon(1500);
+    await backupCheck(); socLoadReq(); socPushSoon(1500); pushResync();
   }catch(e){ if(!SOC.prof) SOC.st="offline"; socRender(); }
 }
 function socRender(){ if(view==="plus") render(); }
@@ -2822,7 +2823,7 @@ function vPlus(){
      ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
    <div class="gl" style="padding:13px 14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Partager mes performances</div><div class="tiny muted" style="margin-top:2px">${p.share!==false?"Tes amis voient tes séances et tes records":"Tes amis ne voient rien de tes séances"}</div></div><button class="tg ${p.share!==false?"on":""}" onclick="toggleShare()"></button></div></div>
-   ${pingsHtml()}
+   ${pushCard()}${pingsHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
@@ -3009,7 +3010,7 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
 }
 async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now();
   try{ await _fb.batch(yes?[{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]:[{p:"requests/"+id}]);
-    toast(yes?"Ami ajouté":"Demande refusée"); if(yes) socPushNow(true).catch(()=>{}); }catch(e){ toast(socErr(e)); }
+    toast(yes?"Ami ajouté":"Demande refusée"); if(yes){ socPushNow(true).catch(()=>{}); notify("acc",[from],"HYPE",`${SOC.prof.name} a accepté ta demande d'ami`); } }catch(e){ toast(socErr(e)); }
   SOC.loadedAt=0; socLoadReq(); }
 async function reqCancel(to){ try{ await _fb.del(`requests/${SOC.user.uid}_${to}`); }catch(e){ toast(socErr(e)); } SOC.loadedAt=0; socLoadReq(); }
 function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
@@ -3037,7 +3038,8 @@ async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().re
   }catch(e){ r.innerHTML=`<div class="small" style="color:var(--bad);padding:12px 4px">${esc(socErr(e))}</div>`; } }
 async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=true;
   try{ await _fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle});
-    b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle}); }
+    b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle});
+    notify("req",[t.uid],"HYPE",`${p.name} (@${p.handle}) veut t'ajouter en ami`); }
   catch(e){ b.disabled=false; toast(e.code==="permission-denied"?"Demande impossible (déjà envoyée ?)":socErr(e)); } }
 function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\nhttps://tapforgit.github.io/muscu-ppl/`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Copié")).catch(()=>{}); }
@@ -3075,6 +3077,7 @@ function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
   const u=SOC.user, e=u?u.email:"";
   return `<div class="sec">Compte</div><div class="gl" style="overflow:hidden">
     ${plusRow("cloud","#5EE6FF","Sauvegarde automatique",SL.lastUp?agoTxt(SL.lastUp):"","socPushNow(true).then(()=>{toast('Sauvegardé');render()}).catch(e=>toast(socErr(e)))")}
+    ${pushSupported()?plusRow("send","#FF5FA2","Notifications",pushState()==="on"?"activées":pushState()==="denied"?"bloquées":"désactivées","pushToggle()"):""}
     ${plusRow("logout","#fff","Se déconnecter",esc(e.length>22?e.slice(0,20)+"…":e),"if(confirm('Se déconnecter ? Tes données restent sur ce téléphone.'))socSignOut()")}
     ${plusRow("trash","#FF6B6B","Supprimer mon compte","","socDelete()")}</div>`; }
 async function socDelete(){ if(!SOC.user) return; if(!confirm("Supprimer ton compte HYPE ? Ton profil, tes amis et ta sauvegarde en ligne seront effacés. Les données de ce téléphone sont gardées.")) return;
@@ -3111,7 +3114,9 @@ function pingSheet(){ const F=SOC.friends||[]; if(!F.length) return; if(!_pSel||
   L.el.addEventListener("redraw",draw); draw(); }
 async function pingSend(){ const b=$("#pgGo"), me=SOC.user.uid, D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return; b.disabled=true; b.style.opacity=.6;
   try{ await _fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:SOC.prof.name,items:D.items.slice(0,12),mins:D.mins,end:D.end,session:D.session}})));
-    closeModal(); toast(to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
+    closeModal(); toast(to.length>1?"Ping envoyé à tes amis":"Ping envoyé");
+    const it=D.items.map(([n,e])=>`${n}× ${e}`), lst=it.length>3?it.slice(0,3).join(", ")+"…":it.join(", ");
+    notify("ping",to,SOC.prof.name,`Il me reste ${lst} · ≈ ${D.mins} min (fini vers ${hhmm(D.end)})`); }
   catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
 function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
   return `<div class="sec">Pings reçus</div>${P.slice(0,5).map((x,i)=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), past=Date.now()>x.end;
@@ -3120,6 +3125,41 @@ function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
       <div class="grow" style="min-width:0"><div class="row between"><b>${esc(f?f.prof.name:x.name)}</b><span class="tiny muted">${agoTxt(x.at)}</span></div>
       <div class="small" style="margin-top:3px;line-height:1.4;color:#ddd">${esc(x.session||"Séance")} : il lui reste ${txt}</div>
       <div class="tiny" style="margin-top:6px;color:${past?"var(--muted)":"var(--c)"};font-weight:700;display:flex;align-items:center;gap:5px">${ic("clock","font-size:13px")} ${past?`devait finir vers ${hhmm(x.end)}`:`≈ ${x.mins} min · fini vers ${hhmm(x.end)}`}</div></div></div>`; }).join("")}`; }
+
+/* ---------- Notifications (Cloudflare Worker « hype-push » + Web Push) ---------- */
+const PUSH_URL="https://hype-push.procontact-hype.workers.dev", VAPID_PUB="BBdhmlviFKT4x2IJijuowchzrWa58OZWOCMwCm6RohUd2XbFzWDfqj29IUJVa_m9Z3PsyqbXOBHDlFHYkciKKRk";
+const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function pushState(){ if(!pushSupported()) return "unsupported"; if(Notification.permission==="denied") return "denied"; return SL.push&&Notification.permission==="granted"?"on":"off"; }
+const b64uToBytes=s=>{ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
+async function pushPost(path,body){ const token=await _fb.token(); const r=await fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,...body})}); if(!r.ok) throw {code:"push-"+r.status}; return r.json(); }
+async function pushSubscribe(){ const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(VAPID_PUB)});
+  await pushPost("/sub",{sub:sub.toJSON(),dev:SL.dev}); SL.push=1; SL.pushAt=Date.now(); slSave(); }
+async function pushEnable(){ if(!socOn()) return;
+  if(!pushSupported()){ toast(isStandalone()?"Notifications indisponibles sur ce téléphone":"Ajoute d'abord HYPE à l'écran d'accueil"); return; }
+  try{ const perm=await Notification.requestPermission();
+    if(perm!=="granted"){ toast(perm==="denied"?"Notifications bloquées : Réglages de l'iPhone › Notifications › HYPE":"Notifications non activées"); render(); return; }
+    await pushSubscribe(); toast("Notifications activées"); }catch(e){ toast("Impossible d'activer les notifications ("+((e&&(e.code||e.name))||"erreur")+")"); }
+  render(); }
+async function pushDisable(){ try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); await pushPost("/unsub",{dev:SL.dev}); }catch(e){}
+  delete SL.push; slSave(); toast("Notifications désactivées"); render(); }
+function pushToggle(){ const st=pushState(); if(st==="on"){ if(confirm("Ne plus recevoir de notifications sur ce téléphone ?")) pushDisable(); }
+  else if(st==="denied") toast("Bloquées : Réglages de l'iPhone › Notifications › HYPE"); else pushEnable(); }
+// l'abonnement peut changer : on le renvoie de temps en temps
+function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>3*86400e3) pushSubscribe().catch(()=>{}); }
+// envoi « au mieux » : si ça échoue, l'ami verra quand même le ping dans l'appli
+function notify(kind,to,title,body){ if(!socOn()||!to.length) return; pushPost("/notify",{kind,to,title,body}).catch(()=>{}); }
+function pushCard(){ const st=pushState(); if(st==="on") return "";
+  const sa=isStandalone();
+  const [t,d,btn]=st==="denied"?["Notifications bloquées","Pour les recevoir : Réglages de l'iPhone › Notifications › HYPE",""]
+    :st==="unsupported"?["Notifications",sa?"Pas disponibles sur ce téléphone (iOS 16.4 minimum)":"Ajoute HYPE à l'écran d'accueil (Partager › Sur l'écran d'accueil) pour recevoir les pings",""]
+    :["Active les notifications","Pour être prévenu des pings et des demandes d'ami","Activer"];
+  return `<div class="gl" style="padding:13px 14px;margin-top:10px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;color:var(--rest);flex:none">${ic("send")}</span><div class="grow" style="min-width:0"><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div>${btn?`<button class="btn sm white" style="flex:none;padding:8px 13px" onclick="pushEnable()">${btn}</button>`:""}</div>`; }
+// message du service worker (notification reçue ou touchée)
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
+  if(d.type==="push"&&socOn()){ SOC.loadedAt=0; socLoadReq(); }
+  if(d.type==="open"){ closeModal(); go("plus",""); if(socOn()){ SOC.loadedAt=0; socLoadReq(); } } });
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
@@ -3140,6 +3180,7 @@ function start3D(name){
    18. DÉMARRAGE
    ===================================================================== */
 load(); render();
+if(location.hash==="#social"){ history.replaceState(null,"",location.pathname); go("plus",""); }
 if(!S.tutoDone) tutoOpen(true); else wrapAuto();
 setTimeout(renderNav,80); window.addEventListener("load",()=>renderNav());
 // pas de zoom (pincement) dans l'appli
