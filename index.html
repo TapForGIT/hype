@@ -550,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.48";
+const APP_VERSION = "2.49";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3152,10 +3152,19 @@ const MOTIV={
 let _mvTab="cool";
 function motivSheet(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid); if(!f) return; const L=openSheet("");
   const draw=()=>setSheet(L,`<div style="padding:2px 4px 6px"><div class="row" style="gap:10px;align-items:center">${avHtml(f.prof,40)}<div><div style="font-weight:800;font-size:20px;letter-spacing:-.02em">Motiver ${esc(f.prof.name)}</div><div class="tiny muted">Choisis ton message</div></div></div>
-    <div class="row" style="gap:4px;margin:14px 0 10px;background:var(--tile);border-radius:99px;padding:3px">${[["cool","Encourager 💪"],["dur","Chambrer 😈"]].map(([k,t])=>`<button class="chip" style="flex:1;justify-content:center;border:0;padding:8px;${k===_mvTab?"background:#fff;color:#000":"background:none;color:var(--muted)"}" onclick="_mvTab='${k}';this.closest('.modal').dispatchEvent(new Event('redraw'))">${t}</button>`).join("")}</div>
-    <div style="display:flex;flex-direction:column;gap:8px">${MOTIV[_mvTab].map((m,i)=>`<button class="gl tap" style="padding:13px 14px;text-align:left;color:#fff;font-weight:700;font-size:15px;font-family:inherit" onclick="motivSend('${esc(uid)}','${_mvTab}',${i},this)">${esc(m)}</button>`).join("")}</div></div>`);
+    <div class="row" style="gap:4px;margin:14px 0 10px;background:var(--tile);border-radius:99px;padding:3px">${[["cool","Encourager 💪"],["dur","Chambrer 😈"],["perso","Mes phrases ✏️"]].map(([k,t])=>`<button class="chip" style="flex:1;justify-content:center;border:0;padding:8px;${k===_mvTab?"background:#fff;color:#000":"background:none;color:var(--muted)"}" onclick="_mvTab='${k}';this.closest('.modal').dispatchEvent(new Event('redraw'))">${t}</button>`).join("")}</div>
+    ${_mvTab==="perso"?motivPersoHtml(uid):`<div style="display:flex;flex-direction:column;gap:8px">${MOTIV[_mvTab].map((m,i)=>`<button class="gl tap" style="padding:13px 14px;text-align:left;color:#fff;font-weight:700;font-size:15px;font-family:inherit" onclick="motivSend('${esc(uid)}','${_mvTab}',${i},this)">${esc(m)}</button>`).join("")}</div>`}</div>`);
   L.el.addEventListener("redraw",draw); draw(); }
-async function motivSend(uid,tab,i,b){ const msg=MOTIV[tab][i]; if(!msg) return; b.disabled=true; b.style.opacity=.6;
+// Mes phrases : écrites par l'utilisateur, gardées dans ses données (sauvegardées avec le reste), modifiables
+function motivPersoHtml(uid){ const P=S.motivPerso||[];
+  return `<div class="gl" style="padding:10px 10px 10px 14px;display:flex;align-items:center;gap:8px"><input id="mvNew" maxlength="80" placeholder="Écris ta phrase… 😎" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit" onkeydown="if(event.key==='Enter')motivAdd()"><button class="btn sm white" style="padding:8px 12px;flex:none" onclick="motivAdd()">Ajouter</button></div>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${P.length?P.map((m,i)=>`<div class="row" style="gap:6px;align-items:stretch"><button class="gl tap" style="flex:1;min-width:0;padding:13px 14px;text-align:left;color:#fff;font-weight:700;font-size:15px;font-family:inherit;overflow-wrap:anywhere" onclick="motivSend('${esc(uid)}','perso',${i},this)">${esc(m)}</button><button class="ib" aria-label="Supprimer" style="align-self:center;color:var(--muted)" onclick="motivDel(${i})">${ic("x")}</button></div>`).join("")
+     :`<div class="small muted" style="text-align:center;padding:14px 6px;line-height:1.5">Pas encore de phrase perso.<br>Écris-en une au-dessus : elle restera ici pour la prochaine fois.</div>`}</div>`; }
+function motivAdd(){ const i=$("#mvNew"), t=(i&&i.value||"").replace(/\s+/g," ").trim().slice(0,80); if(!t) return;
+  S.motivPerso=S.motivPerso||[]; if(!S.motivPerso.includes(t)) S.motivPerso.unshift(t); S.motivPerso=S.motivPerso.slice(0,20); save();
+  const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
+function motivDel(i){ if(!confirm("Supprimer cette phrase ?")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
+async function motivSend(uid,tab,i,b){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i]; if(!msg) return; b.disabled=true; b.style.opacity=.6;
   try{ if(!socOn()) await socStart(); if(!socOn()) throw {code:"unavailable"}; const me=SOC.user.uid, now=Date.now();
     await _fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:SOC.prof.name,kind:"motiv",msg});
     closeModal(); toast("Message envoyé"); notify("ping",[uid],SOC.prof.name,msg); }
@@ -3223,6 +3232,19 @@ function pushNag(){ if(!socOn()||!SOC_START_UID||window._tutoShown) return; cons
    <div style="font-weight:800;font-size:22px;letter-spacing:-.02em">${t}</div><div class="small muted" style="margin:8px 6px 18px;line-height:1.5">${d}</div>
    ${btn?`<button class="btn" style="width:100%;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800" onclick="closeModal();pushEnable()">${btn}</button>`:""}
    <button style="width:100%;background:none;border:0;color:var(--muted);font-weight:700;font-size:14px;padding:12px;margin-top:4px;font-family:inherit" onclick="closeModal()">${btn?"Plus tard":"OK"}</button></div>`); }
+
+/* ---------- Bouton « retour » d'Android : ferme la fenêtre ouverte / revient en arrière au lieu de quitter ---------- */
+function backStep(){
+  if($("#tuto")){ if(typeof TUTO!=="undefined"&&TUTO&&TUTO.first) return true; tutoClose(); return true; }
+  if($("#wrap")){ wrapClose(); return true; }
+  if(LAYERS.length){ tryClose(LAYERS[LAYERS.length-1]); return true; }
+  if(view==="plus"&&sub.plus){ go("plus",String(sub.plus).startsWith("ami:")?"amis":""); return true; }
+  if(view!=="seance"){ goAnim("seance"); return true; }
+  return false; }
+(function(){ if(!window.history||!history.pushState) return;
+  const arm=()=>{ try{ history.pushState({hype:1},""); }catch(e){} };
+  arm(); window.addEventListener("popstate",()=>{ if(backStep()) arm(); });
+})();
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
