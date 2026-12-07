@@ -3213,10 +3213,12 @@ function socNotifRow(){ return SL.uid?plusRow("send","#FF5FA2","Notifications",p
 function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushState(), on=st==="on";
   const help=st==="denied"?`Tu les as refusées sur ce téléphone. Pour les réactiver : <b style="color:#fff">Réglages de l'iPhone › Notifications › HYPE › Autoriser</b>, puis rouvre l'appli.`
     :st==="unsupported"?(isStandalone()?"Ton iPhone doit être sous iOS 16.4 ou plus récent.":`Les notifications ne marchent que dans l'appli installée : dans Safari, <b style="color:#fff">Partager › Sur l'écran d'accueil</b>, puis ouvre HYPE depuis l'icône.`)
-    :on?"Tu es prévenu à la fin de ton repos (si tu n'es pas sur l'écran de la séance), quand un ami t'envoie un ping, te demande en ami ou accepte ta demande.":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
+    :on?"Les notifications de HYPE sont discrètes : pas de son. Pour qu'elles ne vibrent pas non plus en mode silencieux : Réglages de l'iPhone › Sons et vibrations › Vibrations › « Ne pas lire en mode silencieux » (ce réglage vaut pour toutes les applis).":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
   setSheet(L,`<h2 style="margin-bottom:18px">Notifications</h2>
    <div class="gl" style="padding:14px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Recevoir les notifications</div><div class="tiny muted" style="margin-top:2px">Fin du repos · pings · demandes d'ami</div></div>
     ${st==="on"||st==="off"?`<button class="tg ${on?"on":""}" onclick="(pushState()==='on'?pushDisable():pushEnable()).then(()=>this.closest('.modal').dispatchEvent(new Event('redraw')))"></button>`:`<span class="tiny muted" style="font-weight:700">${pushLabel()}</span>`}</div></div>
+   ${on?`<div class="gl" style="padding:14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Fin du repos</div><div class="tiny muted" style="margin-top:2px">Quand tu n'es pas sur l'écran de la séance</div></div>
+    <button class="tg ${SL.restOff?"":"on"}" onclick="SL.restOff=!SL.restOff;slSave();restSync();this.classList.toggle('on',!SL.restOff)"></button></div></div>`:""}
    <div class="small muted" style="margin-top:12px;line-height:1.5">${help}</div>
    <div class="tiny muted" style="margin-top:10px;line-height:1.5">Ce réglage concerne ce téléphone seulement.</div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
@@ -3250,7 +3252,7 @@ function backStep(){
    Seulement si l'appli n'est pas affichée sur l'onglet Séance (appli fermée, téléphone verrouillé ou autre onglet) :
    sur l'écran de la séance, c'est le bip et la fenêtre de repos qui préviennent. */
 let _rsSent=0, _rsTok=null, _rsTokAt=0, _rsBody="";
-function restWanted(){ if(pushState()!=="on"||!SL.uid||!Timer.end||Timer.end<Date.now()+2000) return 0;
+function restWanted(){ if(pushState()!=="on"||SL.restOff||!SL.uid||!Timer.end||Timer.end<Date.now()+2000) return 0;
   return document.visibilityState==="visible"&&view==="seance"?0:Timer.end; }
 function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; if(!e) return "C'est reparti 💪";
   const ni=e.sets.findIndex(x=>!x.done); if(ni>=0) return `Série ${ni+1} · ${e.ex}`; const n=d.entries[Timer.ei+1]; return n?`Exercice suivant · ${n.ex}`:"Dernière série faite : direction le bilan"; }

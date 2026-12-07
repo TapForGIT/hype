@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.title || "HYPE", { body: d.body || "", icon: "hype-icon-180.png", badge: "icon-192.png", tag: d.tag || undefined, data: { url: d.url || "./index.html#social" } }),
+    self.registration.showNotification(d.title || "HYPE", { body: d.body || "", icon: "hype-icon-180.png", badge: "icon-192.png", tag: d.tag || undefined, silent: true, renotify: false, data: { url: d.url || "./index.html#social" } }),
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage({ type: "push" })))
   ]));
 });
