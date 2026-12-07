@@ -547,7 +547,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.42";
+const APP_VERSION = "2.43";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -861,7 +861,14 @@ const ICO={
  copy:'<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>',
  star:'<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/>',
  key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
- flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>'
+ flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
+ users:'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6M16 4.6a3.4 3.4 0 0 1 0 6.6M18.6 14.6c1.8.9 2.7 2.7 3 5.4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ share:'<path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ cloud:'<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.5 4.3 4.3 0 0 0 7 18z"/>',
+ logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
 };
 const ic=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:""}>${ICO[n]||""}</svg>`;
 const TCOL={push:["#5EE6FF","#04232B","rgba(94,230,255,.15)"],pull:["#B8A4FF","#1B1240","rgba(184,164,255,.16)"],legs:["#FF8A5C","#3A1406","rgba(255,138,92,.15)"],blue:["#6EA8FF","#06173A","rgba(110,168,255,.16)"],green:["#8EF07A","#0E2A07","rgba(142,240,122,.15)"],other:["#E8E8F0","#111118","rgba(232,232,240,.12)"]};
@@ -1094,7 +1101,7 @@ function pickDone(n){ closeTop(); const cb=window._pickCb; window._pickCb=null; 
 /* =====================================================================
    9. NAVIGATION
    ===================================================================== */
-const VIEWS = [["seance","barbell","Séance"],["histo","calendar","Historique"],["progres","chart","Progrès"],["programme","list","Programme"],["plus","dots","Plus"]];
+const VIEWS = [["seance","barbell","Séance"],["histo","calendar","Historique"],["progres","chart","Progrès"],["programme","list","Programme"],["plus","users","Social"]];
 let view = "seance", sub = {};
 function go(v, s){
   const changed = v!==view || (s!==undefined && sub[v]!==s);
@@ -1791,7 +1798,7 @@ function vMuscles(){
       <div class="tile" id="bmInfo" style="margin-top:7px;min-height:54px"><div class="small muted">Touche un muscle pour voir ses séries.</div></div>
       <div class="legend" style="flex-wrap:wrap"><span><i style="background:#8A8A98"></i>pas travaillé</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:#4ADE80"></i>dans l'objectif</span><span><i style="background:#FF6B6B"></i>au-dessus</span><span><i style="background:#5E5E6A"></i>non suivi</span></div>`;
   }
-  h+=`<div class="tiny muted" style="text-align:center;margin-top:6px">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Plus › Objectifs</div>`;
+  h+=`<div class="tiny muted" style="text-align:center;margin-top:6px">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Social › Réglages</div>`;
   $("#pv").innerHTML=h;
   window._mm={cur,gs,avg,gavg};
   const svg=$("#mmap"); if(svg) svg.addEventListener("click",e=>{ const el=e.target.closest("[data-m]"); if(!el) return; mapInfo(el.dataset.m); });
@@ -2065,9 +2072,9 @@ const BODY_M=[["weight","Poids","kg",0.1,75],["waist","Taille","cm",0.5,80],["ar
 const bodySorted = () => [...S.body].sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
 const avg7 = d => { const v=S.body.filter(x=>x.weight&&x.date>addDays(d,-7)&&x.date<=d).map(x=>x.weight); return v.length?v.reduce((a,c)=>a+c,0)/v.length:null; };
 function backupAge(){ return S.lastBackup ? Math.floor((Date.now()-new Date(S.lastBackup).getTime())/86400000) : null; }
-function vPlus(){
+function vReglages(){
   const age=backupAge(), warn=S.log.length && (age===null || age>7);
-  $("#view").innerHTML=`<div style="height:4px"></div>
+  $("#view").innerHTML=`<div class="row" style="align-items:center;gap:10px;margin:6px 0 4px"><button class="ib" aria-label="Retour" onclick="go('plus','')">${ic("chevL")}</button><div style="font-weight:800;font-size:24px;letter-spacing:-.02em">Réglages</div></div>
     ${warn?`<div class="gl tap" style="padding:11px 13px;margin-top:12px;display:flex;align-items:center;gap:10px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)" onclick="exportJSON()">
       ${ic("upload","font-size:22px;color:var(--legs)")}<div class="grow"><div style="font-weight:800;font-size:14px">${age===null?"Aucune sauvegarde pour l'instant":`Dernière sauvegarde il y a ${age} jours`}</div><div class="tiny muted">Exporte-la pour ne rien perdre</div></div><span class="chip" style="background:var(--legs);color:#3A1406;padding:6px 11px">Sauver</span></div>`:""}
     <div class="sec">Réglages</div><div class="gl" style="overflow:hidden">
@@ -2079,7 +2086,8 @@ function vPlus(){
       ${plusRow("db","#fff","Sauvegarde et export","","backupSheet()")}
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
-    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · données sur ce téléphone uniquement</div>`;
+    ${typeof socAccountHtml==="function"?socAccountHtml():""}
+    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · ${typeof socOn==="function"&&socOn()?"données sur ce téléphone et sauvegardées dans ton compte":"données sur ce téléphone uniquement"}</div>`;
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="ib sm" style="border:0;border-radius:9px;background:${col}22;color:${col}">${ic(i)}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
 /* Mesures du corps : carrousel dans Progrès › Bilan, détail par mesure */
@@ -2283,7 +2291,7 @@ function aideSheet(){
     <p>Un <b>progrès</b> : <b>★ record</b> (meilleure perf jamais faite), <b>↑ charge</b> (charge de travail jamais utilisée, en tenant le minimum de reps) ou <b>↑ reps</b> (plus de reps en moyenne à charge égale ou plus lourde, pas si la charge a baissé).</p>
     <p><span style="color:var(--good)">●</span> progression · <span style="color:var(--stable)">●</span> stable après ${S.settings.stable} séances sans progrès · <span style="color:var(--bad)">●</span> stagnation après ${S.settings.stag}.</p>
     <h3>Séries par muscle</h3>
-    <p>Plus › Objectifs : choisis ton niveau (débutant, intermédiaire, avancé), puis ajuste la fourchette de séries par semaine de chaque groupe si besoin. Les portions (pec haut, milieu, bas ; grand dorsal, milieu du dos, lombaires) s'additionnent dans leur groupe. Progrès › Muscles les montre en liste ou sur la carte du corps.</p>
+    <p>Réglages › Objectifs : choisis ton niveau (débutant, intermédiaire, avancé), puis ajuste la fourchette de séries par semaine de chaque groupe si besoin. Les portions (pec haut, milieu, bas ; grand dorsal, milieu du dos, lombaires) s'additionnent dans leur groupe. Progrès › Muscles les montre en liste ou sur la carte du corps.</p>
     <h3>Historique</h3>
     <p>Un mois à la fois. Touche une séance pour le détail, puis <b>Modifier</b> pour corriger les séries, la date ou les exercices, sans quitter l'écran. Glisse vers le bas pour fermer.</p>
     <h3>Étirements</h3>
@@ -2291,7 +2299,7 @@ function aideSheet(){
     <h3>Modifier le programme</h3>
     <p>Onglet <b>Programme</b> : séances (grille), exercices (maintiens la poignée pour changer l'ordre), séries, reps, repos, réglages, alternatives. <b>Bibliothèque</b> : ajouter ou renommer un exercice (le renommage est appliqué partout, historique compris).</p>
     <h3>Tes données</h3>
-    <p>Tout reste sur ton téléphone, rien n'est envoyé nulle part. Exporte une sauvegarde de temps en temps (Plus › Sauvegarde), surtout avant de changer de téléphone ou d'effacer Safari.</p>
+    <p>Sans compte, tout reste sur ton téléphone. Avec un compte (onglet Social), tes données sont aussi sauvegardées en ligne. Exporte une sauvegarde de temps en temps (Social › Réglages › Sauvegarde), surtout avant de changer de téléphone ou d'effacer Safari.</p>
     <p class="muted">Version ${APP_VERSION}</p></div>`);
 }
 
@@ -2423,14 +2431,14 @@ function tutoSteps(){
    {tag:"Programme", c:"legs", t:"Adapte ton programme", d:"Séances, exercices, séries, repos : tout se modifie, à ta façon.",
     i:`<div class="sgrid">${["Push A","Pull A","Legs A","Push B","Pull B","Legs B"].map((n,k)=>`<div class="stile ${k===2?"on":""}" style="${cs(typeOf(n))}"><div class="bar"></div><span class="o">${k+1}</span><div class="n">${n}</div><div class="s">6 exercices</div></div>`).join("")}</div>
       <div class="gl" style="margin-top:8px;overflow:hidden;${cs("legs")}">${["Squat barre","Presse à cuisses","Leg extension"].map(e=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow"><div class="t" style="font-size:14px">${e}</div><div class="s">3 × 8–12 · 2:00</div></div></div>`).join("")}</div>`},
-   {tag:"Plus › Objectifs", c:"pull", t:"Fixe ton niveau", d:"Débutant, intermédiaire ou avancé : il règle tes séries par muscle. Ajuste-les si besoin.",
+   {tag:"Réglages › Objectifs", c:"pull", t:"Fixe ton niveau", d:"Débutant, intermédiaire ou avancé : il règle tes séries par muscle. Ajuste-les si besoin.",
     i:`<div class="gl" style="padding:14px"><div style="font-weight:800;font-size:20px">Objectifs</div><div class="lb"><span>Niveau</span></div>
       <div class="pills"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>
       <div style="margin-top:8px">${[["Poitrine","6–20",""],["Dos","10–22",""],["Deltoïde latéral","10–20","perso"],["Biceps","8–20",""]].map(([g,v,p])=>`<div class="mrow" style="padding:10px 2px"><span class="grow">${g}</span>${p?`<span class="chip c">${p}</span>`:""}<b>${v}</b></div>`).join("")}</div></div>`},
-   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone. Exporte-les de temps en temps dans Plus.",
+   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone. Exporte-les de temps en temps (Social › Réglages), ou crée un compte dans Social.",
     i:`<div style="text-align:center;margin-bottom:16px">${ic("check","font-size:64px;color:var(--good)")}</div>
-      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Plus › Sauvegarde et export</div></div></div>
-      <div class="small muted" style="text-align:center;margin-top:14px">Tutoriel à revoir dans Plus › Tutoriel</div>`}
+      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Social › Réglages › Sauvegarde</div></div></div>
+      <div class="small muted" style="text-align:center;margin-top:14px">Tutoriel à revoir dans Social › Réglages</div>`}
   ];
 }
 let TUTO=null;
@@ -2699,6 +2707,375 @@ function wrapAuto(){ const cm=todayStr().slice(0,7); if(!S.wrapStart){ S.wrapSta
   if(!S.tutoDone||S.draft||cm<=S.wrapStart) return;
   const seen=S.wrapSeen||[], y=+cm.slice(0,4)-1, key=cm.endsWith("-01")?String(y):monthAdd(cm,-1);
   if(seen.includes(key)) return; if(key.length===4?S.log.some(s=>s.date.startsWith(key)):S.log.some(s=>s.date.startsWith(key))) setTimeout(()=>wrapOpen(key),400); }
+
+/* =====================================================================
+   20. SOCIAL : compte (Google ou email), profil, amis, partage des perfs,
+       sauvegarde automatique dans le cloud (Firebase, formule gratuite).
+       L'appli marche toujours sans compte : tout reste d'abord sur le téléphone.
+   ===================================================================== */
+const SOC_KEY="hype-social-v1", FBV="10.14.1", FBG=`https://www.gstatic.com/firebasejs/${FBV}/`;
+const FB_CFG={apiKey:"AIzaSyBg_GwwXAgCopb5LIkps8BHBR-UJwDsbac",authDomain:"hype-5042d.firebaseapp.com",projectId:"hype-5042d",storageBucket:"hype-5042d.firebasestorage.app",messagingSenderId:"128571653847",appId:"1:128571653847:web:97e08653be4d04ba06ba92"};
+const AV_COLS=["#5EE6FF","#B8A4FF","#FF8A5C","#4ADE80","#FFC857","#FF5FA2","#FF6B6B","#A0A0B0"];
+let SL=(()=>{ try{ return JSON.parse(localStorage.getItem(SOC_KEY))||{}; }catch(e){ return {}; } })();
+const slSave=()=>{ try{ localStorage.setItem(SOC_KEY,JSON.stringify(SL)); }catch(e){} };
+if(!SL.dev){ SL.dev=Math.random().toString(36).slice(2,10); slSave(); }
+// st : off (pas chargé) · loading · offline · ready
+const SOC={st:"off", user:null, prof:SL.prof||null, friends:null, reqIn:[], reqOut:[], loadedAt:0, busy:false};
+const socOn=()=>!!(SOC.user&&SOC.user.emailVerified&&SOC.prof);
+
+/* ---------- Accès à Firebase (chargé seulement si besoin) ---------- */
+let _fbP=null;
+function fbReal(){
+  if(_fbP) return _fbP;
+  _fbP=Promise.all([import(FBG+"firebase-app.js"),import(FBG+"firebase-auth.js"),import(FBG+"firebase-firestore.js")]).then(([A,B,C])=>{
+    const app=A.initializeApp(FB_CFG), auth=B.getAuth(app), db=C.getFirestore(app); auth.languageCode="fr";
+    const D=p=>C.doc(db,p), docs=q=>C.getDocs(q).then(r=>r.docs.map(x=>({id:x.id,data:x.data()})));
+    const U=u=>u?{uid:u.uid,email:u.email||"",emailVerified:!!u.emailVerified,photoURL:u.photoURL||"",displayName:u.displayName||"",google:(u.providerData||[]).some(p=>p.providerId==="google.com")}:null;
+    return {
+      onAuth:cb=>B.onAuthStateChanged(auth,u=>cb(U(u))),
+      google:()=>B.signInWithPopup(auth,new B.GoogleAuthProvider()),
+      signUp:(e,p)=>B.createUserWithEmailAndPassword(auth,e,p).then(r=>B.sendEmailVerification(r.user)),
+      signIn:(e,p)=>B.signInWithEmailAndPassword(auth,e,p),
+      verify:()=>B.sendEmailVerification(auth.currentUser),
+      reload:async()=>{ await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return U(auth.currentUser); },
+      reset:e=>B.sendPasswordResetEmail(auth,e),
+      signOut:()=>B.signOut(auth),
+      deleteUser:()=>B.deleteUser(auth.currentUser),
+      get:p=>C.getDoc(D(p)).then(s=>s.exists()?s.data():null),
+      set:(p,d,m)=>C.setDoc(D(p),d,m?{merge:true}:{}),
+      del:p=>C.deleteDoc(D(p)),
+      list:p=>docs(C.collection(db,p)),
+      where:(p,f,v)=>docs(C.query(C.collection(db,p),C.where(f,"==",v))),
+      batch:ops=>{ const b=C.writeBatch(db); ops.forEach(o=>o.d?b.set(D(o.p),o.d):b.delete(D(o.p))); return b.commit(); }
+    }; });
+  _fbP.catch(()=>{ _fbP=null; });
+  return _fbP;
+}
+const FB=()=>window.__FB?Promise.resolve(window.__FB):fbReal();
+let _fb=null, _authUnsub=null;
+
+function socErr(e){ const c=(e&&e.code)||"", m={
+  "auth/email-already-in-use":"Cet email a déjà un compte : choisis « J'ai un compte ».","auth/invalid-email":"Adresse email invalide.",
+  "auth/weak-password":"Mot de passe trop court (8 caractères minimum).","auth/invalid-credential":"Email ou mot de passe incorrect.",
+  "auth/wrong-password":"Email ou mot de passe incorrect.","auth/user-not-found":"Aucun compte avec cet email.",
+  "auth/too-many-requests":"Trop d'essais. Réessaie dans quelques minutes.","auth/network-request-failed":"Pas de connexion internet.",
+  "auth/popup-closed-by-user":"Connexion annulée.","auth/cancelled-popup-request":"Connexion annulée.","auth/popup-blocked":"La fenêtre Google a été bloquée. Réessaie.",
+  "auth/requires-recent-login":"Par sécurité, déconnecte-toi puis reconnecte-toi avant de supprimer ton compte.",
+  "permission-denied":"Action refusée par le serveur.","unavailable":"Pas de connexion internet."}[c];
+  return m||("Erreur : "+(c||(e&&e.message)||"inconnue")); }
+
+// Démarre Firebase (au lancement si déjà connecté, sinon quand on touche un bouton de connexion)
+function socStart(){
+  if(SOC.st==="loading"||SOC.st==="ready") return Promise.resolve();
+  SOC.st="loading"; socRender();
+  return FB().then(fb=>{ _fb=fb; if(_authUnsub) return;
+    return new Promise(res=>{ let first=true; _authUnsub=fb.onAuth(u=>{ SOC.user=u; SOC.st="ready";
+      if(u){ SL.uid=u.uid; slSave(); socAfterAuth(); } else { SOC.prof=null; SOC.friends=null; SOC.reqIn=[]; SOC.reqOut=[]; delete SL.uid; delete SL.prof; slSave(); }
+      socRender(); if(first){ first=false; res(); } }); }); })
+  .catch(()=>{ SOC.st="offline"; socRender(); });
+}
+async function socAfterAuth(){
+  const u=SOC.user; if(!u||!u.emailVerified) return;
+  try{ const p=await _fb.get("users/"+u.uid);
+    if(!p){ SOC.prof=null; socRender(); profileSheet(true); return; }
+    SOC.prof=p; SL.prof=p; slSave(); socRender();
+    await backupCheck(); socLoadReq(); socPushSoon(1500);
+  }catch(e){ if(!SOC.prof) SOC.st="offline"; socRender(); }
+}
+function socRender(){ if(view==="plus") render(); }
+
+/* ---------- Avatar ---------- */
+function avHtml(p,s=42){ p=p||{}; const c=AV_COLS.includes(p.color)?p.color:AV_COLS[0], ph=String(p.photo||"");
+  if(/^data:image\/jpeg;base64,|^https:\/\//.test(ph)) return `<img src="${esc(ph)}" alt="" style="width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;flex:none;display:block;background:${c}26">`;
+  const l=(String(p.name||p.handle||"?").trim()[0]||"?").toUpperCase();
+  return `<span style="width:${s}px;height:${s}px;border-radius:50%;background:${c}26;color:${c};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(s*.42)}px;flex:none">${esc(l)}</span>`; }
+const relDay=d=>{ if(!d) return ""; const n=Math.round((toDate(todayStr())-toDate(d))/86400000); return n<=0?"aujourd'hui":n===1?"hier":`il y a ${n} jours`; };
+const agoTxt=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`; };
+
+/* ---------- Onglet Social ---------- */
+const socHead=()=>`<div class="row between" style="align-items:center;margin:6px 2px 4px"><div style="font-weight:800;font-size:30px;letter-spacing:-.03em">Social</div><button class="ib" aria-label="Réglages" onclick="go('plus','reglages')">${ic("gear")}</button></div>`;
+const backHead=(to,t,menu)=>`<div class="row between" style="align-items:center;margin:6px 0 4px"><div class="row" style="align-items:center;gap:10px;min-width:0"><button class="ib" aria-label="Retour" onclick="go('plus','${to}')">${ic("chevL")}</button>${t?`<div style="font-weight:800;font-size:24px;letter-spacing:-.02em">${t}</div>`:""}</div>${menu||""}</div>`;
+function vPlus(){
+  const s=sub.plus||"";
+  if(s==="reglages") return vReglages();
+  if(SL.uid&&SOC.st==="off") socStart();
+  if(s==="amis") return vAmis();
+  if(s.startsWith("ami:")) return vAmi(s.slice(4));
+  const v=$("#view"), u=SOC.user;
+  if(!SL.uid&&!u){ v.innerHTML=socHead()+loginCard(); return; }
+  if(SOC.st!=="ready"&&!u){ const off=SOC.st==="offline";
+    v.innerHTML=socHead()+(SOC.prof?profCard(SOC.prof,off?"Hors ligne · tes données restent sur le téléphone":"Connexion…"):"")+
+      `<div class="gl" style="padding:16px;margin-top:10px;text-align:center"><div class="small muted">${off?"Pas de connexion internet. Le reste de l'appli marche normalement.":"Chargement…"}</div>${off?`<button class="btn sm" style="margin-top:10px" onclick="SOC.st='off';socStart()">Réessayer</button>`:""}</div>`; return; }
+  if(!u){ v.innerHTML=socHead()+loginCard(); return; }
+  if(!u.emailVerified){ v.innerHTML=socHead()+verifyCard(u); return; }
+  if(!SOC.prof){ v.innerHTML=socHead()+`<div class="gl" style="padding:18px;margin-top:12px;text-align:center"><div style="font-weight:800">Crée ton profil</div><div class="small muted" style="margin:4px 0 12px">Choisis ton prénom, ton pseudo et ta photo</div><button class="btn white" onclick="profileSheet(true)">Créer mon profil</button></div>`; return; }
+  if(Date.now()-SOC.loadedAt>60000) socLoadReq();
+  const p=SOC.prof, nf=SOC.friends?SOC.friends.length:null, nr=SOC.reqIn.length;
+  v.innerHTML=socHead()+profCard(p,SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"",true)+`
+   <div class="row" style="gap:10px;margin-top:10px">
+    <button class="gl tap" style="flex:1;padding:14px;text-align:left;position:relative;color:#fff" onclick="go('plus','amis')"><span style="font-size:24px;color:var(--c)">${ic("users")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Mes amis</div><div class="tiny muted">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</div>
+     ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
+    <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par pseudo ou code</div></button></div>
+   <div class="gl" style="padding:13px 14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Partager mes performances</div><div class="tiny muted" style="margin-top:2px">${p.share!==false?"Tes amis voient tes séances et tes records":"Tes amis ne voient rien de tes séances"}</div></div><button class="tg ${p.share!==false?"on":""}" onclick="toggleShare()"></button></div></div>
+   <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
+}
+function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
+  <div style="display:flex;justify-content:center;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;font-size:30px">${ic("users")}</span></div>
+  <div style="font-weight:800;font-size:20px;letter-spacing:-.02em">Entraîne-toi avec tes amis</div>
+  <div class="small muted" style="margin:6px 4px 16px;line-height:1.4">Compare tes records avec tes potes.<br>Tes séances sont sauvegardées automatiquement.</div>
+  <button class="btn white" style="width:100%;justify-content:center;gap:9px;padding:13px" onclick="loginGoogle()"><b style="font-size:17px;color:#4285F4">G</b> Continuer avec Google</button>
+  <button class="btn" style="width:100%;justify-content:center;gap:9px;padding:13px;margin-top:8px;background:var(--tile);border:.5px solid var(--tb)" onclick="emailSheet()">${ic("mail")} Continuer avec un email</button>
+  <div class="tiny muted" style="margin-top:12px">${SOC.st==="offline"?"Pas de connexion internet pour l'instant":SOC.st==="loading"?"Chargement…":"Optionnel · l'appli marche toujours sans compte"}</div></div>`; }
+function verifyCard(u){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
+  <div style="font-size:34px;color:var(--c)">${ic("mail")}</div><div style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin-top:6px">Confirme ton email</div>
+  <div class="small muted" style="margin:6px 4px 16px;line-height:1.45">On t'a envoyé un lien à <b style="color:#fff">${esc(u.email)}</b>.<br>Clique dessus (regarde aussi les spams), puis reviens ici.</div>
+  <button class="btn" style="width:100%;justify-content:center;padding:13px;background:var(--c);color:var(--on);font-weight:800" onclick="verifyDone(this)">J'ai confirmé</button>
+  <button class="btn" style="width:100%;justify-content:center;padding:12px;margin-top:8px;background:none;color:var(--muted)" onclick="verifyResend()">Renvoyer l'email</button>
+  <button class="btn" style="width:100%;justify-content:center;padding:8px;background:none;color:var(--muted);font-size:13px" onclick="socSignOut()">Utiliser un autre compte</button></div>`; }
+function profCard(p,line,edit){ return `<div class="gl${edit?" tap":""}" style="padding:14px;margin-top:12px;display:flex;align-items:center;gap:12px"${edit?` onclick="profileSheet(false)"`:""}>${avHtml(p,48)}
+  <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)} · code ami <b style="color:#fff;letter-spacing:.04em">${esc(p.code||"")}</b></div>${line?`<div class="tiny muted" style="margin-top:2px">${line}</div>`:""}</div>${edit?ic("pencil","color:var(--muted)"):""}</div>`; }
+
+/* ---------- Connexion ---------- */
+async function loginGoogle(){ try{ await socStart(); if(!_fb) throw {code:"auth/network-request-failed"}; await _fb.google(); }catch(e){ toast(socErr(e)); } }
+let _emMode="up";
+function emailSheet(){ const L=openSheet(""); const draw=()=>{ const up=_emMode==="up";
+  setSheet(L,`<div style="padding:2px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Continuer avec un email</div>
+   <div class="row" style="gap:4px;margin:12px 0 4px;background:var(--tile);border-radius:99px;padding:3px">${[["up","Créer un compte"],["in","J'ai un compte"]].map(([k,t])=>`<button class="chip" style="flex:1;justify-content:center;border:0;padding:8px;${k===_emMode?"background:#fff;color:#000":"background:none;color:var(--muted)"}" onclick="_emMode='${k}';this.closest('.modal').dispatchEvent(new Event('redraw'))">${t}</button>`).join("")}</div>
+   <div class="gl" style="padding:13px 14px;margin-top:8px"><input id="emE" type="email" autocomplete="email" placeholder="Email" style="width:100%;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit"></div>
+   <div class="gl" style="padding:13px 14px;margin-top:8px"><input id="emP" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="${up?"Mot de passe (8 caractères min.)":"Mot de passe"}" style="width:100%;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit"></div>
+   <div id="emErr" class="small" style="color:var(--bad);min-height:18px;margin-top:8px"></div>
+   <button class="btn" id="emGo" style="width:100%;justify-content:center;margin-top:4px;padding:14px;background:var(--c);color:var(--on);font-weight:800">${up?"Créer mon compte":"Me connecter"}</button>
+   <div class="tiny muted" style="text-align:center;margin-top:10px">${up?"Tu recevras un email pour confirmer ton adresse":`<button style="background:none;border:0;color:var(--c);font-weight:700;font-size:12px" onclick="emailReset()">Mot de passe oublié ?</button>`}</div></div>`);
+  L.el.querySelector("#emGo").onclick=emailGo; };
+  L.el.addEventListener("redraw",()=>{ const e=$("#emE").value; draw(); $("#emE").value=e; }); draw(); }
+async function emailGo(){ const e=$("#emE").value.trim(), p=$("#emP").value, er=$("#emErr"), b=$("#emGo");
+  if(!/^\S+@\S+\.\S+$/.test(e)){ er.textContent="Adresse email invalide."; return; }
+  if(_emMode==="up"&&p.length<8){ er.textContent="Mot de passe trop court (8 caractères minimum)."; return; }
+  b.disabled=true; b.style.opacity=.6; er.textContent="";
+  try{ await socStart(); if(!_fb) throw {code:"auth/network-request-failed"}; if(_emMode==="up") await _fb.signUp(e,p); else await _fb.signIn(e,p); closeModal(); }
+  catch(x){ er.textContent=socErr(x); b.disabled=false; b.style.opacity=1; } }
+async function emailReset(){ const e=$("#emE").value.trim(), er=$("#emErr"); if(!/^\S+@\S+\.\S+$/.test(e)){ er.textContent="Écris d'abord ton email au-dessus."; return; }
+  try{ await socStart(); await _fb.reset(e); er.style.color="var(--good)"; er.textContent="Email envoyé : suis le lien pour choisir un nouveau mot de passe."; }catch(x){ er.textContent=socErr(x); } }
+async function verifyDone(b){ b.disabled=true; try{ const u=await _fb.reload(); SOC.user=u; if(!u.emailVerified) toast("Pas encore confirmé : clique sur le lien reçu par email"); else socAfterAuth(); }catch(e){ toast(socErr(e)); } b.disabled=false; socRender(); }
+async function verifyResend(){ try{ await _fb.verify(); toast("Email renvoyé"); }catch(e){ toast(socErr(e)); } }
+async function socSignOut(){ try{ await socPushNow(); }catch(e){} try{ await _fb.signOut(); }catch(e){} SL={dev:SL.dev}; slSave(); SOC.prof=null; SOC.user=null; closeModal(); go("plus",""); render(); toast("Déconnecté · tes données restent sur ce téléphone"); }
+
+/* ---------- Profil (prénom, pseudo, couleur, photo) ---------- */
+let _pf=null, _hT=null;
+const handleOk=h=>/^[a-z0-9._]{3,20}$/.test(h);
+function profileSheet(first){
+  const p=SOC.prof||{}, u=SOC.user||{};
+  _pf={name:p.name||(u.displayName||"").split(" ")[0]||"", handle:p.handle||"", color:p.color||AV_COLS[1], photo:p.photo||"", first, hOk:!!p.handle};
+  const L=openSheet("",{locked:first}); _pf.L=L; drawProfile(); }
+function drawProfile(){ const f=_pf, u=SOC.user||{};
+  setSheet(f.L,`<div style="padding:2px 4px 8px"><div class="row between" style="align-items:center"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">${f.first?"Ton profil":"Modifier mon profil"}</div>${f.first?`<button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="socSignOut()">Annuler</button>`:""}</div><div class="small muted" style="margin-top:3px">C'est ce que verront tes amis</div>
+   <div style="display:flex;justify-content:center;margin:18px 0 10px" id="pfAv">${avHtml(f,88)}</div>
+   <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <label class="btn sm" style="gap:6px;background:var(--tile);border:.5px solid var(--tb)">${ic("camera")} ${f.photo?"Changer":"Choisir une photo"}<input type="file" accept="image/*" style="display:none" onchange="photoPick(this.files[0])"></label>
+    ${u.photoURL&&f.photo!==u.photoURL?`<button class="btn sm" style="background:var(--tile);border:.5px solid var(--tb)" onclick="_pf.photo=SOC.user.photoURL;drawProfile()">Ma photo Google</button>`:""}
+    ${f.photo?`<button class="btn sm" style="background:none;color:var(--muted)" onclick="_pf.photo='';drawProfile()">Retirer</button>`:""}</div>
+   ${f.photo?"":`<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">${AV_COLS.map(c=>`<button aria-label="Couleur" style="width:32px;height:32px;border-radius:50%;border:0;background:${c};${c===f.color?"box-shadow:0 0 0 3px var(--sheet),0 0 0 5px #fff":""}" onclick="_pf.color='${c}';drawProfile()"></button>`).join("")}</div>`}
+   <div class="tiny muted" style="margin:16px 2px 0">Prénom affiché</div>
+   <div class="gl" style="padding:13px 14px;margin-top:6px"><input id="pfN" maxlength="20" value="${esc(f.name)}" placeholder="Prénom" oninput="_pf.name=this.value;$('#pfAv').innerHTML=avHtml(_pf,88)" style="width:100%;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit"></div>
+   <div class="tiny muted" style="margin:12px 2px 0">Pseudo (lettres, chiffres, . et _)</div>
+   <div class="gl" style="padding:13px 14px;margin-top:6px;display:flex;align-items:center;gap:2px"><span class="muted">@</span><input id="pfH" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(f.handle)}" oninput="handleInput(this)" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit"><span id="pfHs" class="tiny" style="font-weight:700"></span></div>
+   <div id="pfErr" class="small" style="color:var(--bad);min-height:16px;margin-top:8px"></div>
+   <button class="btn" id="pfGo" style="width:100%;justify-content:center;margin-top:4px;padding:14px;background:var(--c);color:var(--on);font-weight:800" onclick="profileSave()">${f.first?"C'est parti":"Enregistrer"}</button></div>`);
+  handleStatus(); }
+function handleInput(el){ const h=el.value.toLowerCase().replace(/[^a-z0-9._]/g,""); if(h!==el.value) el.value=h; _pf.handle=h; _pf.hOk=false; handleStatus("…"); clearTimeout(_hT); _hT=setTimeout(handleCheck,450); }
+function handleStatus(t){ const s=$("#pfHs"); if(!s) return; const h=_pf.handle;
+  if(t){ s.style.color="var(--muted)"; s.textContent=t; return; }
+  if(!h){ s.textContent=""; return; } if(!handleOk(h)){ s.style.color="var(--bad)"; s.textContent="3 à 20 caractères"; return; }
+  s.style.color=_pf.hOk?"var(--good)":"var(--bad)"; s.textContent=_pf.hOk?"✓ libre":"déjà pris"; }
+async function handleCheck(){ const h=_pf.handle; if(!handleOk(h)){ handleStatus(); return; }
+  if(SOC.prof&&SOC.prof.handle===h){ _pf.hOk=true; handleStatus(); return; }
+  try{ const d=await _fb.get("handles/"+h); if(_pf.handle!==h) return; _pf.hOk=!d||d.uid===SOC.user.uid; handleStatus(); }catch(e){ handleStatus("hors ligne"); } }
+function photoPick(file){ if(!file) return; const url=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>cropSheet(im,url); im.onerror=()=>{ toast("Photo illisible"); URL.revokeObjectURL(url); }; im.src=url; }
+function cropSheet(im,url){ const S0=240, base=Math.max(S0/im.naturalWidth,S0/im.naturalHeight); let z=1,x=0,y=0;
+  const L=openSheet(`<div style="padding:2px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Recadrer</div><div class="small muted" style="margin-top:3px">Déplace la photo avec le doigt</div>
+   <div id="crBox" style="position:relative;width:${S0}px;height:${S0}px;margin:18px auto 14px;border-radius:50%;overflow:hidden;touch-action:none;background:#000;box-shadow:0 0 0 2px rgba(255,255,255,.25)"><img id="crIm" src="${url}" style="position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none"></div>
+   <div class="row" style="gap:10px;align-items:center;padding:0 10px"><span class="tiny muted">–</span><input id="crZ" type="range" min="1" max="3" step="0.01" value="1" style="flex:1"><span class="tiny muted">+</span></div>
+   <button class="btn" id="crOk" style="width:100%;justify-content:center;margin-top:16px;padding:14px;background:var(--c);color:var(--on);font-weight:800">Valider</button></div>`,{onClose:()=>URL.revokeObjectURL(url)});
+  const img=L.el.querySelector("#crIm"), box=L.el.querySelector("#crBox");
+  const clamp=()=>{ const w=im.naturalWidth*base*z, h=im.naturalHeight*base*z, mx=(w-S0)/2, my=(h-S0)/2; x=Math.max(-mx,Math.min(mx,x)); y=Math.max(-my,Math.min(my,y)); };
+  const draw=()=>{ clamp(); img.style.width=im.naturalWidth*base*z+"px"; img.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`; };
+  let d=null; box.addEventListener("pointerdown",e=>{ d={x:e.clientX,y:e.clientY,x0:x,y0:y}; box.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  box.addEventListener("pointermove",e=>{ if(!d) return; x=d.x0+e.clientX-d.x; y=d.y0+e.clientY-d.y; draw(); });
+  box.addEventListener("pointerup",()=>{ d=null; }); box.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
+  L.el.querySelector("#crZ").oninput=e=>{ z=+e.target.value; draw(); };
+  L.el.querySelector("#crOk").onclick=()=>{ const O=160, c=document.createElement("canvas"); c.width=c.height=O; const g=c.getContext("2d"), k=O/S0, w=im.naturalWidth*base*z, h=im.naturalHeight*base*z;
+    g.fillStyle="#000"; g.fillRect(0,0,O,O); g.drawImage(im,((S0-w)/2+x)*k,((S0-h)/2+y)*k,w*k,h*k);
+    _pf.photo=c.toDataURL("image/jpeg",.82); closeLayer(L); drawProfile(); };
+  draw(); }
+function newCode(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="HY-"; for(let i=0;i<4;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
+async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.user.uid, old=SOC.prof||{};
+  f.name=($("#pfN").value||"").trim().slice(0,20);
+  if(!f.name){ er.textContent="Choisis un prénom."; return; } if(!handleOk(f.handle)){ er.textContent="Pseudo : 3 à 20 caractères (lettres, chiffres, . et _)."; return; }
+  b.disabled=true; b.style.opacity=.6; er.textContent="";
+  try{
+    if(f.handle!==old.handle){ const h=await _fb.get("handles/"+f.handle); if(h&&h.uid!==me){ f.hOk=false; handleStatus(); throw {msg:"Ce pseudo est déjà pris."}; }
+      if(!h) await _fb.set("handles/"+f.handle,{uid:me}); }
+    let code=old.code; if(!code){ for(let i=0;i<6&&!code;i++){ const c=newCode(); if(!(await _fb.get("codes/"+c))){ await _fb.set("codes/"+c,{uid:me}); code=c; } } if(!code) throw {msg:"Réessaie dans un instant."}; }
+    const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", code, share:old.share!==false, upd:Date.now()};
+    await _fb.set("users/"+me,p);
+    if(old.handle&&old.handle!==f.handle) _fb.del("handles/"+old.handle).catch(()=>{});
+    SOC.prof=p; SL.prof=p; slSave(); closeLayer(f.L); _pf=null; toast(f.first?"Profil créé":"Profil enregistré");
+    if(f.first){ await backupCheck(); socLoadReq(); }
+    socPushSoon(500); render();
+  }catch(e){ er.textContent=e.msg||socErr(e); b.disabled=false; b.style.opacity=1; } }
+
+/* ---------- Partage des performances ---------- */
+function toggleShare(){ const p=SOC.prof; p.share=p.share===false; SL.prof=p; slSave(); render();
+  _fb.set("users/"+SOC.user.uid,{share:p.share},true).then(()=>socPushNow(true)).catch(e=>toast(socErr(e))); }
+// Ce que voient les amis : séances du mois, records, dernière séance. Jamais le poids du corps ni les mensurations.
+function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(), rec={}; let mRec=0, lastRec=null;
+  const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
+  for(const ex in H){ let top=null; for(const x of H[ex]){ if(x.date.startsWith(ym)&&isProg(x.rec)) mRec++;
+      if(!top||x.perf>top.perf) top=x; if(x.rec==="pr"&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:b.w,r:b.r,date:x.date}; } }
+    const b=top&&bestSet(top.sets); if(b) rec[ex]=[b.w,b.r,Math.round(top.perf*10)/10]; }
+  const l=log[log.length-1];
+  return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec}; }
+
+/* ---------- Sauvegarde automatique ---------- */
+const CHUNK=400000;
+function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+"."+s.length; }
+let _pushT=null;
+function socPushSoon(ms=15000){ clearTimeout(_pushT); _pushT=setTimeout(()=>socPushNow().catch(()=>{}),ms); }
+async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choice||SL.choice!==SOC.user.uid) return;
+  const me=SOC.user.uid, txt=JSON.stringify(S), h=hashStr(txt);
+  if(h!==SL.hash){ const n=Math.ceil(txt.length/CHUNK)||1, ops=[];
+    for(let i=0;i<n;i++) ops.push({p:`backups/${me}/parts/${i}`,d:{s:txt.slice(i*CHUNK,(i+1)*CHUNK)}});
+    const now=Date.now(); ops.push({p:"backups/"+me,d:{n,upd:now,dev:SL.dev,sessions:S.log.length,hash:h,ver:APP_VERSION}});
+    for(let i=n;i<(SL.parts||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
+    await _fb.batch(ops); SL.hash=h; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
+  if(statsToo) await _fb.set("stats/"+me, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()}); }
+// À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
+async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
+  const local=JSON.stringify(S), lh=hashStr(local);
+  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m) socPushNow(true).catch(()=>{}); return; }
+  if(m.dev===SL.dev||(SL.choice===me&&m.upd<=(SL.lastUp||0))){ SL.choice=me; slSave(); socPushNow(true).catch(()=>{}); return; } // c'est la sauvegarde de ce téléphone
+  const d=new Date(m.upd), when=`${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${pad(d.getHours())} h ${pad(d.getMinutes())}`;
+  delete SL.choice; slSave();
+  const L=openSheet(`<div style="padding:2px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Une sauvegarde existe déjà</div>
+   <div class="small muted" style="margin:6px 0 16px;line-height:1.45">Ton compte contient des données différentes de celles de ce téléphone. Laquelle veux-tu garder ?</div>
+   <button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center" onclick="backupChoose('cloud')"><span style="font-size:24px;color:var(--c)">${ic("cloud")}</span><span class="grow"><b>Celle du compte</b><span class="tiny muted" style="display:block">${m.sessions} séances · ${when}</span></span>${ic("chevR","color:var(--muted)")}</button>
+   <button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center;margin-top:8px" onclick="backupChoose('local')"><span style="font-size:24px;color:var(--c)">${ic("barbell")}</span><span class="grow"><b>Celle de ce téléphone</b><span class="tiny muted" style="display:block">${S.log.length} séances</span></span>${ic("chevR","color:var(--muted)")}</button>
+   <div class="tiny muted" style="text-align:center;margin-top:12px;line-height:1.45">Celle que tu ne gardes pas sera remplacée.<br>Pour être tranquille, exporte d'abord une sauvegarde (Réglages › Sauvegarde).</div></div>`,{locked:true,soc:"keep"}); }
+async function backupChoose(k){ const me=SOC.user.uid;
+  if(k==="local"){ if(!confirm("Garder les données de ce téléphone et remplacer celles du compte ?")) return; SL.choice=me; slSave(); closeModal(); await socPushNow(true).catch(e=>toast(socErr(e))); toast("Données du téléphone gardées"); return; }
+  if(!confirm("Remplacer les données de ce téléphone par celles du compte ?")) return;
+  try{ const m=await _fb.get("backups/"+me); let t=""; for(let i=0;i<m.n;i++){ const p=await _fb.get(`backups/${me}/parts/${i}`); t+=p?p.s:""; }
+    const d=JSON.parse(t); if(!d||!d.program||!Array.isArray(d.log)) throw {msg:"Sauvegarde illisible"};
+    localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); SL.choice=me; SL.hash=hashStr(JSON.stringify(S)); SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
+  }catch(e){ toast(e.msg||socErr(e)); } }
+// chaque enregistrement local déclenche une sauvegarde quelques secondes plus tard
+save=(f=>function(){ f(); if(socOn()) socPushSoon(); })(save);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
+
+/* ---------- Amis ---------- */
+async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const me=SOC.user.uid;
+  try{ const [inn,out,fr]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`)]);
+    SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
+    SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:s}; }));
+    SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
+    SOC.loadedAt=Date.now();
+  }catch(e){ } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
+const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
+function friendLine(f){ const s=f.stats||{}; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
+function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
+  if(Date.now()-SOC.loadedAt>30000) socLoadReq();
+  const F=SOC.friends, I=SOC.reqIn, O=SOC.reqOut;
+  v.innerHTML=backHead("","Mes amis",`<button class="ib" aria-label="Ajouter un ami" onclick="addFriendSheet()">${ic("plus")}</button>`)+
+   (I.length?`<div class="sec">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
+     <button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
+   `<div class="sec">Amis${F?" · "+F.length:""}</div>`+
+   (F===null?`<div class="gl small muted" style="padding:16px;text-align:center">Chargement…</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
+   `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
+     return `<button class="mrow" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
+     ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden">${ic("star","font-size:13px;color:var(--gold);flex:none")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
+   (O.length?`<div class="sec">En attente</div><div class="gl" style="overflow:hidden">${O.map(r=>`<div class="mrow" style="padding:10px 12px;gap:11px"><span class="grow small">@${esc(r.toHandle||"")} <span class="muted">n'a pas encore répondu</span></span><button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="reqCancel('${esc(r.to)}')">Annuler</button></div>`).join("")}</div>`:"");
+}
+async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now();
+  try{ await _fb.batch(yes?[{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]:[{p:"requests/"+id}]);
+    toast(yes?"Ami ajouté":"Demande refusée"); if(yes) socPushNow(true).catch(()=>{}); }catch(e){ toast(socErr(e)); }
+  SOC.loadedAt=0; socLoadReq(); }
+async function reqCancel(to){ try{ await _fb.del(`requests/${SOC.user.uid}_${to}`); }catch(e){ toast(socErr(e)); } SOC.loadedAt=0; socLoadReq(); }
+function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
+  openSheet(`<div style="padding:4px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:14px">Ajouter un ami</div>
+   <div class="gl" style="padding:12px 14px;display:flex;align-items:center;gap:10px">${ic("search","color:var(--muted)")}<input id="afQ" placeholder="Pseudo ou code ami" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit" onkeydown="if(event.key==='Enter')afSearch()"><button class="btn sm white" style="padding:7px 12px" onclick="afSearch()">Chercher</button></div>
+   <div id="afRes" style="min-height:8px"></div>
+   <div class="tiny muted" style="text-align:center;margin:16px 0 10px">ou</div>
+   <button class="btn" style="width:100%;justify-content:center;gap:8px;padding:13px;background:var(--tile);border:.5px solid var(--tb)" onclick="shareMyCode()">${ic("share")} Envoyer mon code à un ami</button>
+   <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b> · ton code : <b style="color:#fff">${esc(p.code)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`);
+  setTimeout(()=>{ const i=$("#afQ"); if(i) i.focus(); },250); }
+let _afU=null;
+async function afSearch(){ const q=($("#afQ").value||"").trim(), r=$("#afRes"), me=SOC.user.uid; if(!q) return;
+  r.innerHTML=`<div class="small muted" style="padding:12px 4px">Recherche…</div>`;
+  try{ const code=q.toUpperCase().replace(/^HY-?/,""), isCode=/^HY-?[A-Z0-9]{4}$/i.test(q);
+    const k=isCode?await _fb.get("codes/HY-"+code):await _fb.get("handles/"+q.toLowerCase().replace(/^@/,"").replace(/[^a-z0-9._]/g,""));
+    const msg=t=>`<div class="small muted" style="padding:12px 4px">${t}</div>`;
+    if(!k){ r.innerHTML=msg("Personne avec ce pseudo ou ce code. Vérifie l'orthographe."); return; }
+    if(k.uid===me){ r.innerHTML=msg("C'est toi 🙂"); return; }
+    const p=await _fb.get("users/"+k.uid); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
+    _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid);
+    r.innerHTML=`<div class="gl" style="padding:11px 13px;margin-top:10px;display:flex;align-items:center;gap:11px">${avHtml(p,38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}</div></div>
+      ${friend?`<span class="tiny muted">Déjà ami</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="closeModal();reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
+  }catch(e){ r.innerHTML=`<div class="small" style="color:var(--bad);padding:12px 4px">${esc(socErr(e))}</div>`; } }
+async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=true;
+  try{ await _fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle});
+    b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle}); }
+  catch(e){ b.disabled=false; toast(e.code==="permission-denied"?"Demande impossible (déjà envoyée ?)":socErr(e)); } }
+function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle} (code ${p.code})\nhttps://tapforgit.github.io/muscu-ppl/`;
+  if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Copié")).catch(()=>{}); }
+
+/* ---------- Fiche d'un ami ---------- */
+function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid);
+  if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div class="small muted" style="text-align:center;margin-top:30px">Chargement…</div>`; socLoadReq(); } else go("plus","amis"); return; }
+  const p=f.prof, s=f.stats||{}, ym=todayStr().slice(0,7), cur=s.ym===ym, mine=socStats().rec, d=f.since?new Date(f.since):null;
+  const common=Object.keys(s.rec||{}).filter(ex=>mine[ex]).sort((a,b)=>{ const ha=hist(a), hb=hist(b); return (hb.length?hb[hb.length-1].date:"").localeCompare(ha.length?ha[ha.length-1].date:""); });
+  const tile=(a,b)=>`<div class="gl" style="flex:1;padding:10px 6px;text-align:center;min-width:0"><div style="font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</div><div class="tiny muted">${b}</div></div>`;
+  v.innerHTML=backHead("amis","",`<button class="ib" aria-label="Plus d'actions" onclick="friendMenu('${esc(uid)}')">${ic("dots")}</button>`)+`
+   <div style="display:flex;flex-direction:column;align-items:center;margin-top:2px">${avHtml(p,72)}<div style="font-weight:800;font-size:24px;letter-spacing:-.02em;margin-top:8px">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}${d?` · ami depuis ${d.toLocaleDateString("fr-FR",{month:"long",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric"})}`:""}</div></div>`+
+   (s.hidden||!s.v?`<div class="gl" style="padding:18px;margin-top:16px;text-align:center"><div class="small muted">${s.hidden?`${esc(p.name)} ne partage pas ses performances.`:`${esc(p.name)} n'a encore rien partagé.`}</div></div>`:
+   `<div class="row" style="gap:8px;margin-top:14px">${tile(cur?s.mSess:0,"séances ce mois")}${tile(cur?s.mRec:0,"progrès ce mois")}${tile(s.last?esc(s.last.session):"–",s.last?"dernière · "+relDay(s.last.date):"dernière séance")}</div>
+   <div class="sec row between"><span>Records en commun</span><span class="tiny muted" style="font-weight:600;text-transform:none;letter-spacing:0"><b style="color:var(--c)">Toi</b> · <b style="color:${esc(AV_COLS.includes(p.color)?p.color:"#fff")}">${esc(p.name)}</b></span></div>`+
+   (!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
+   `<div class="gl" style="overflow:hidden">${common.map((ex,i)=>{ const a=mine[ex], b=s.rec[ex], w=a[2]>b[2]?0:a[2]<b[2]?1:2, col=AV_COLS.includes(p.color)?p.color:"#fff", st=`font-size:12px;color:var(--gold)`;
+     const val=x=>x[0]>0?`${fmt(x[0],2)} kg <small style="font-weight:600">× ${x[1]}</small>`:`${x[1]} reps`;
+     return `<div style="padding:11px 13px;${i?"border-top:.5px solid var(--line)":""}"><div class="small" style="font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ex)}</div>
+      <div class="row" style="gap:8px;align-items:center"><span class="num" style="flex:1;font-weight:800;color:${w===0?"var(--c)":"var(--muted)"}">${val(a)}${w===0?" "+ic("star",st):""}</span><span class="num" style="flex:1;text-align:right;font-weight:800;color:${w===1?col:"var(--muted)"}">${w===1?ic("star",st)+" ":""}${val(b)}</span></div></div>`; }).join("")}</div>
+     <div class="tiny muted" style="text-align:center;margin-top:10px">Meilleure série de chaque exercice · même nom d'exercice</div>`));
+}
+function friendMenu(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid); if(!f) return;
+  openSheet(`<h2>${esc(f.prof.name)}</h2><div class="gl" style="overflow:hidden">
+   <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',false)">${ic("x")}<span class="grow">Retirer de mes amis</span></button>
+   <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',true)">${ic("minus")}<span class="grow">Bloquer</span></button></div>
+   <div class="tiny muted" style="margin-top:10px;line-height:1.45">Bloquer : il ne pourra plus t'envoyer de demande. Il n'est pas prévenu.</div>`); }
+async function friendRemove(uid,block){ const f=(SOC.friends||[]).find(x=>x.uid===uid), me=SOC.user.uid;
+  if(!confirm(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`)) return;
+  try{ const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
+    await _fb.batch(ops); closeModal(); SOC.friends=(SOC.friends||[]).filter(x=>x.uid!==uid); go("plus","amis"); toast(block?"Bloqué":"Ami retiré"); }catch(e){ toast(socErr(e)); } }
+
+/* ---------- Compte (dans Réglages) ---------- */
+function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
+  const u=SOC.user, e=u?u.email:"";
+  return `<div class="sec">Compte</div><div class="gl" style="overflow:hidden">
+    ${plusRow("cloud","#5EE6FF","Sauvegarde automatique",SL.lastUp?agoTxt(SL.lastUp):"","socPushNow(true).then(()=>{toast('Sauvegardé');render()}).catch(e=>toast(socErr(e)))")}
+    ${plusRow("logout","#fff","Se déconnecter",esc(e.length>22?e.slice(0,20)+"…":e),"if(confirm('Se déconnecter ? Tes données restent sur ce téléphone.'))socSignOut()")}
+    ${plusRow("trash","#FF6B6B","Supprimer mon compte","","socDelete()")}</div>`; }
+async function socDelete(){ if(!SOC.user) return; if(!confirm("Supprimer ton compte HYPE ? Ton profil, tes amis et ta sauvegarde en ligne seront effacés. Les données de ce téléphone sont gardées.")) return;
+  const me=SOC.user.uid, p=SOC.prof||{};
+  try{ const fr=await _fb.list(`users/${me}/friends`).catch(()=>[]), m=await _fb.get("backups/"+me).catch(()=>null), ops=[];
+    fr.forEach(x=>{ ops.push({p:`users/${me}/friends/${x.id}`}); ops.push({p:`users/${x.id}/friends/${me}`}); });
+    for(let i=0;i<((m&&m.n)||SL.parts||1);i++) ops.push({p:`backups/${me}/parts/${i}`});
+    ops.push({p:"backups/"+me},{p:"stats/"+me},{p:"users/"+me}); if(p.handle) ops.push({p:"handles/"+p.handle}); if(p.code) ops.push({p:"codes/"+p.code});
+    for(let i=0;i<ops.length;i+=400) await _fb.batch(ops.slice(i,i+400));
+    await _fb.deleteUser(); SL={dev:SL.dev}; slSave(); SOC.prof=null; SOC.user=null; SOC.friends=null; go("plus",""); render(); toast("Compte supprimé");
+  }catch(e){ toast(socErr(e)); } }
+
+// au démarrage : si déjà connecté, on se reconnecte en arrière-plan (sans bloquer l'appli)
+if(SL.uid) setTimeout(()=>{ if(SOC.st==="off") socStart(); },1200);
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
