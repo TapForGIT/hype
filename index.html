@@ -550,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.49";
+const APP_VERSION = "2.50";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3205,7 +3205,7 @@ function pushCard(){ const st=pushState(); if(st==="on") return "";
 // message du service worker (notification reçue ou touchée)
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
   if(d.type==="push"&&socOn()){ SOC.loadedAt=0; socLoadReq(); }
-  if(d.type==="open"){ closeModal(); go("plus",""); if(socOn()){ SOC.loadedAt=0; socLoadReq(); } } });
+  if(d.type==="open"){ if(String(d.url||"").includes("#social")){ closeModal(); go("plus",""); if(socOn()){ SOC.loadedAt=0; socLoadReq(); } } else if(view!=="seance") go("seance"); } });
 
 /* ---------- Réglages › Notifications ---------- */
 const pushLabel=()=>({on:"activées",off:"désactivées",denied:"bloquées",unsupported:isStandalone()?"indisponibles":"à installer"})[pushState()];
@@ -3213,9 +3213,9 @@ function socNotifRow(){ return SL.uid?plusRow("send","#FF5FA2","Notifications",p
 function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushState(), on=st==="on";
   const help=st==="denied"?`Tu les as refusées sur ce téléphone. Pour les réactiver : <b style="color:#fff">Réglages de l'iPhone › Notifications › HYPE › Autoriser</b>, puis rouvre l'appli.`
     :st==="unsupported"?(isStandalone()?"Ton iPhone doit être sous iOS 16.4 ou plus récent.":`Les notifications ne marchent que dans l'appli installée : dans Safari, <b style="color:#fff">Partager › Sur l'écran d'accueil</b>, puis ouvre HYPE depuis l'icône.`)
-    :on?"Tu es prévenu quand un ami t'envoie un ping, te demande en ami ou accepte ta demande.":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
-  setSheet(L,`<h2>Notifications</h2>
-   <div class="gl" style="padding:14px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Recevoir les notifications</div><div class="tiny muted" style="margin-top:2px">Pings · demandes d'ami · demandes acceptées</div></div>
+    :on?"Tu es prévenu à la fin de ton repos (si tu n'es pas sur l'écran de la séance), quand un ami t'envoie un ping, te demande en ami ou accepte ta demande.":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
+  setSheet(L,`<h2 style="margin-bottom:18px">Notifications</h2>
+   <div class="gl" style="padding:14px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Recevoir les notifications</div><div class="tiny muted" style="margin-top:2px">Fin du repos · pings · demandes d'ami</div></div>
     ${st==="on"||st==="off"?`<button class="tg ${on?"on":""}" onclick="(pushState()==='on'?pushDisable():pushEnable()).then(()=>this.closest('.modal').dispatchEvent(new Event('redraw')))"></button>`:`<span class="tiny muted" style="font-weight:700">${pushLabel()}</span>`}</div></div>
    <div class="small muted" style="margin-top:12px;line-height:1.5">${help}</div>
    <div class="tiny muted" style="margin-top:10px;line-height:1.5">Ce réglage concerne ce téléphone seulement.</div>`); };
@@ -3245,6 +3245,24 @@ function backStep(){
   const arm=()=>{ try{ history.pushState({hype:1},""); }catch(e){} };
   arm(); window.addEventListener("popstate",()=>{ if(backStep()) arm(); });
 })();
+
+/* ---------- Fin du repos : notification programmée chez Cloudflare (réveil « RestTimer ») ----------
+   Seulement si l'appli n'est pas affichée sur l'onglet Séance (appli fermée, téléphone verrouillé ou autre onglet) :
+   sur l'écran de la séance, c'est le bip et la fenêtre de repos qui préviennent. */
+let _rsSent=0, _rsTok=null, _rsTokAt=0, _rsBody="";
+function restWanted(){ if(pushState()!=="on"||!SL.uid||!Timer.end||Timer.end<Date.now()+2000) return 0;
+  return document.visibilityState==="visible"&&view==="seance"?0:Timer.end; }
+function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; if(!e) return "C'est reparti 💪";
+  const ni=e.sets.findIndex(x=>!x.done); if(ni>=0) return `Série ${ni+1} · ${e.ex}`; const n=d.entries[Timer.ei+1]; return n?`Exercice suivant · ${n.ex}`:"Dernière série faite : direction le bilan"; }
+// jeton gardé en mémoire : quand l'appli passe en arrière-plan, l'envoi doit partir tout de suite
+function restTok(){ if(!socOn()||!_fb) return; if(Date.now()-_rsTokAt<20*60000&&_rsTok) return; _fb.token().then(t=>{ _rsTok=t; _rsTokAt=Date.now(); restSync(); }).catch(()=>{}); }
+function restSync(){ const at=restWanted(); if(Math.abs(at-_rsSent)<1000) return; if(!_rsTok){ restTok(); return; }
+  _rsSent=at; if(at) _rsBody=restText();
+  try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:_rsBody})}).catch(()=>{ _rsSent=-1; }); }catch(e){ _rsSent=-1; } }
+["start","add","stop"].forEach(k=>{ const f=Timer[k]; Timer[k]=function(){ const r=f.apply(this,arguments); if(k==="start") restTok(); setTimeout(restSync,0); return r; }; });
+go=(f=>function(){ const r=f.apply(this,arguments); restSync(); return r; })(go);
+document.addEventListener("visibilitychange",()=>{ restSync(); if(document.visibilityState==="visible") restTok(); });
+window.addEventListener("pagehide",restSync);
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
