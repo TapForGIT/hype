@@ -550,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.46";
+const APP_VERSION = "2.47";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3113,14 +3113,14 @@ function pingSheet(){ const F=SOC.friends||[]; if(!F.length) return; if(!_pSel||
     <button class="btn" id="pgGo" style="width:100%;margin-top:18px;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800;${names.length?"":"opacity:.45"}" ${names.length?"":"disabled"} onclick="pingSend()">${lab}</button></div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
 async function pingSend(){ const b=$("#pgGo"), me=SOC.user.uid, D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return; b.disabled=true; b.style.opacity=.6;
-  try{ await _fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:SOC.prof.name,items:D.items.slice(0,12),mins:D.mins,end:D.end,session:D.session}})));
+  try{ await _fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:SOC.prof.name,items:D.items.slice(0,12).map(([n,e])=>({n,e})),mins:D.mins,end:D.end,session:D.session}})));
     closeModal(); toast(to.length>1?"Ping envoyé à tes amis":"Ping envoyé");
     const it=D.items.map(([n,e])=>`${n}× ${e}`), lst=it.length>3?it.slice(0,3).join(", ")+"…":it.join(", ");
     notify("ping",to,SOC.prof.name,`Il me reste ${lst} · ≈ ${D.mins} min (fini vers ${hhmm(D.end)})`); }
   catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
 function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
   return `<div class="sec">Pings reçus</div>${P.slice(0,5).map((x,i)=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), past=Date.now()>x.end;
-    const its=(x.items||[]).map(([n,e])=>`<b>${n}× ${esc(e)}</b>`), txt=its.length>3?its.slice(0,3).join(", ")+` et ${its.length-3} autre${its.length-3>1?"s":""}`:its.length>1?its.slice(0,-1).join(", ")+" et "+its[its.length-1]:its[0]||"";
+    const its=(x.items||[]).map(it=>Array.isArray(it)?{n:it[0],e:it[1]}:it).map(({n,e})=>`<b>${esc(n)}× ${esc(e)}</b>`), txt=its.length>3?its.slice(0,3).join(", ")+` et ${its.length-3} autre${its.length-3>1?"s":""}`:its.length>1?its.slice(0,-1).join(", ")+" et "+its[its.length-1]:its[0]||"";
     return `<div class="gl" style="padding:13px 14px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;${nw?"border-color:rgba(94,230,255,.5);background:rgba(94,230,255,.08)":past?"opacity:.55":""}">${avHtml(f?f.prof:{name:x.name},40)}
       <div class="grow" style="min-width:0"><div class="row between"><b>${esc(f?f.prof.name:x.name)}</b><span class="tiny muted">${agoTxt(x.at)}</span></div>
       <div class="small" style="margin-top:3px;line-height:1.4;color:#ddd">${esc(x.session||"Séance")} : il lui reste ${txt}</div>
