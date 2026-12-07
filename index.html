@@ -194,6 +194,7 @@ body.insess{padding-top:0}
 .sgm b{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
 .sgm.dn{height:18px;display:flex;align-items:center;justify-content:center;font-size:12px}
 .sgm.cu{height:18px;outline:1.5px solid #fff;outline-offset:1.5px}
+.pingb{flex:none;margin-left:4px;width:31px;height:31px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;padding:0}
 .endb{flex:none;margin-left:4px;background:#fff;color:var(--bg);border:0;border-radius:99px;font-size:13px;font-weight:800;padding:7px 12px}
 .endb:active{transform:scale(.95)}
 .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:10px -14px 0}
@@ -356,6 +357,8 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
 .extitle{font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pg{min-width:0}.ecard.exo{width:100%;min-width:0}.ecard.exo button.etile{max-width:100%;overflow:hidden}
 .cap.ghost{color:rgba(255,255,255,.42)}.cap.ghost.next{color:rgba(255,255,255,.55)}
+.pfb{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;margin:0;padding:0 15px;box-sizing:border-box;border-radius:99px;background:var(--tile);border:.5px solid var(--tb);color:#fff;font-size:14px;font-weight:700;line-height:1;font-family:inherit;white-space:nowrap;vertical-align:middle;cursor:pointer}
+.pfb svg.i{font-size:16px}
 </style>
 </head>
 <body>
@@ -547,7 +550,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.44";
+const APP_VERSION = "2.45";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -868,7 +871,8 @@ const ICO={
  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  cloud:'<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.5 4.3 4.3 0 0 0 7 18z"/>',
- logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
+ logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+ send:'<path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>'
 };
 const ic=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:""}>${ICO[n]||""}</svg>`;
 const TCOL={push:["#5EE6FF","#04232B","rgba(94,230,255,.15)"],pull:["#B8A4FF","#1B1240","rgba(184,164,255,.16)"],legs:["#FF8A5C","#3A1406","rgba(255,138,92,.15)"],blue:["#6EA8FF","#06173A","rgba(110,168,255,.16)"],green:["#8EF07A","#0E2A07","rgba(142,240,122,.15)"],other:["#E8E8F0","#111118","rgba(232,232,240,.12)"]};
@@ -1242,7 +1246,7 @@ function topHtml(){
       <div style="text-align:right"><div style="font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1.05">${rem?`≈ ${Math.max(1,Math.round(rem/60))} min`:"Terminé"}</div><div class="tiny muted">${rem?"restantes · ":""}${done}/${tot} séries</div></div></div>
     <div class="segs">${d.entries.map((e,i)=>{ const n=e.sets.filter(s=>s.done).length, all=e.sets.length&&n===e.sets.length, tc=TCOL[typeOf(d.session)];
         return `<div class="sgm ${all?"dn":""} ${i===cur?"cu":""}" role="button" onclick="goPage(${i})" aria-label="${esc(e.ex)}" style="${all?`background:${tc[0]};color:${tc[1]}`:""}">${all?ic("check","stroke-width:3.4"):`<b style="width:${e.sets.length?100*n/e.sets.length:0}%;background:${tc[0]}"></b>`}</div>`; }).join("")}
-      <button class="endb" onclick="finSheet()">Terminer</button></div>`;
+      ${typeof pingBtn==="function"?pingBtn(rem):""}<button class="endb" onclick="finSheet()">Terminer</button></div>`;
 }
 function updTop(){ const t=$("#stop"); if(t&&S.draft) t.innerHTML=topHtml(); }
 // mise à jour immédiate du cadre de l'exercice en cours pendant qu'on fait glisser
@@ -2818,7 +2822,9 @@ function vPlus(){
      ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
    <div class="gl" style="padding:13px 14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Partager mes performances</div><div class="tiny muted" style="margin-top:2px">${p.share!==false?"Tes amis voient tes séances et tes records":"Tes amis ne voient rien de tes séances"}</div></div><button class="tg ${p.share!==false?"on":""}" onclick="toggleShare()"></button></div></div>
+   ${pingsHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
+  const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
 function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
   <div style="display:flex;justify-content:center;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;font-size:30px">${ic("users")}</span></div>
@@ -2830,9 +2836,10 @@ function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-to
 function verifyCard(u){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
   <div style="font-size:34px;color:var(--c)">${ic("mail")}</div><div style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin-top:6px">Confirme ton email</div>
   <div class="small muted" style="margin:6px 4px 16px;line-height:1.45">On t'a envoyé un lien à <b style="color:#fff">${esc(u.email)}</b>.<br>Clique dessus (regarde aussi les spams), puis reviens ici.</div>
-  <button class="btn" style="width:100%;justify-content:center;padding:13px;background:var(--c);color:var(--on);font-weight:800" onclick="verifyDone(this)">J'ai confirmé</button>
-  <button class="btn" style="width:100%;justify-content:center;padding:12px;margin-top:8px;background:none;color:var(--muted)" onclick="verifyResend()">Renvoyer l'email</button>
-  <button class="btn" style="width:100%;justify-content:center;padding:8px;background:none;color:var(--muted);font-size:13px" onclick="socSignOut()">Utiliser un autre compte</button></div>`; }
+  <div style="display:flex;flex-direction:column;gap:10px">
+   <button class="btn" style="width:100%;padding:14px;background:var(--c);color:var(--on);border:0;font-weight:800" onclick="verifyDone(this)">J'ai confirmé</button>
+   <button class="btn" style="width:100%;padding:13px;background:var(--tile);border:.5px solid var(--tb)" onclick="verifyResend()">Renvoyer l'email</button>
+   <button style="background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;padding:8px;font-family:inherit" onclick="socSignOut()">Utiliser un autre compte</button></div></div>`; }
 function profCard(p,line,edit){ return `<div class="gl${edit?" tap":""}" style="padding:14px;margin-top:12px;display:flex;align-items:center;gap:12px"${edit?` onclick="profileSheet(false)"`:""}>${avHtml(p,48)}
   <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.name)}</div><div class="small muted">@${esc(p.handle)}</div>${line?`<div class="tiny muted" style="margin-top:2px">${line}</div>`:""}</div>${edit?ic("pencil","color:var(--muted)"):""}</div>`; }
 
@@ -2871,10 +2878,10 @@ function profileSheet(first){
 function drawProfile(){ const f=_pf, u=SOC.user||{};
   setSheet(f.L,`<div style="padding:2px 4px 8px"><div class="row between" style="align-items:center"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">${f.first?"Ton profil":"Modifier mon profil"}</div>${f.first?`<button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="socSignOut()">Annuler</button>`:""}</div><div class="small muted" style="margin-top:3px">C'est ce que verront tes amis</div>
    <div style="display:flex;justify-content:center;margin:18px 0 10px" id="pfAv">${avHtml(f,88)}</div>
-   <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-    <label class="btn sm" style="gap:6px;background:var(--tile);border:.5px solid var(--tb)">${ic("camera")} ${f.photo?"Changer":"Choisir une photo"}<input type="file" accept="image/*" style="display:none" onchange="photoPick(this.files[0])"></label>
-    ${u.photoURL&&f.photo!==u.photoURL?`<button class="btn sm" style="background:var(--tile);border:.5px solid var(--tb)" onclick="_pf.photo=SOC.user.photoURL;drawProfile()">Ma photo Google</button>`:""}
-    ${f.photo?`<button class="btn sm" style="background:none;color:var(--muted)" onclick="_pf.photo='';drawProfile()">Retirer</button>`:""}</div>
+   <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <label class="pfb">${ic("camera")} ${f.photo?"Changer":"Choisir une photo"}<input type="file" accept="image/*" style="display:none" onchange="photoPick(this.files[0])"></label>
+    ${u.photoURL&&f.photo!==u.photoURL?`<button class="pfb" onclick="_pf.photo=SOC.user.photoURL;drawProfile()">Ma photo Google</button>`:""}
+    ${f.photo?`<button class="pfb" style="background:none;border-color:transparent;color:var(--muted)" onclick="_pf.photo='';drawProfile()">Retirer</button>`:""}</div>
    ${f.photo?"":`<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">${AV_COLS.map(c=>`<button aria-label="Couleur" style="width:32px;height:32px;border-radius:50%;border:0;background:${c};${c===f.color?"box-shadow:0 0 0 3px var(--sheet),0 0 0 5px #fff":""}" onclick="_pf.color='${c}';drawProfile()"></button>`).join("")}</div>`}
    <div class="tiny muted" style="margin:16px 2px 0">Prénom affiché</div>
    <div class="gl" style="padding:13px 14px;margin-top:6px"><input id="pfN" maxlength="20" value="${esc(f.name)}" placeholder="Prénom" oninput="_pf.name=this.value;$('#pfAv').innerHTML=avHtml(_pf,88)" style="width:100%;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit"></div>
@@ -2975,7 +2982,11 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 /* ---------- Amis ---------- */
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const me=SOC.user.uid;
-  try{ const [inn,out,fr]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`)]);
+  try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[])]);
+    const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
+    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0));
+    if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
+    SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
     SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:s}; }));
     SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
@@ -3078,6 +3089,37 @@ async function socDelete(){ if(!SOC.user) return; if(!confirm("Supprimer ton com
 
 // au démarrage : si déjà connecté, on se reconnecte en arrière-plan (sans bloquer l'appli)
 if(SL.uid) setTimeout(()=>{ if(SOC.st==="off") socStart(); },1200);
+
+/* ---------- Pings : « il me reste ça dans ma séance » ---------- */
+// bouton dans l'en-tête de la séance en cours (si connecté, avec au moins un ami, et qu'il reste des séries)
+function pingBtn(rem){ if(!socOn()||!rem||!S.draft||S.draft.id||!(SOC.friends||[]).length) return "";
+  return `<button class="pingb" aria-label="Ping un ami" onclick="pingSheet()">${ic("send")}</button>`; }
+function pingData(){ const d=S.draft, items=[]; d.entries.forEach(e=>{ const n=e.sets.filter(x=>!x.done).length; if(n) items.push([n,e.ex]); });
+  const sec=remainSecs(d); return {items, mins:Math.max(1,Math.round(sec/60)), end:Date.now()+sec*1000, session:d.session==="Libre"?"Séance libre":d.session}; }
+const hhmm=t=>{ const d=new Date(t); return `${d.getHours()} h ${pad(d.getMinutes())}`; };
+function pingItemsHtml(items,max=6){ return items.slice(0,max).map(([n,e])=>`<div class="row" style="gap:10px;padding:3px 0;align-items:baseline"><b class="num" style="color:var(--c);width:26px;flex:none">${n}×</b><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e)}</span></div>`).join("")+(items.length>max?`<div class="tiny muted" style="padding:3px 0 0 36px">+ ${items.length-max} autre${items.length-max>1?"s":""}</div>`:""); }
+let _pSel=null;
+function pingSheet(){ const F=SOC.friends||[]; if(!F.length) return; if(!_pSel||F.length===1) _pSel=new Set(F.length===1?[F[0].uid]:[]);
+  const D=pingData(), me=SOC.prof;
+  const L=openSheet(""); const draw=()=>{ const names=F.filter(f=>_pSel.has(f.uid)).map(f=>f.prof.name), lab=!names.length?"Choisis un ami":names.length<=2?`Envoyer à ${names.join(" et ")}`:`Envoyer à ${names.length} amis`;
+   setSheet(L,`<div style="padding:2px 4px 6px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Ping un ami</div><div class="small muted" style="margin:3px 0 14px">Dis-lui où tu en es dans ta séance</div>
+    <div class="gl" style="padding:14px;background:rgba(94,230,255,.07);border-color:rgba(94,230,255,.3)"><div class="small" style="font-weight:700;margin-bottom:8px">${esc(me.name)} t'indique qu'il lui reste :</div>${pingItemsHtml(D.items)}
+     <div style="margin-top:10px;padding-top:10px;border-top:.5px solid var(--line);font-weight:800;display:flex;align-items:center;gap:7px">${ic("clock","color:var(--c)")} ≈ ${D.mins} min <span class="muted small" style="font-weight:600">· fini vers ${hhmm(D.end)}</span></div></div>
+    <div class="sec" style="margin-top:14px">Envoyer à</div><div class="row" style="gap:8px;flex-wrap:wrap">${F.map(f=>{ const on=_pSel.has(f.uid);
+      return `<button class="chip" style="display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border:0;${on?"background:#fff;color:#000":"background:var(--tile);color:#fff"}" onclick="_pSel.has('${esc(f.uid)}')?_pSel.delete('${esc(f.uid)}'):_pSel.add('${esc(f.uid)}');this.closest('.modal').dispatchEvent(new Event('redraw'))">${avHtml(f.prof,26)}${esc(f.prof.name)}</button>`; }).join("")}</div>
+    <button class="btn" id="pgGo" style="width:100%;margin-top:18px;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800;${names.length?"":"opacity:.45"}" ${names.length?"":"disabled"} onclick="pingSend()">${lab}</button></div>`); };
+  L.el.addEventListener("redraw",draw); draw(); }
+async function pingSend(){ const b=$("#pgGo"), me=SOC.user.uid, D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return; b.disabled=true; b.style.opacity=.6;
+  try{ await _fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:SOC.prof.name,items:D.items.slice(0,12),mins:D.mins,end:D.end,session:D.session}})));
+    closeModal(); toast(to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
+  catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
+function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
+  return `<div class="sec">Pings reçus</div>${P.slice(0,5).map((x,i)=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), past=Date.now()>x.end;
+    const its=(x.items||[]).map(([n,e])=>`<b>${n}× ${esc(e)}</b>`), txt=its.length>3?its.slice(0,3).join(", ")+` et ${its.length-3} autre${its.length-3>1?"s":""}`:its.length>1?its.slice(0,-1).join(", ")+" et "+its[its.length-1]:its[0]||"";
+    return `<div class="gl" style="padding:13px 14px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;${nw?"border-color:rgba(94,230,255,.5);background:rgba(94,230,255,.08)":past?"opacity:.55":""}">${avHtml(f?f.prof:{name:x.name},40)}
+      <div class="grow" style="min-width:0"><div class="row between"><b>${esc(f?f.prof.name:x.name)}</b><span class="tiny muted">${agoTxt(x.at)}</span></div>
+      <div class="small" style="margin-top:3px;line-height:1.4;color:#ddd">${esc(x.session||"Séance")} : il lui reste ${txt}</div>
+      <div class="tiny" style="margin-top:6px;color:${past?"var(--muted)":"var(--c)"};font-weight:700;display:flex;align-items:center;gap:5px">${ic("clock","font-size:13px")} ${past?`devait finir vers ${hhmm(x.end)}`:`≈ ${x.mins} min · fini vers ${hhmm(x.end)}`}</div></div></div>`; }).join("")}`; }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
