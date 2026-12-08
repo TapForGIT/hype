@@ -11,6 +11,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="hype-icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
+<title>HYPE</title>
+<meta name="description" content="Ton carnet de muscu. Bats tes records, motive tes potes.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HYPE">
+<meta property="og:title" content="HYPE">
+<meta property="og:description" content="Ton carnet de muscu. Bats tes records, motive tes potes.">
+<meta property="og:url" content="https://tapforgit.github.io/hype/">
+<meta property="og:image" content="https://tapforgit.github.io/hype/hype-partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* =====================================================================
    MUSCU PPL — style « verre sombre » (v2)
@@ -550,7 +561,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.51";
+const APP_VERSION = "2.52";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1534,11 +1545,12 @@ function calWire(){
   c.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const i=Math.round(c.scrollLeft/c.clientWidth); if(i!==ci){ calM=monthAdd(calM,i-ci); render(); } },140); },{passive:true});
 }
 // légende du calendrier : les séances de l'utilisateur, regroupées par couleur (« Push A » + « Push B » → « Push »)
-function sessLegend(names){ const by={}, seen=new Set();
-  names.forEach(n=>{ if(!n||seen.has(n)) return; seen.add(n); const t=typeOf(n), base=(n==="Libre"?"Séance libre":n).replace(/(?:\s+|\s*[-–·]\s*)(?:[A-Z]|\d+)$/,"").trim()||n;
-    (by[t]=by[t]||[]); if(!by[t].includes(base)) by[t].push(base); });
+function nameLegend(names,colOf){ const by={}, seen=new Set();
+  names.forEach(n=>{ if(!n||seen.has(n)) return; seen.add(n); const c=colOf(n), base=(n==="Libre"?"Séance libre":n).replace(/(?:\s+|\s*[-–·]\s*)(?:[A-Z]|\d+)$/,"").trim()||n;
+    (by[c]=by[c]||[]); if(!by[c].includes(base)) by[c].push(base); });
   const ks=Object.keys(by); if(!ks.length) return "";
-  return `<div class="legend" style="flex-wrap:wrap">${ks.map(t=>`<span><i style="background:${TCOL[t][0]}"></i>${esc(by[t].join(" / "))}</span>`).join("")}</div>`; }
+  return `<div class="legend" style="flex-wrap:wrap">${ks.map(c=>`<span><i style="background:${c}"></i>${esc(by[c].join(" / "))}</span>`).join("")}</div>`; }
+const sessLegend=names=>nameLegend(names,n=>TCOL[typeOf(n)][0]);
 function vHisto(){
   const mode=sub.hmode||"muscu", today=todayStr(), cm=today.slice(0,7);
   const SL=S.stretch.log||[], firstM=mode==="muscu"?(S.log.length?sortedLog()[0].date.slice(0,7):cm):(SL.length?[...SL].sort((a,b)=>a.date<b.date?-1:1)[0].date.slice(0,7):cm);
@@ -1560,7 +1572,7 @@ function vHisto(){
     const L=SL.filter(x=>x.date.startsWith(calM)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0), days=new Set(SL.map(x=>x.date)), mins=Math.round(L.reduce((a,x)=>a+(x.secs||0),0)/60);
     const dayR={}; [...SL].sort((a,b)=>a.date<b.date?-1:1).forEach(x=>dayR[x.date]=x.routine);
     h+=`<div style="${STRETCH_VARS}">`+calCard(firstM, ds=>days.has(ds)?{on:`stretchDay('${ds}')`,bg:scol(dayR[ds])[0],fg:scol(dayR[ds])[1]}:null,
-        `<div class="legend" style="flex-wrap:wrap">${[...new Set([...Object.keys(S.stretch.routines),...SL.map(x=>x.routine)])].map(r=>`<span><i style="background:${scol(r)[0]}"></i>${esc(r)}</span>`).join("")}</div>`)
+        nameLegend([...Object.keys(S.stretch.routines),...SL.filter(x=>x.date.startsWith(calM)).map(x=>x.routine)],r=>scol(r)[0]))
     +`<div class="tiles t2" style="margin-top:7px"><div class="tile"><div class="v">${L.length}</div><div class="l">routines</div></div><div class="tile"><div class="v">${mins}<small> min</small></div><div class="l">au total</div></div></div>
     <div class="gl" style="margin-top:7px;overflow:hidden">${L.length?L.map(x=>`<div class="lrow tap" onclick="showStretchLog('${x.id}')"><div class="bar4" style="background:${scol(x.routine)[0]}"></div><div class="grow"><div class="t">${esc(x.routine)} <span class="muted" style="font-weight:500;font-size:12px">· ${fdayl(x.date)}</span></div>
         <div class="s">${mmss(x.secs||0)} · ${x.steps}/${x.total} étapes${x.steps<x.total?" · arrêtée avant la fin":""}</div></div>${ic("chevR","color:var(--muted)")}</div>`).join("")
@@ -3068,7 +3080,7 @@ async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=
     b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle});
     notify("req",[t.uid],"HYPE",`${p.name} (@${p.handle}) veut t'ajouter en ami`); }
   catch(e){ b.disabled=false; toast(e.code==="permission-denied"?"Demande impossible (déjà envoyée ?)":socErr(e)); } }
-function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\nhttps://tapforgit.github.io/muscu-ppl/`;
+function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\n${location.origin+location.pathname.replace(/[^/]*$/,"")}`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Copié")).catch(()=>{}); }
 
 /* ---------- Fiche d'un ami ---------- */
