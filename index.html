@@ -627,7 +627,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.57";
+const APP_VERSION = "2.58";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3416,16 +3416,16 @@ function setpSwipe(P){ let g=null;
    ===================================================================== */
 const THEMES={
  hype:{n:"HYPE",lvl:1,acc:"",accT:"",note:"Le thème de base de l'appli."},
- volt:{n:"Volt",lvl:2,acc:"#C8F542",accT:"#141A00",note:"Série : un éclair ramifié frappe la pastille, onde de choc et arcs électriques. Exercice : gros éclair sur la carte, puis elle part dans une traînée électrique. Fin : orage d'éclairs et « SÉANCE TERMINÉE » électrique."},
- sunset:{n:"Sunset",lvl:4,acc:"#FF8A5C",accT:"#2A0E04",note:"Série : la pastille s'illumine comme un coucher de soleil. Exercice : un soleil se lève derrière la carte. Fin : le ciel passe au crépuscule, des oiseaux traversent."},
- sakura:{n:"Sakura",lvl:6,acc:"#FF9EC4",accT:"#3A0A1E",amb:1,note:"Des pétales tombent doucement pendant la séance. Série : une gerbe de pétales. Exercice : un coup de vent de pétales. Fin : une branche de cerisier fleurit, « おつかれさま »."},
- ocean:{n:"Océan",lvl:8,acc:"#4D8DFF",accT:"#04122E",note:"Série : une goutte tombe et la pastille se remplit d'eau. Exercice : une vague traverse la carte de droite à gauche. Fin : l'écran se remplit d'eau puis elle repart vers le haut."},
- ramen:{n:"Ramen",lvl:10,acc:"#FFB547",accT:"#2A1600",note:"Un ingrédient par exercice : chaque série est une étape de sa préparation. Le bol se remplit au fil de la séance (la recette dépend du nombre d'exercices). Fin : le ramen complet, « いただきます »."},
- neon:{n:"Néon",lvl:11,acc:"#FF4FD8",accT:"#2A0626",note:"Série : la pastille grésille en néon. Exercice : un tube néon fait le tour de la carte, puis une coche s'allume. Fin : l'écran s'éteint et tout se redessine en néon."},
- voltr:{n:"Volt rouge",lvl:13,acc:"#FF3B3B",accT:"#2A0000",note:"La version avancée de Volt : mêmes animations, éclairs rouges."},
- mono:{n:"Monochrome",lvl:16,acc:"#FFFFFF",accT:"#000",note:"Série : la pastille s'inverse en noir et blanc. Exercice : la carte bascule en blanc avec le résumé. Fin : un cercle blanc s'ouvre, « Séance terminée. » en grand."},
- fw:{n:"Feux d'artifice",lvl:17,acc:"#B98CFF",accT:"#1A0A3A",amb:1,note:"Ciel étoilé pendant la séance. Série : une fusée part de la pastille et éclate. Exercice : trois fusées. Fin : un grand feu d'artifice."},
- carbon:{n:"Carbone",lvl:19,acc:"#C7CCD6",accT:"#0C0D10",note:"Carte en fibre de carbone et LEDs de régime. Série : les LEDs montent. Exercice : les LEDs clignotent, traînées de vitesse. Fin : compte-tours, l'aiguille monte pendant que le tonnage défile."},
+ volt:{n:"Volt",lvl:13,acc:"#C8F542",accT:"#141A00",note:"Série : un éclair ramifié frappe la pastille, onde de choc et arcs électriques. Exercice : gros éclair sur la carte, puis elle part dans une traînée électrique. Fin : orage d'éclairs et « SÉANCE TERMINÉE » électrique."},
+ sunset:{n:"Sunset",lvl:6,acc:"#FF8A5C",accT:"#2A0E04",note:"Série : la pastille s'illumine comme un coucher de soleil. Exercice : un soleil se lève derrière la carte. Fin : le ciel passe au crépuscule, des oiseaux traversent."},
+ sakura:{n:"Sakura",lvl:10,acc:"#FF9EC4",accT:"#3A0A1E",amb:1,note:"Des pétales tombent doucement pendant la séance. Série : une gerbe de pétales. Exercice : un coup de vent de pétales. Fin : une branche de cerisier fleurit, « おつかれさま »."},
+ ocean:{n:"Océan",lvl:11,acc:"#4D8DFF",accT:"#04122E",note:"Série : une goutte tombe et la pastille se remplit d'eau. Exercice : une vague traverse la carte de droite à gauche. Fin : l'écran se remplit d'eau puis elle repart vers le haut."},
+ ramen:{n:"Ramen",lvl:16,acc:"#FFB547",accT:"#2A1600",note:"Un ingrédient par exercice : chaque série est une étape de sa préparation. Le bol se remplit au fil de la séance (la recette dépend du nombre d'exercices). Fin : le ramen complet, « いただきます »."},
+ neon:{n:"Néon",lvl:8,acc:"#FF4FD8",accT:"#2A0626",note:"Série : la pastille grésille en néon. Exercice : un tube néon fait le tour de la carte, puis une coche s'allume. Fin : l'écran s'éteint et tout se redessine en néon."},
+ voltr:{n:"Volt rouge",lvl:19,acc:"#FF3B3B",accT:"#2A0000",note:"La version avancée de Volt : mêmes animations, éclairs rouges."},
+ mono:{n:"Monochrome",lvl:2,acc:"#FFFFFF",accT:"#000",note:"Série : la pastille s'inverse en noir et blanc. Exercice : la carte bascule en blanc avec le résumé. Fin : un cercle blanc s'ouvre, « Séance terminée. » en grand."},
+ fw:{n:"Feux d'artifice",lvl:4,acc:"#B98CFF",accT:"#1A0A3A",amb:1,note:"Ciel étoilé pendant la séance. Série : une fusée part de la pastille et éclate. Exercice : trois fusées. Fin : un grand feu d'artifice."},
+ carbon:{n:"Carbone",lvl:17,acc:"#C7CCD6",accT:"#0C0D10",note:"Carte en fibre de carbone et LEDs de régime. Série : les LEDs montent. Exercice : les LEDs clignotent, traînées de vitesse. Fin : compte-tours, l'aiguille monte pendant que le tonnage défile."},
  gold:{n:"Or",lvl:20,acc:"#FFC857",accT:"#2A1C00",amb:1,note:"Carte bordée d'or, titres dorés, poussière d'or. Série : une pièce d'or jaillit. Exercice : une feuille d'or traverse la carte. Fin : une plaque d'or gravée s'ouvre puis éclate en feuilles d'or."},
  halloween:{n:"Halloween",season:"oct",acc:"#FF7A1A",accT:"#2A1000",amb:1,note:"Thème de saison (octobre). Braises orange pendant la séance. Série : la pastille s'allume comme une citrouille, une chauve-souris s'envole. Exercice : nuée de chauves-souris. Fin : pleine lune et citrouille illuminée."},
  paques:{n:"Pâques",season:"paques",acc:"#C9B6FF",accT:"#1E1240",note:"Thème de saison (autour de Pâques). Série : un œuf peint éclate en confettis pastel. Exercice : des œufs roulent. Fin : un gros œuf se fend et un poussin sort."},
@@ -4126,7 +4126,7 @@ function vRecomp(tab){ const X=xpCompute(), act=curTheme(), A=animMode();
   if(tab==="themes"){ const card=k=>{ const t=THEMES[k], ok=themeOk(k,X), on=k===act;
       return `<button class="gl tap" style="padding:0;overflow:hidden;text-align:left;color:#fff;${on?"border-color:#fff":""}${ok?"":";opacity:.55"}" onclick="themeSheet('${k}')"><div style="height:58px;position:relative;background:${thPrev(k)}"><i style="position:absolute;left:12px;bottom:10px;width:32px;height:18px;border-radius:7px;background:${t.acc||"#5EE6FF"}"></i>${on?`<span style="position:absolute;right:10px;top:8px">${ic("check")}</span>`:ok?"":`<span style="position:absolute;right:10px;top:8px;color:var(--muted)">${ic("lock")}</span>`}</div>
        <div style="padding:9px 12px 11px"><div style="font-weight:800;font-size:14px">${t.n}</div><div class="tiny muted">${on?"actif":t.season?(ok?"disponible":"de saison"):t.lvl>1?"niv. "+t.lvl:"de base"}</div></div></button>`; };
-    const seas=Object.keys(THEMES).filter(k=>THEMES[k].season&&seasonOn(THEMES[k].season)), reg=Object.keys(THEMES).filter(k=>!THEMES[k].season), off=Object.keys(THEMES).filter(k=>THEMES[k].season&&!seasonOn(THEMES[k].season));
+    const seas=Object.keys(THEMES).filter(k=>THEMES[k].season&&seasonOn(THEMES[k].season)), reg=Object.keys(THEMES).filter(k=>!THEMES[k].season).sort((a,b)=>THEMES[a].lvl-THEMES[b].lvl), off=Object.keys(THEMES).filter(k=>THEMES[k].season&&!seasonOn(THEMES[k].season));
     body=`<div class="sec">Animations</div>${segHtml([["full","Complètes"],["light","Légères"],["off","Aucune"]],A,"animSet")}
      <div class="tiny muted" style="margin:6px 4px 0">${A==="full"?"Série, exercice, fin de séance et ambiance.":A==="light"?"Seulement série et exercice : pas d'animation de fin ni d'ambiance.":"Aucune animation pendant la séance."}</div>
      ${seas.length?`<div class="sec">De saison · jusqu'au ${fdate(seasonEnd(THEMES[seas[0]].season))}</div><div class="thg">${seas.map(card).join("")}</div>`:""}
