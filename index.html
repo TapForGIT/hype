@@ -567,7 +567,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.54";
+const APP_VERSION = "2.55";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3309,7 +3309,7 @@ function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; 
 // jeton gardé en mémoire : quand l'appli passe en arrière-plan, l'envoi doit partir tout de suite
 function restTok(){ if(!socOn()||!_fb) return; if(Date.now()-_rsTokAt<20*60000&&_rsTok) return; _fb.token().then(t=>{ _rsTok=t; _rsTokAt=Date.now(); restSync(); }).catch(()=>{}); }
 function restSync(){ const at=restWanted(); if(Math.abs(at-_rsSent)<1000) return; if(!_rsTok){ restTok(); return; }
-  _rsSent=at; if(at) _rsBody=restText(); restBanner(at);
+  _rsSent=at; if(at) _rsBody=restText();
   try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:_rsBody})}).catch(()=>{ _rsSent=-1; }); }catch(e){ _rsSent=-1; } }
 ["start","add","stop"].forEach(k=>{ const f=Timer[k]; Timer[k]=function(){ const r=f.apply(this,arguments); if(k==="start") restTok(); setTimeout(restSync,0); return r; }; });
 // en quittant l'onglet Social, on revient à son accueil la prochaine fois (pas à « Mes amis » ni à la fiche d'un ami)
@@ -3336,12 +3336,6 @@ function setpSwipe(P){ let g=null;
     if(dx>100||fast) go("plus",""); };
   P.addEventListener("touchend",end); P.addEventListener("touchcancel",end); }
 
-// Pendant le repos, hors de l'écran Séance : notification fixe « Repos en cours · fin vers … » (remplacée à la fin par « Repos terminé »)
-function restBanner(at){ if(!("serviceWorker" in navigator)||pushState()!=="on") return;
-  navigator.serviceWorker.ready.then(reg=>{
-    if(at) return reg.showNotification("Repos en cours ⏱️",{body:`Fin vers ${hhmm(at)} · ${_rsBody}`,tag:"rest",silent:true,data:{url:"./index.html"}});
-    return reg.getNotifications({tag:"rest"}).then(ns=>ns.forEach(n=>n.close()));
-  }).catch(()=>{}); }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
