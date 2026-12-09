@@ -394,8 +394,9 @@ body.setpo{overflow:hidden}
 @keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes blinkLed{0%,49%{background:#FF2A2A;box-shadow:0 0 10px #FF2A2A}50%,100%{background:#3D7BFF;box-shadow:0 0 10px #3D7BFF}}
 /* barre d'onglets aux couleurs du thème */
-html[data-th]:not([data-th=hype]) nav .npill{background:var(--tacc)}
-html[data-th]:not([data-th=hype]) nav button.on{color:var(--taccT)}
+/* hors séance seulement : en séance la barre reste neutre pour ne pas se mélanger aux couleurs de la séance */
+html[data-th]:not([data-th=hype]) body:not(.insess) nav .npill{background:var(--tacc)}
+html[data-th]:not([data-th=hype]) body:not(.insess) nav button.on{color:var(--taccT)}
 /* Carbone : fibre de carbone + LEDs dans la carte d'exercice */
 .leds{display:flex;gap:5px;justify-content:center;margin:2px 0 10px}
 .leds i{width:14px;height:6px;border-radius:3px;background:#24262b;box-shadow:inset 0 1px 1px #000;transition:background .15s,box-shadow .15s}
@@ -436,6 +437,25 @@ html[data-th=sakura] body.insess .ecard.exo{box-shadow:0 0 0 1px rgba(255,158,19
 .f-pumpkin::after{content:"🎃";position:absolute;right:-9px;bottom:-7px;font-size:17px}
 @keyframes avspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.f-glow::before,.f-fire::before,.f-bolt::before,.f-holo::before{animation:none}}
+
+/* carrousel des récompenses par niveau (v2.59) */
+.lvc{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lvc::-webkit-scrollbar{display:none}
+.lvcard{flex:none;width:236px;scroll-snap-align:center;background:var(--tile);border:.5px solid var(--tb);border-radius:22px;padding:14px}
+.lvcard.nx{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,200,87,.25)}
+.thmini{height:178px;border-radius:16px;margin-top:10px;overflow:hidden;position:relative}
+.thm-scr{position:absolute;inset:8px;border-radius:12px;background:rgba(7,7,12,.82);padding:9px 9px 0;overflow:hidden}
+.thm-garl{position:absolute;left:0;right:0;top:2px;display:flex;justify-content:space-around}.thm-garl i{width:5px;height:7px;border-radius:3px;box-shadow:0 0 6px currentColor}
+.thm-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:4px}.thm-top span{font-size:9px;font-weight:800;background:#fff;color:#000;border-radius:99px;padding:3px 7px}
+.thm-card{margin-top:7px;border:.5px solid var(--tb);border-radius:12px;padding:8px;background:rgba(255,255,255,.05)}
+.thm-t{font-size:11px;font-weight:800}.thm-big{font-size:26px;font-weight:800;letter-spacing:-.04em;line-height:1.1}.thm-big small{font-size:10px;color:var(--muted)}
+.thm-caps{display:flex;gap:4px;margin-top:5px}.thm-caps i{flex:1;height:16px;border-radius:6px;border:1px solid var(--tb)}.thm-caps i.on{background:#5EE6FF;border-color:#5EE6FF}
+.thm-leds{display:flex;gap:2px;justify-content:center;margin-bottom:4px}.thm-leds i{width:8px;height:3px;border-radius:2px}
+.thm-nav{position:absolute;left:8px;right:8px;bottom:6px;display:flex;gap:4px;padding:3px;border-radius:99px;background:#16161E}.thm-nav i{flex:1;height:12px;border-radius:99px}
+/* aperçu animé d'un thème */
+#fxdemo{position:fixed;inset:0;z-index:43;background:var(--bg);overflow:hidden}
+#fxdemo .ecard{min-height:330px}
+html.fxdemo #fxamb,html.fxdemo #fxgarl{z-index:44}
 </style>
 </head>
 <body>
@@ -627,7 +647,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.58";
+const APP_VERSION = "2.59";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1036,7 +1056,7 @@ const Timer = {
   end:0, iv:null, ac:null, beeped:false,
   unlock(){ try{ if(!this.ac){ this.ac = new (window.AudioContext||window.webkitAudioContext)(); } if(this.ac.state==="suspended") this.ac.resume(); }catch(e){} },
   ei:null, sj:null, total:0,
-  start(sec,small){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.total=sec; this.ei=S.draft?S.draft.cur:null; this.sj=null; if(!small) setTimeout(()=>{ if(view==="seance"&&this.end) restOpen(); },260+(typeof fxDelay==="function"?fxDelay():0)); else timerPop(); this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
+  start(sec,small){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.total=sec; this.ei=S.draft?S.draft.cur:null; this.sj=null; timerPop(); /* v2.59 : plus de chrono plein écran après une série */ this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
   add(s){ if(this.end){ const left=(this.end-Date.now())/1000; if(left+s<1) s=1-left; this.end+=s*1000; this.total=Math.max(this.total+s,1); this.beeped=false; $("#timer").classList.remove("done"); this.tick(); } },
   stop(){ clearInterval(this.iv); this.end=0; document.body.classList.remove("tmr"); $("#timer").style.display="none"; restClose(); },
   tick(){
@@ -3581,7 +3601,7 @@ function gauge(ms,full){ const b=C.big.getBoundingClientRect(), p=PH.getBounding
    f.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0 0)",offset:.25},{clipPath:"inset(0 0 0 0)",offset:.85},{clipPath:"inset(100% 0 0 0)"}],{duration:ms*.55,easing:"cubic-bezier(.7,0,.2,1)"}); },ms*.42); } }
 // ---------- les animations par thème ----------
 const FX={
- hype:{set:c=>{},exo:()=>{},end:()=>{ const W=PH.clientWidth; burst(W/2,260,60,{c:["#5EE6FF","#B8A4FF","#FF8A5C","#FFC857"],up:4}); }},
+ hype:{set:c=>{ const [x,y]=capXY(c), col=getComputedStyle(c).backgroundColor||"#5EE6FF"; c.animate([{transform:"scale(1)"},{transform:"scale(1.1)",offset:.35},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.3,1.6,.5,1)"}); burst(x,y-6,14,{t:"spark",c:[col,"#fff"],g:.06,smin:2,smax:6,up:1}); },exo:()=>{},end:()=>{ const W=PH.clientWidth; burst(W/2,260,60,{c:["#5EE6FF","#B8A4FF","#FF8A5C","#FFC857"],up:4}); }},
  volt:{ swap:[1050,"slide"],
   // Série : un éclair ramifié descend du haut de l'écran et frappe la pastille, onde de choc, pastille électrifiée
   set:c=>{ const [x,y]=capXY(c); const r=c.getBoundingClientRect(),p=PH.getBoundingClientRect();
@@ -3932,7 +3952,7 @@ return {
  end(k,ctx){ const f=FX[k]; if(!f||!f.end) return 0; prep("end",ctx); try{ f.end(); }catch(e){ return 0; } return END_MS[k]||3000; },
  wipe(){ wipe(); $("#view").style.filter=""; },
  ambient(k){ ambient(k); }, garland(on){ garland(on); },
- hasSet(k){ return !!(FX[k]&&FX[k].set&&k!=="hype"); }
+ hasSet(k){ return !!(FX[k]&&FX[k].set); }
 };
 })();
 
@@ -4051,7 +4071,7 @@ const fxDelay=()=>animMode()!=="off"&&S.draft&&!S.draft.id&&THEMEFX.hasSet(curTh
 function fxCtx(i){ const d=S.draft, pg=$("#car")&&$("#car").children[i], card=pg&&pg.querySelector(".ecard"), e=d.entries[i]||{sets:[]}, dn=e.sets.filter(s=>s.done);
   return {card, caps:card?[...card.querySelectorAll(".cap")]:[], big:card&&card.querySelector(".big"), endb:document.querySelector(".endb"),
     exName:e.ex||"", exi:i+1, exn:d.entries.length, nsets:dn.length, nplan:e.sets.length, reps:dn.reduce((a,s)=>a+(num(s.r)||0),0), setN:0}; }
-function fxSet(i,j){ if(animMode()==="off"||!S.draft||S.draft.id) return; const k=curTheme(); if(!THEMEFX.hasSet(k)) return;
+function fxSet(i,j){ if(animMode()==="off"||!S.draft||S.draft.id) return; const k=curTheme(); if(!THEMEFX.hasSet(k)) return; const e=S.draft.entries[i]; if(e&&e.sets.every(s=>s.done)) return;
   requestAnimationFrame(()=>{ const c=fxCtx(i); if(!c.card) return; c.setN=j; const cap=c.caps[j]; if(!cap) return; _fxSetAt=Date.now(); THEMEFX.set(k,c,cap); }); }
 function fxExo(i){ const go_=(at,mode)=>setTimeout(()=>{ if(view==="seance"&&S.draft&&S.draft.cur===i){ if(mode==="instant") goPageNow(i+1); else goPage(i+1); } },at);
   if(animMode()==="off"||!S.draft||S.draft.id){ go_(700,"slide"); return; }
@@ -4111,14 +4131,15 @@ function vNiveau(){ const X=xpCompute(), W=X.week, pc=X.need?Math.round(100*X.in
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.prog}<span class="muted" style="font-size:14px"> / 2</span></div><div class="tiny muted">progrès récompensés</div>${dots(W.prog,2,"var(--good)")}</div>
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.streak}</div><div class="tiny muted">semaine${W.streak>1?"s":""} d'affilée</div></div></div>
    ${X.pend.length?`<div class="tiny muted" style="margin:8px 4px 0;line-height:1.45">À confirmer à la prochaine séance : ${X.pend.slice(0,3).map(p=>esc(p.ex)).join(", ")} (gros bond de plus de 10 %).</div>`:""}
+   <div class="sec">Récompenses par niveau</div>${lvlCarousel(X)}
    <div class="sec">Comment gagner de l'XP</div><div class="gl" style="overflow:hidden">
     ${rule("barbell","Séance terminée","au moins 70 % des séries prévues","+100")}
     ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+150")}
     ${rule("flame","Semaines d'affilée","+25 par semaine, jusqu'à +200","+25…")}
     ${rule("trend","Progrès","1RM estimé au-dessus des 6 dernières séances · 2 par semaine","+60")}
     ${rule("stretch","Étirements","3 par semaine","+20")}</div>
-   <div class="sec">Derniers gains</div><div class="gl" style="overflow:hidden">${G.slice(0,8).map(g=>`<div class="mrow" style="padding:11px 13px;gap:10px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700" class="ell">${esc(g.t||"Séance")}</span><span class="tiny muted" style="display:block">${fdayL(g.d)}${g.p.length?` · ${g.p.length} progrès (${esc(g.p.join(", "))})`:""}</span></span><b style="color:var(--good);flex:none">+${g.xp}</b></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>
-   <div class="sec">Ce que débloque chaque niveau</div><div class="gl" style="overflow:hidden">${lv.map(n=>`<div class="mrow" style="padding:10px 13px;gap:12px;${n>X.lvl?"opacity:.5":""}"><b style="width:44px;flex:none">Niv. ${n}</b><span class="grow small">${LVL_TXT(n).map(r=>esc(r.t)).join(" · ")||"—"}</span>${n<=X.lvl?ic("check","color:var(--good);flex:none"):""}</div>`).join("")}</div>`;
+   <div class="sec">Derniers gains</div><div class="gl" style="overflow:hidden">${G.slice(0,8).map(g=>`<div class="mrow" style="padding:11px 13px;gap:10px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700" class="ell">${esc(g.t||"Séance")}</span><span class="tiny muted" style="display:block">${fdayL(g.d)}${g.p.length?` · ${g.p.length} progrès (${esc(g.p.join(", "))})`:""}</span></span><b style="color:var(--good);flex:none">+${g.xp}</b></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>`;
+  lvcInit(X);
 }
 function vRecomp(tab){ const X=xpCompute(), act=curTheme(), A=animMode();
   const tabs=segHtml([["themes","Thèmes"],["titres","Titres"],["cadres","Cadres"]],tab,"recTab");
@@ -4156,7 +4177,7 @@ function themeSheet(k){ const X=xpCompute(), t=THEMES[k], ok=themeOk(k,X), on=k=
    <h2 style="margin-top:12px">${t.n}</h2><div class="small muted" style="margin-top:2px">${t.season?(seasonOn(t.season)?`De saison · disponible jusqu'au ${fdate(seasonEnd(t.season))}`:"De saison · revient chaque année"):t.lvl>1?`Débloqué au niveau ${t.lvl}`:"Thème de base"}</div>
    <div class="small" style="margin-top:12px;line-height:1.5;color:#ddd">${esc(t.note)}</div>
    <div class="tiny muted" style="margin-top:8px">Les couleurs des séances ne changent jamais.</div>
-   ${k!=="hype"?`<button class="btn block" style="margin-top:16px" onclick="fxPreview('${k}')">${ic("play")} Voir l'animation de fin</button>`:""}
+   ${k!=="hype"?`<button class="btn block" style="margin-top:16px" onclick="closeModal();fxDemo('${k}')">${ic("play")} Aperçu de la séance animée</button>`:""}
    ${on?`<button class="btn block" style="margin-top:8px" disabled>Thème actif</button>`:ok?`<button class="btn white block" style="margin-top:8px" onclick="themeSet('${k}')">Activer le thème</button>`:`<div class="small muted" style="text-align:center;margin-top:14px">${ic("lock")} ${t.season?"Pas disponible en ce moment":`Encore ${t.lvl-X.lvl} niveau${t.lvl-X.lvl>1?"x":""}`}</div>`}`); }
 function themeSet(k){ const t=THEMES[k]; if(t.season){ const c=XS.theme; if(c&&!THEMES[c].season) XS.prevTheme=c; } else XS.prevTheme=k; XS.theme=k; xsSave(); closeModal(); themeApply(); render(); toast(`Thème ${t.n} activé`); }
 
@@ -4164,7 +4185,7 @@ function themeSet(k){ const t=THEMES[k]; if(t.season){ const c=XS.theme; if(c&&!
 function rewardBtn(r){ return r.k==="theme"?`<button class="btn white sm" onclick="themeSet('${r.id}')">Activer</button>`:r.k==="title"?`<button class="btn sm" onclick="titleSet('${r.id}')">L'afficher</button>`:`<button class="btn sm" onclick="frameSet('${r.id}')">L'utiliser</button>`; }
 function lvlUpHtml(from,to){ const R=[]; for(let n=from+1;n<=to;n++) R.push(...LVL_TXT(n));
   return `<div class="bprog" style="text-align:left"><div style="font-weight:800;color:var(--gold)">Niveau ${to} atteint !</div>${R.map(r=>`<div class="row between" style="padding:6px 0;gap:8px;align-items:center"><span class="small">${esc(r.t)}</span>${rewardBtn(r)}</div>`).join("")}</div>`; }
-function xpWelcome(tries=0){ if(LAYERS.length||document.getElementById("tuto")||document.getElementById("wrap")||view==="seance"&&S.draft){ if(tries<20) setTimeout(()=>xpWelcome(tries+1),3000); return; }
+function xpWelcome(tries=0){ if(LAYERS.length||document.getElementById("fxdemo")||document.getElementById("tuto")||document.getElementById("wrap")||view==="seance"&&S.draft){ if(tries<20) setTimeout(()=>xpWelcome(tries+1),3000); return; }
   const X=xpCompute();
   if(!XS.welcomed){ XS.welcomed=1; XS.seenLvl=X.lvl; xsSave(); if(!S.log.length) return;
     openSheet(`<div style="text-align:center"><div class="kick" style="color:var(--gold)">NOUVEAU · NIVEAUX</div><div style="font-weight:800;font-size:56px;letter-spacing:-.04em;line-height:1;margin-top:6px">${X.lvl}</div><h2 style="margin-top:4px">Ton niveau</h2>
@@ -4172,6 +4193,57 @@ function xpWelcome(tries=0){ if(LAYERS.length||document.getElementById("tuto")||
      <button class="btn white block" style="margin-top:16px" onclick="closeModal();go('plus','recomp:themes')">Voir mes récompenses</button><button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--muted)" onclick="closeModal()">Plus tard</button>`); return; }
   if(X.lvl>(XS.seenLvl||1)){ const f=XS.seenLvl||1; XS.seenLvl=X.lvl; xsSave(); openSheet(`<h2>Bravo !</h2>${lvlUpHtml(f,X.lvl)}<button class="btn block" style="margin-top:12px" onclick="closeModal()">Fermer</button>`); }
 }
+
+// ---------- Carrousel des récompenses par niveau ----------
+const LVL_AT=n=>{ let t=0; for(let k=1;k<n;k++) t+=lvlCost(k); return t; };         // XP totale pour atteindre le niveau n
+function xpPace(X){ const from=addDays(todayStr(),-27); const xp=X.ev.filter(e=>e.d>=from).reduce((a,e)=>a+e.xp,0); return xp/4; }   // XP par semaine sur les 4 dernières semaines
+// mini écran « Séance » aux couleurs du thème (aperçu fixe)
+function thMini(k){ const t=THEMES[k], acc=t.acc||"#5EE6FF";
+  const card=k==="carbon"?"background:repeating-linear-gradient(45deg,#1b1d21 0 3px,#24272c 3px 6px);border-color:#3a3d44":k==="gold"?"box-shadow:0 0 0 1px rgba(255,205,110,.45);background:linear-gradient(160deg,rgba(255,214,130,.12),rgba(255,255,255,.03))":"";
+  const big=k==="gold"?"background:linear-gradient(180deg,#fff 30%,#F3D99A);-webkit-background-clip:text;background-clip:text;color:transparent":"";
+  return `<div class="thmini" style="background:${thPrev(k)}"><div class="thm-scr">
+   ${k==="noel"?`<div class="thm-garl">${[...Array(9)].map((_,i)=>`<i style="background:${["#FF4D5E","#FFD23B","#4DD08A","#5AA8FF"][i%4]}"></i>`).join("")}</div>`:""}
+   <div class="thm-top"><b>Push A</b><span style="${k==="gold"?"background:linear-gradient(180deg,#FFE9A8,#E2A93B);color:#2A1C00":k==="carbon"?"background:linear-gradient(180deg,#F4F6FA,#A9AFBA)":""}">Terminer</span></div>
+   <div class="thm-card" style="${card}">${k==="carbon"?`<div class="thm-leds">${[...Array(10)].map((_,i)=>`<i style="background:${i<6?(i<4?"#3BFF7A":"#FFD23B"):"#24262b"}"></i>`).join("")}</div>`:""}
+    <div class="thm-t" style="${k==="gold"?"color:#F3D99A":""}">Développé couché</div><div class="thm-big" style="${big}">102,5<small> kg</small></div>
+    <div class="thm-caps"><i class="on"></i><i class="on"></i><i></i></div></div>
+   <div class="thm-nav"><i style="background:${k==="hype"?"rgba(255,255,255,.12)":acc}"></i><i></i><i></i><i></i><i></i></div></div></div>`; }
+function lvlCarousel(X){ const pace=xpPace(X), me=SOC.prof||{name:"Toi"}; let h="";
+  for(let n=2;n<=LVL_MAX;n++){ const R=LVL_TXT(n), got=X.lvl>=n, need=LVL_AT(n)-X.total, wk=!got&&pace>0?Math.ceil(need/pace):null, th=R.find(r=>r.k==="theme");
+    const prev=th?thMini(th.id):(()=>{ const f=R.find(r=>r.k==="frame"), t=R.find(r=>r.k==="title");
+      return `<div class="thmini" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(255,200,87,.14),rgba(255,255,255,.02) 70%)">${frameWrap(avHtml({...me,frame:"none"},58),f?f.id:"none",58)}<div style="font-weight:800;margin-top:12px">${esc(me.name)}</div>${t?`<div style="font-size:13px;font-weight:800;color:var(--gold)">${esc(TITLES.find(x=>x.id===t.id).n)}</div>`:""}</div>`; })();
+    h+=`<div class="lvcard${n===X.lvl+1?" nx":""}" data-n="${n}"><div class="row between" style="align-items:baseline"><b style="font-size:20px;letter-spacing:-.02em">Niveau ${n}</b><span class="tiny" style="font-weight:800;color:${got?"var(--good)":"var(--muted)"}">${got?"débloqué":wk?`≈ ${wk} sem.`:`${fmt(need,0)} XP`}</span></div>
+     ${prev}<div style="margin-top:10px">${R.map(r=>`<div class="row between" style="gap:8px;align-items:center;padding:3px 0"><span class="small ell" style="font-weight:700">${esc(r.t)}</span>${r.k==="theme"?`<button class="btn sm" style="flex:none;padding:6px 10px" onclick="fxDemo('${r.id}')">${ic("play")} Aperçu</button>`:""}</div>`).join("")}</div>
+     ${got&&th&&th.id!==curTheme()?`<button class="btn white sm block" style="margin-top:8px" onclick="themeSet('${th.id}')">Activer le thème</button>`:""}
+     ${!got?`<div class="tiny muted" style="margin-top:8px">${fmt(Math.max(0,need),0)} XP restants${wk?" · à ton rythme actuel":""}</div>`:""}</div>`; }
+  return `<div class="lvc hscroll" id="lvc">${h}</div>`; }
+function lvcInit(X){ const c=$("#lvc"); if(!c) return; const t=c.querySelector(".lvcard.nx")||c.lastElementChild; if(t) c.scrollLeft=t.offsetLeft-c.offsetLeft-16; }
+
+// ---------- Aperçu animé de l'onglet Séance pour un thème ----------
+let _demo=null;
+function fxDemo(k){ fxDemoStop(); const t=THEMES[k], R0=document.documentElement, oldTh=R0.dataset.th, ins=document.body.classList.contains("insess");
+  R0.dataset.th=k; if(t.acc){ R0.style.setProperty("--tacc",t.acc); R0.style.setProperty("--taccT",t.accT); } document.body.classList.add("insess"); R0.classList.add("fxdemo");
+  const EX=[["Développé couché Smith","102,5",[8,8,7]],["Développé incliné haltères","34",[10,9,9]]];
+  const cardH=(e,done)=>`${k==="carbon"?`<div class="leds">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(10*done/3)?"on":""}" style="--lc:${i<4?"#3BFF7A":i<7?"#FFD23B":"#FF3B3B"}"></i>`).join("")}</div>`:""}
+    <div class="tiny muted">Exercice ${EX.indexOf(e)+1} / 5</div><div class="extitle">${e[0]}</div><div class="small muted">3 × 8–10 · repos 2:00</div>
+    <div class="big" style="margin-top:14px">${e[1]}<small> kg</small></div>
+    <div class="caps">${e[2].map((r,j)=>`<button class="cap ${j<done?"on":j===done?"next":""}">${j<done?r:"–"}<small>${j<done?"✓":"série "+(j+1)}</small></button>`).join("")}</div>`;
+  const D=document.createElement("div"); D.id="fxdemo"; D.style.cssText=cvars("push");
+  D.innerHTML=`<div class="stop" style="position:relative;margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px 8px"><div class="row between" style="align-items:center"><div><div class="tiny muted">Aperçu · thème ${esc(t.n)}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em">Push A</div></div><button class="endb">Terminer</button></div></div>
+   <div style="padding:0 14px"><div class="gl ecard exo" id="fxdC" style="position:relative;min-height:330px">${cardH(EX[0],0)}</div></div>
+   <div style="position:absolute;left:16px;right:16px;bottom:calc(var(--nb) + 12px);display:flex;gap:8px;z-index:3"><button class="btn grow" onclick="fxDemo('${k}')">${ic("refresh")} Revoir</button><button class="btn white grow" onclick="fxDemoStop()">Fermer</button></div>`;
+  document.body.appendChild(D); if(t.amb) THEMEFX.ambient(k); THEMEFX.garland(k==="noel");
+  const st={k,oldTh,ins,T:[]}; _demo=st; const at=(ms,f)=>st.T.push(setTimeout(()=>{ if(_demo===st) f(); },ms));
+  const ctx=(i,j)=>{ const card=$("#fxdC"); return {card,caps:[...card.querySelectorAll(".cap")],big:card.querySelector(".big"),endb:D.querySelector(".endb"),exName:EX[i][0],exi:i+1,exn:5,nsets:j,nplan:3,reps:EX[i][2].slice(0,j).reduce((a,b)=>a+b,0),setN:j-1}; };
+  const val=j=>{ $("#fxdC").innerHTML=cardH(EX[0],j); const c=ctx(0,j); THEMEFX.set(k,c,c.caps[j-1]); };
+  at(700,()=>val(1)); at(2400,()=>val(2)); at(4100,()=>val(3));
+  at(4400,()=>{ const c=ctx(0,3); const [sw,mode]=THEMEFX.exo(k,c);
+    at(sw,()=>{ const card=$("#fxdC"); if(mode==="instant"){ card.innerHTML=cardH(EX[1],0); return; }
+      card.animate([{transform:"none"},{transform:"translateX(-115%)"}],{duration:230,easing:"ease-in"}).onfinish=()=>{ card.innerHTML=cardH(EX[1],0); card.animate([{transform:"translateX(115%)"},{transform:"none"}],{duration:300,easing:"ease-out"}); }; });
+    at(Math.max(sw,1200)+1600,()=>{ const C={card:$("#fxdC"),caps:[],big:null,endb:D.querySelector(".endb"),exn:5,exi:5,nsets:15,reps:0,line:"52 min · 15 séries · 6,4 t",line2:"52 min · 15 séries · Push A",lineU:"52 MIN · 15 SÉRIES · 6,4 T",tons:6.4,sessU:"PUSH A",dateU:"APERÇU",stats3:[["52","min"],["15","séries"],["6,4","tonnes"]]};
+      const ms=THEMEFX.end(k,C); at(ms+300,()=>{ THEMEFX.wipe(); }); }); }); }
+function fxDemoStop(){ const st=_demo; _demo=null; const D=$("#fxdemo"); if(D) D.remove(); if(!st) return; st.T.forEach(clearTimeout); THEMEFX.wipe(); THEMEFX.ambient(null); _thAmb="";
+  const R0=document.documentElement; R0.classList.remove("fxdemo"); if(!st.ins) document.body.classList.remove("insess"); themeApply(); }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
