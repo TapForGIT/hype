@@ -567,7 +567,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.53";
+const APP_VERSION = "2.54";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -803,6 +803,9 @@ function lastProgChip(ex){
 const STATUS = [["●","Pas assez de données",""],["●","Progression","good"],["●","Stable","stable"],["●","Stagnation","bad"]];
 const statusChip = st => `<span class="chip ${STATUS[st.code][2]}">${STATUS[st.code][0]} ${STATUS[st.code][1]}</span>`;
 
+// Charges alignées sur le pas de l'exercice (machine de 2,5 en 2,5, haltères de 2 en 2…)
+const stepUp=(top,inc)=>{ let w=(Math.floor(top/inc+1e-9)+1)*inc; if(w-top<inc/2-1e-9) w+=inc; return Math.round(w*100)/100; };
+const stepDown=(top,inc,n)=>Math.max(0,Math.round((Math.ceil(top/inc-1e-9)-n)*inc*100)/100);
 // Conseil de surcharge progressive (double progression)
 function advice(line){
   const h = hist(line.ex);
@@ -811,12 +814,12 @@ function advice(line){
   }
   const last = h[h.length-1];
   if(!last.top) return last.minr>=line.rmax ? {txt:"⬆️ Ajoute du lest ou ralentis le mouvement", w:null} : {txt:"➡️ +1 rep sur chaque série", w:null};
-  if(last.minr>=line.rmax){ const w=Math.round((last.top+incFor(line.ex))*100)/100; return {txt:`⬆️ Monte à ${fmt(w,2)} kg (vise ${line.rmin}+ reps)`, w, up:true}; }
+  if(last.minr>=line.rmax){ const w=stepUp(last.top,incFor(line.ex)); return {txt:`⬆️ Monte à ${fmt(w,2)} kg (vise ${line.rmin}+ reps)`, w, up:true}; }
   // Trop lourd : séries à la charge de travail sous le minimum de la fourchette → on baisse (comme on monte quand c'est trop facile)
   const atTop=last.sets.filter(x=>num(x.r)>0 && (num(x.w)||0)===last.top).map(x=>num(x.r)), miss=atTop.filter(r=>r<line.rmin);
   if(miss.length){
     const gap=line.rmin-Math.min(...miss), onlyLast=miss.length===1 && atTop[atTop.length-1]<line.rmin && gap===1 && atTop.length>1;
-    if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; let w=Math.max(0,Math.round((last.top-steps*inc)*100)/100);
+    if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; let w=stepDown(last.top,inc,steps);
       const okW=last.sets.filter(x=>num(x.r)>=line.rmin && (num(x.w)||0)<last.top).map(x=>num(x.w)||0); if(okW.length) w=Math.max(...okW);
       if(w>0) return {txt:`⬇️ Trop lourd : baisse à ${fmt(w,2)} kg (vise ${line.rmin}-${line.rmax} reps)`, w, down:true}; }
     return {txt:`➡️ Garde ${fmt(last.top,2)} kg, vise ${line.rmin} reps partout`, w:last.top};
@@ -1368,6 +1371,11 @@ function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.
   setTimeout(()=>{ car.style.scrollSnapType="none"; car.scrollLeft=i*car.clientWidth; car.style.scrollSnapType=""; car.style.opacity="1"; sess3DMount(i); if(Timer.end) Timer.tick(); },150); }
 function finSheet(){ openSheet(bilanHtml(true),{style:cvars(typeOf(S.draft.session))}); }
 
+// Le pas de charge d'un exercice a changé : les séries pas encore faites qui suivaient l'ancien conseil prennent le nouveau
+function incChanged(exName,oldRef){ const d=S.draft; if(!d) return; let ch=false;
+  d.entries.forEach(e=>{ if(e.ex!==exName) return; const nr=refW(e); if(nr==null||oldRef==null||Math.abs(nr-oldRef)<1e-9) return;
+    e.sets.forEach(x=>{ if(!x.done&&Math.abs((num(x.w)||0)-oldRef)<1e-9){ x.w=wstr(nr); ch=true; } }); });
+  if(ch){ save(); if(view==="seance") setTimeout(render,0); } }
 /* Saisie d'une série : carrousels reps + charge */
 const STEPS=[0.5,1,1.25,2,2.5,5];
 function setWheelSheet(o){
@@ -1395,7 +1403,12 @@ function setWheelSheet(o){
       onTapCenter:()=>{ const v=num(prompt("Charge (kg)",fmt(w,2))); if(v!==null&&v>=0){ w=Math.round(v*100)/100; buildW(); } }});
     requestAnimationFrame(()=>WW.to(w)); };
   const pills=()=>{ el.querySelector("#stp").innerHTML=STEPS.map(s=>`<button class="${s===step?"on":""}" data-s="${s}">${fmt(s,2)}</button>`).join("");
-    el.querySelectorAll("#stp button").forEach(b=>b.onclick=()=>{ step=+b.dataset.s; const ex=S.exercises.find(x=>x.name===o.ex); if(ex){ ex.inc=step; save(); } pills(); buildW(); }); };
+    el.querySelectorAll("#stp button").forEach(b=>b.onclick=()=>{ step=+b.dataset.s; const ex=S.exercises.find(x=>x.name===o.ex);
+      if(ex){ const e=S.draft&&S.draft.entries.find(x=>x.ex===o.ex), old=e?refW(e):null; ex.inc=step; incChanged(o.ex,old);
+        // le poids conseillé suit le nouveau pas ; si on était dessus, la charge choisie aussi
+        if(e){ const nr=refW(e); if(o.ref!=null&&Math.abs(w-o.ref)<1e-9&&nr!=null) w=nr; o.ref=nr; const lb=el.querySelectorAll(".lb")[1]; if(lb&&nr!=null) lb.lastElementChild.innerHTML=`conseillée ${fmt(nr,2)} <span style="color:var(--c)">●</span>`; }
+        save(); }
+      pills(); buildW(); lab(); }); };
   pills(); buildW(); requestAnimationFrame(()=>WR.to(r));
   el.querySelector("#bOk").onclick=()=>{ closeLayer(L); o.onOk(w,r); };
   if(o.onErase) el.querySelector("#bE").onclick=()=>{ closeLayer(L); o.onErase(); };
@@ -2085,7 +2098,8 @@ function saveEx(i){
       S.log.forEach(s=>s.entries.forEach(x=>{ if(x.ex===old) x.ex=n; }));
       if(S.draft) S.draft.entries.forEach(x=>{ if(x.ex===old) x.ex=n; if(x.line.ex===old) x.line.ex=n; if(x.line.alt===old) x.line.alt=n; });
     }
-    S.exercises[i]=e;
+    const de=S.draft&&S.draft.entries.find(x=>x.ex===n), oldRef=de?refW(de):null;
+    S.exercises[i]=e; if(de) incChanged(n,oldRef);
   } else S.exercises.push(e);
   invalidate(); save(); closeModal(); render(); toast("Exercice enregistré");
 }
@@ -3295,10 +3309,11 @@ function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; 
 // jeton gardé en mémoire : quand l'appli passe en arrière-plan, l'envoi doit partir tout de suite
 function restTok(){ if(!socOn()||!_fb) return; if(Date.now()-_rsTokAt<20*60000&&_rsTok) return; _fb.token().then(t=>{ _rsTok=t; _rsTokAt=Date.now(); restSync(); }).catch(()=>{}); }
 function restSync(){ const at=restWanted(); if(Math.abs(at-_rsSent)<1000) return; if(!_rsTok){ restTok(); return; }
-  _rsSent=at; if(at) _rsBody=restText();
+  _rsSent=at; if(at) _rsBody=restText(); restBanner(at);
   try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:_rsBody})}).catch(()=>{ _rsSent=-1; }); }catch(e){ _rsSent=-1; } }
 ["start","add","stop"].forEach(k=>{ const f=Timer[k]; Timer[k]=function(){ const r=f.apply(this,arguments); if(k==="start") restTok(); setTimeout(restSync,0); return r; }; });
-go=(f=>function(){ const r=f.apply(this,arguments); restSync(); return r; })(go);
+// en quittant l'onglet Social, on revient à son accueil la prochaine fois (pas à « Mes amis » ni à la fiche d'un ami)
+go=(f=>function(v){ if(view==="plus"&&v!=="plus") sub.plus=""; const r=f.apply(this,arguments); restSync(); return r; })(go);
 document.addEventListener("visibilitychange",()=>{ restSync(); if(document.visibilityState==="visible") restTok(); });
 window.addEventListener("pagehide",restSync);
 
@@ -3320,6 +3335,13 @@ function setpSwipe(P){ let g=null;
     P.style.transition=""; P.style.transform="";
     if(dx>100||fast) go("plus",""); };
   P.addEventListener("touchend",end); P.addEventListener("touchcancel",end); }
+
+// Pendant le repos, hors de l'écran Séance : notification fixe « Repos en cours · fin vers … » (remplacée à la fin par « Repos terminé »)
+function restBanner(at){ if(!("serviceWorker" in navigator)||pushState()!=="on") return;
+  navigator.serviceWorker.ready.then(reg=>{
+    if(at) return reg.showNotification("Repos en cours ⏱️",{body:`Fin vers ${hhmm(at)} · ${_rsBody}`,tag:"rest",silent:true,data:{url:"./index.html"}});
+    return reg.getNotifications({tag:"rest"}).then(ns=>ns.forEach(n=>n.close()));
+  }).catch(()=>{}); }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
