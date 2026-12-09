@@ -456,6 +456,11 @@ html[data-th=sakura] body.insess .ecard.exo{box-shadow:0 0 0 1px rgba(255,158,19
 #fxdemo{position:fixed;inset:0;z-index:43;background:var(--bg);overflow:hidden}
 #fxdemo .ecard{min-height:330px}
 html.fxdemo #fxamb,html.fxdemo #fxgarl{z-index:44}
+/* aperçu : fausse barre d'onglets identique à la vraie (neutre, comme en séance) */
+.fxdnav{position:absolute;left:16px;right:16px;bottom:var(--nb);max-width:560px;margin:0 auto;display:flex;border-radius:99px;background:#16161E;border:.5px solid var(--gb);padding:4px;z-index:3}
+.fxdnav span{flex:1;display:flex;align-items:center;justify-content:center;padding:11px 0;color:var(--muted);position:relative;z-index:1}
+.fxdnav span svg.i{font-size:24px}.fxdnav span.on{color:#fff}
+.fxdnav .npill{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/5);border-radius:99px;background:rgba(255,255,255,.1)}
 </style>
 </head>
 <body>
@@ -647,7 +652,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.60";
+const APP_VERSION = "2.61";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3513,7 +3518,7 @@ function bolt(x0,col,ms=420){ let x=x0,y=-10,pts=[[x,y]]; while(y<PH.clientHeigh
  const path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(0)+" "+p[1].toFixed(0)).join(" ");
  el(`<svg width="100%" height="100%"><path d="${path}" stroke="${col}" stroke-width="10" fill="none" opacity=".35" stroke-linejoin="round"/><path d="${path}" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>`,"inset:0;filter:drop-shadow(0 0 12px "+col+")",ms); }
 function flash(col,ms=160,op=.5){ const d=el("",`inset:0;background:${col};opacity:${op};transition:opacity ${ms}ms`,ms+50); requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.opacity=0)); }
-function shake(){ const s=$("#view"); s.classList.remove("fxshake"); void s.offsetWidth; s.classList.add("fxshake"); }
+function shake(){ const s=C.scr||$("#view"); s.classList.remove("fxshake"); void s.offsetWidth; s.classList.add("fxshake"); }
 function capXY(c){ const r=c.getBoundingClientRect(), p=PH.getBoundingClientRect(); return [r.left-p.left+r.width/2, r.top-p.top+r.height/2]; }
 // Eau : bord supérieur (et inférieur à la sortie) en vagues, dégradé de profondeur
 function water(o){ const W=PH.clientWidth,H=PH.clientHeight, c=document.createElement("canvas"), d=DPR(); c.width=W*d; c.height=H*d; c.style.cssText="position:absolute;inset:0;width:100%;height:100%"; ov.appendChild(c);
@@ -3613,7 +3618,7 @@ const FX={
     c.animate([{filter:"brightness(2.2) saturate(1.4)",boxShadow:`0 0 40px 10px rgba(${VC.r},.9)`},{filter:"brightness(1)",boxShadow:`0 0 0 0 rgba(${VC.r},0)`}],{duration:700,easing:"ease-out"}); },140); },
   // Exercice : grand éclair sur la carte, la carte est parcourue d'arcs, puis elle part à gauche dans une traînée électrique
   exo:()=>{ const c=C.card, r=c.getBoundingClientRect(), p=PH.getBoundingClientRect(), x0=r.left-p.left, y0=r.top-p.top;
-   const sc=$("#view"); sc.animate([{filter:"brightness(1)"},{filter:"brightness(.35)",offset:.15},{filter:"brightness(.35)",offset:.8},{filter:"brightness(1)"}],{duration:1100});
+   const sc=C.scr||$("#view"); sc.animate([{filter:"brightness(1)"},{filter:"brightness(.35)",offset:.15},{filter:"brightness(.35)",offset:.8},{filter:"brightness(1)"}],{duration:1100});
    strike(R(120,260),-10,x0+r.width*R(.35,.65),y0+r.height*.45,{w:1.6,dur:600,branches:6});
    setTimeout(()=>{ flash("#fff",150,.6); shake(); shockwave(x0+r.width/2,y0+r.height*.45,260); arcsAround(x0,y0,r.width,r.height,26,850);
     burst(x0+r.width/2,y0+r.height*.45,40,{t:"spark",c:[VC.a,"#fff",VC.b],g:.1,smin:4,smax:12}); },150);
@@ -3650,8 +3655,8 @@ const FX={
    // le contenu de la carte s'éteint, la coche néon s'allume au centre, puis on passe à l'exercice suivant
    [...c.children].forEach(k=>k.animate([{opacity:1},{opacity:1,offset:.35},{opacity:.12,offset:.45},{opacity:.12,offset:.97},{opacity:1}],{duration:2250}));
    setTimeout(()=>{ const r=c.getBoundingClientRect(),p=PH.getBoundingClientRect(); neonCheck(r.left-p.left+r.width/2,r.top-p.top+r.height/2); },780); },
-  end:()=>{ const s=$("#view"); s.style.transition="filter .35s"; s.style.filter="brightness(.12)";
-   const els=[C.card,...C.caps,C.endb,$("#nav")].filter(Boolean);
+  end:()=>{ const s=C.scr||$("#view"); s.style.transition="filter .35s"; s.style.filter="brightness(.12)";
+   const els=[C.card,...C.caps,C.endb,C.nav!==undefined?C.nav:$("#nav")].filter(Boolean);
    setTimeout(()=>neonTrace(els,["#FF4FD8","#9B5CFF","#4FD8FF"],700,2400,120),350);
    setTimeout(()=>{ s.style.filter="brightness(.55) saturate(1.3)"; },1500); setTimeout(()=>{ s.style.filter=""; },3000); }},
  mono:{ swap:[800,"instant"],
@@ -3947,12 +3952,12 @@ FX.voltr=FX.volt;
 const END_MS={hype:1600,volt:3700,sunset:2700,sakura:3700,ocean:3100,ramen:3600,neon:3100,voltr:3700,mono:3000,fw:3900,carbon:3700,gold:3800,halloween:3800,paques:3800,noel:3900};
 function setVC(k){ VC=k==="voltr"?{a:"#FF3B3B",b:"#FF8A7A",c:"#FFE1DC",r:"255,59,59"}:{a:"#C8F542",b:"#E9FF9A",c:"#F6FFD9",r:"200,245,66"}; }
 let wipeT=null;
-function prep(k,ctx){ fit(); C=ctx; setVC(k); clearTimeout(wipeT); wipeT=setTimeout(wipe,k==="end"?12000:6000); }
+function prep(ph,ctx,th){ fit(); C=ctx; setVC(th); clearTimeout(wipeT); wipeT=setTimeout(wipe,ph==="end"?12000:6000); }
 return {
- set(k,ctx,cap){ const f=FX[k]; if(!f||!f.set||!cap) return; prep("set",ctx); try{ f.set(cap); }catch(e){} },
- exo(k,ctx){ const f=FX[k]; if(!f||!f.exo) return [700,"slide"]; prep("exo",ctx); try{ f.exo(); }catch(e){} return f.swap||[700,"slide"]; },
- end(k,ctx){ const f=FX[k]; if(!f||!f.end) return 0; prep("end",ctx); try{ f.end(); }catch(e){ return 0; } return END_MS[k]||3000; },
- wipe(){ wipe(); $("#view").style.filter=""; },
+ set(k,ctx,cap){ const f=FX[k]; if(!f||!f.set||!cap) return; prep("set",ctx,k); try{ f.set(cap); }catch(e){} },
+ exo(k,ctx){ const f=FX[k]; if(!f||!f.exo) return [700,"slide"]; prep("exo",ctx,k); try{ f.exo(); }catch(e){} return f.swap||[700,"slide"]; },
+ end(k,ctx){ const f=FX[k]; if(!f||!f.end) return 0; prep("end",ctx,k); try{ f.end(); }catch(e){ return 0; } return END_MS[k]||3000; },
+ wipe(){ wipe(); $("#view").style.filter=""; const d=$("#fxdscr"); if(d) d.style.filter=""; },
  ambient(k){ ambient(k); }, garland(on){ garland(on); },
  hasSet(k){ return !!(FX[k]&&FX[k].set); }
 };
@@ -4231,18 +4236,18 @@ function fxDemo(k){ fxDemoStop(); const t=THEMES[k], R0=document.documentElement
     <div class="big" style="margin-top:14px">${e[1]}<small> kg</small></div>
     <div class="caps">${e[2].map((r,j)=>`<button class="cap ${j<done?"on":j===done?"next":""}">${j<done?r:"–"}<small>${j<done?"✓":"série "+(j+1)}</small></button>`).join("")}</div>`;
   const D=document.createElement("div"); D.id="fxdemo"; D.style.cssText=cvars("push")+(t.acc?`;--c:${t.acc};--on:${t.accT};--soft:${t.acc}26`:"");   // dans l'aperçu, les pastilles prennent la couleur du thème
-  D.innerHTML=`<div class="stop" style="position:relative;margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px 8px"><div class="row between" style="align-items:center"><div><div class="tiny muted">Aperçu · thème ${esc(t.n)}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em">Push A</div></div><button class="endb">Terminer</button></div></div>
-   <div style="padding:0 14px"><div class="gl ecard exo" id="fxdC" style="position:relative;min-height:330px">${cardH(EX[0],0)}</div></div>
-   <div style="position:absolute;left:16px;right:16px;bottom:calc(var(--nb) + 12px);display:flex;gap:8px;z-index:3"><button class="btn grow" onclick="fxDemo('${k}')">${ic("refresh")} Revoir</button><button class="btn white grow" onclick="fxDemoStop()">Fermer</button></div>`;
+  D.innerHTML=`<div id="fxdscr"><div class="stop" style="position:relative;margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px 8px"><div class="row between" style="align-items:center"><div><div class="tiny muted">Aperçu · thème ${esc(t.n)}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em">Push A</div></div><div class="row" style="gap:6px"><button class="btn sm" onclick="fxDemo('${k}')">${ic("refresh")} Revoir</button><button class="btn sm white" onclick="fxDemoStop()">Fermer</button></div></div></div>
+   <div style="padding:0 14px"><div class="gl ecard exo" id="fxdC" style="position:relative;min-height:330px">${cardH(EX[0],0)}</div></div></div>
+   <div class="fxdnav" id="fxdN"><i class="npill"></i>${["barbell","calendar","chart","list","users"].map((n,j)=>`<span class="${j?"":"on"}">${ic(n)}</span>`).join("")}</div>`;
   document.body.appendChild(D); if(t.amb) THEMEFX.ambient(k); THEMEFX.garland(k==="noel");
   const st={k,oldTh,ins,T:[]}; _demo=st; const at=(ms,f)=>st.T.push(setTimeout(()=>{ if(_demo===st) f(); },ms));
-  const ctx=(i,j)=>{ const card=$("#fxdC"); return {card,caps:[...card.querySelectorAll(".cap")],big:card.querySelector(".big"),endb:D.querySelector(".endb"),exName:EX[i][0],exi:i+1,exn:5,nsets:j,nplan:3,reps:EX[i][2].slice(0,j).reduce((a,b)=>a+b,0),setN:j-1}; };
+  const ctx=(i,j)=>{ const card=$("#fxdC"); return {scr:$("#fxdscr"),nav:$("#fxdN"),card,caps:[...card.querySelectorAll(".cap")],big:card.querySelector(".big"),endb:null,exName:EX[i][0],exi:i+1,exn:5,nsets:j,nplan:3,reps:EX[i][2].slice(0,j).reduce((a,b)=>a+b,0),setN:j-1}; };
   const val=j=>{ $("#fxdC").innerHTML=cardH(EX[0],j); const c=ctx(0,j); THEMEFX.set(k,c,c.caps[j-1]); };
   at(700,()=>val(1)); at(2400,()=>val(2)); at(4100,()=>val(3));
   at(4400,()=>{ const c=ctx(0,3); const [sw,mode]=THEMEFX.exo(k,c);
     at(sw,()=>{ const card=$("#fxdC"); if(mode==="instant"){ card.innerHTML=cardH(EX[1],0); return; }
       card.animate([{transform:"none"},{transform:"translateX(-115%)"}],{duration:230,easing:"ease-in"}).onfinish=()=>{ card.innerHTML=cardH(EX[1],0); card.animate([{transform:"translateX(115%)"},{transform:"none"}],{duration:300,easing:"ease-out"}); }; });
-    at(Math.max(sw,1200)+1600,()=>{ const C={card:$("#fxdC"),caps:[],big:null,endb:D.querySelector(".endb"),exn:5,exi:5,nsets:15,reps:0,line:"52 min · 15 séries · 6,4 t",line2:"52 min · 15 séries · Push A",lineU:"52 MIN · 15 SÉRIES · 6,4 T",tons:6.4,sessU:"PUSH A",dateU:"APERÇU",stats3:[["52","min"],["15","séries"],["6,4","tonnes"]]};
+    at(Math.max(sw,1200)+1600,()=>{ const C={scr:$("#fxdscr"),nav:$("#fxdN"),card:$("#fxdC"),caps:[],big:null,endb:null,exn:5,exi:5,nsets:15,reps:0,line:"52 min · 15 séries · 6,4 t",line2:"52 min · 15 séries · Push A",lineU:"52 MIN · 15 SÉRIES · 6,4 T",tons:6.4,sessU:"PUSH A",dateU:"APERÇU",stats3:[["52","min"],["15","séries"],["6,4","tonnes"]]};
       const ms=THEMEFX.end(k,C); at(ms+300,()=>{ THEMEFX.wipe(); }); }); }); }
 function fxDemoStop(){ const st=_demo; _demo=null; const D=$("#fxdemo"); if(D) D.remove(); if(!st) return; st.T.forEach(clearTimeout); THEMEFX.wipe(); THEMEFX.ambient(null); _thAmb="";
   const R0=document.documentElement; R0.classList.remove("fxdemo"); if(!st.ins) document.body.classList.remove("insess"); themeApply(); }
