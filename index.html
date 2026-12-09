@@ -647,7 +647,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.59";
+const APP_VERSION = "2.60";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3506,7 +3506,9 @@ function wipe(){ P=[]; if(raf){ cancelAnimationFrame(raf); raf=null; } cx.setTra
 function add(arr){ P.push(...arr); if(!raf) raf=requestAnimationFrame(loop); }
 const R=(a,b)=>a+Math.random()*(b-a);
 function burst(x,y,n,o){ const a=[]; for(let i=0;i<n;i++){ const an=R(0,6.28), sp=R(o.smin||2,o.smax||6); a.push({x,y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-(o.up||0),g:o.g??.15,life:R(30,60),fade:25,t:o.t,c:o.c[i%o.c.length],r:R(3,6),vr:R(-.2,.2)}); } add(a); }
-function el(html,css,ms){ const d=document.createElement("div"); d.style.cssText="position:absolute;"+css; d.innerHTML=html; ov.appendChild(d); setTimeout(()=>d.remove(),ms); return d; }
+function el(html,css,ms){ const d=document.createElement("div"); d.style.cssText="position:absolute;"+css; d.innerHTML=html; ov.appendChild(d); setTimeout(()=>d.remove(),ms);
+ // v2.60 : l'animation garde sa dernière image jusqu'à la suppression (sinon l'élément réapparaît une fraction de seconde : clignotement)
+ const a0=d.animate.bind(d); d.animate=(k,o)=>a0(k,typeof o==="number"?{duration:o,fill:"forwards"}:{fill:"forwards",...o}); return d; }
 function bolt(x0,col,ms=420){ let x=x0,y=-10,pts=[[x,y]]; while(y<PH.clientHeight){ y+=R(30,60); x+=R(-40,40); pts.push([x,y]); }
  const path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(0)+" "+p[1].toFixed(0)).join(" ");
  el(`<svg width="100%" height="100%"><path d="${path}" stroke="${col}" stroke-width="10" fill="none" opacity=".35" stroke-linejoin="round"/><path d="${path}" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>`,"inset:0;filter:drop-shadow(0 0 12px "+col+")",ms); }
@@ -4228,7 +4230,7 @@ function fxDemo(k){ fxDemoStop(); const t=THEMES[k], R0=document.documentElement
     <div class="tiny muted">Exercice ${EX.indexOf(e)+1} / 5</div><div class="extitle">${e[0]}</div><div class="small muted">3 × 8–10 · repos 2:00</div>
     <div class="big" style="margin-top:14px">${e[1]}<small> kg</small></div>
     <div class="caps">${e[2].map((r,j)=>`<button class="cap ${j<done?"on":j===done?"next":""}">${j<done?r:"–"}<small>${j<done?"✓":"série "+(j+1)}</small></button>`).join("")}</div>`;
-  const D=document.createElement("div"); D.id="fxdemo"; D.style.cssText=cvars("push");
+  const D=document.createElement("div"); D.id="fxdemo"; D.style.cssText=cvars("push")+(t.acc?`;--c:${t.acc};--on:${t.accT};--soft:${t.acc}26`:"");   // dans l'aperçu, les pastilles prennent la couleur du thème
   D.innerHTML=`<div class="stop" style="position:relative;margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px 8px"><div class="row between" style="align-items:center"><div><div class="tiny muted">Aperçu · thème ${esc(t.n)}</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em">Push A</div></div><button class="endb">Terminer</button></div></div>
    <div style="padding:0 14px"><div class="gl ecard exo" id="fxdC" style="position:relative;min-height:330px">${cardH(EX[0],0)}</div></div>
    <div style="position:absolute;left:16px;right:16px;bottom:calc(var(--nb) + 12px);display:flex;gap:8px;z-index:3"><button class="btn grow" onclick="fxDemo('${k}')">${ic("refresh")} Revoir</button><button class="btn white grow" onclick="fxDemoStop()">Fermer</button></div>`;
