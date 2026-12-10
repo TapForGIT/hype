@@ -473,6 +473,10 @@ html.fxdemo #fxamb,html.fxdemo #fxgarl{z-index:44}
 .dinp{background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:12px 14px;color:#fff;font-size:15px;font-family:inherit}
 /* v2.62 : les pastilles de séries validées prennent la couleur du thème (HYPE garde la couleur de la séance) */
 html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--taccT)}
+/* notation des poids (v2.65) */
+.wmb{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:99px;border:.5px solid var(--tb);background:var(--tile);color:var(--muted);font:700 12px inherit;font-family:inherit;white-space:nowrap;flex:none}
+.wmb.on{color:#fff;border-color:rgba(255,255,255,.35)}
+.wmbase{display:flex;align-items:center;gap:6px;margin-top:6px}.wmbase input{width:64px;padding:6px 8px;text-align:center}
 </style>
 </head>
 <body>
@@ -664,7 +668,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.64";
+const APP_VERSION = "2.65";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1392,7 +1396,7 @@ function pageHtml(e,i){
     <div class="row between"><span class="tiny muted">Exercice ${i+1} / ${d.entries.length}</span><span class="row" style="gap:6px">${infoBtn(e.ex)}<button class="ib sm" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></span></div>
     ${typeof ledsHtml==="function"?ledsHtml(e):""}<div class="extitle">${esc(e.ex)}</div>
     <div class="small muted">${l.sets} × ${l.rmin}–${l.rmax} · repos ${mmss(l.rest||S.settings.rest)}</div>
-    <div class="row between" style="align-items:center;gap:10px;margin-top:14px"><div class="big">${big}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:none"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
+    <div class="row between" style="align-items:center;gap:10px;margin-top:14px"><div><div class="big">${big}</div>${typeof wmRow==="function"?wmRow(e.ex,bw):""}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:none"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
     ${advTile(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
     <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`,prevReps(s,j))).join("")}</div>
@@ -2052,7 +2056,7 @@ function editLine(k, i){
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
     <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
     <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div><div class="wheel" id="leW"></div><div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
-    <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif"></div><div><label>Réglages machine</label><input id="leRg" value="${esc(LE.reglages)}" placeholder="siège 4…"></div></div>
+    <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><div class="row" style="gap:6px;align-items:stretch"><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif" style="min-width:0;flex:1">${typeof wmBtn==="function"?wmBtn(LE.ex,true):""}</div>${typeof wmBase==="function"?wmBase(LE.ex):""}</div><div><label>Réglages machine</label><input id="leRg" value="${esc(LE.reglages)}" placeholder="siège 4…"></div></div>
     <label>Alternative si la machine est prise</label><button class="btn block" style="justify-content:space-between;border-radius:14px" onclick="pickExercise('Alternative',LE.alt,x=>{ LE.alt=x; $('#leA').textContent=x||'Aucune'; },true)"><span id="leA" class="ell">${esc(LE.alt||"Aucune")}</span>${ic("chevR")}</button>
     <label>Note</label><input id="leNo" value="${esc(LE.notes)}" placeholder="Pause d'1 s en haut…">
     <div class="row" style="margin-top:18px">${i>=0?`<button class="btn danger" style="flex:1" onclick="delLine(${k},${i})">Retirer</button>`:""}<button class="btn main" style="flex:1.6;font-size:16px" onclick="saveLine(${k},${i})">Enregistrer</button></div>`,
@@ -3103,8 +3107,8 @@ function socPrivRow(){ return SL.uid?plusRow("lock","#4ADE80","Confidentialité"
 function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(), rec={}; let mRec=0, lastRec=null;
   const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
   for(const ex in H){ let top=null; for(const x of H[ex]){ if(x.date.startsWith(ym)&&isProg(x.rec)) mRec++;
-      if(!top||x.perf>top.perf) top=x; if(x.rec==="pr"&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:b.w,r:b.r,date:x.date}; } }
-    const b=top&&bestSet(top.sets); if(b) rec[ex]=[b.w,b.r,Math.round(top.perf*10)/10]; }
+      if(!top||x.perf>top.perf) top=x; if(x.rec==="pr"&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w),r:b.r,date:x.date}; } }
+    const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10]; } }
   const l=log[log.length-1];
   const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
   return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live}; }
@@ -4290,10 +4294,10 @@ const friendOf=uid=>(SOC.friends||[]).find(f=>f.uid===uid)||(SL.friends||[]).fin
 
 // ---------- Activité : enregistrée à la fin d'une séance ----------
 function socActivity(rec){ if(!SL.uid) return; const at=Date.now(), n=rec.entries.reduce((a,e)=>a+e.sets.length,0);
-  if(!n) return; const ton=rec.entries.reduce((t,e)=>t+volOf(e.sets),0), mins=rec.start?Math.round((at-rec.start)/60000):null;
+  if(!n) return; const ton=rec.entries.reduce((t,e)=>t+volTot(e),0), mins=rec.start?Math.round((at-rec.start)/60000):null;
   const ups=[]; rec.entries.forEach(e=>{ const w=Math.max(0,...e.sets.map(s=>+s.w||0)); if(!w) return;
     const prev=sortedLog().filter(s=>s.id!==rec.id&&s.date<=rec.date).reverse().find(s=>s.entries.some(x=>x.ex===e.ex&&x.sets.length));
-    if(!prev) return; const pw=Math.max(0,...prev.entries.find(x=>x.ex===e.ex).sets.map(s=>+s.w||0)); if(pw>0&&w>pw) ups.push({ex:e.ex,a:pw,b:w}); });
+    if(!prev) return; const pw=Math.max(0,...prev.entries.find(x=>x.ex===e.ex).sets.map(s=>+s.w||0)); if(pw>0&&w>pw) ups.push({ex:e.ex,a:wTot(e.ex,pw),b:wTot(e.ex,w)}); });
   const sess=rec.session==="Libre"?"Séance libre":rec.session;
   SL.acts=(SL.acts||[]).concat([{at,t:"sess",s:sess,n,m:mins,ton:Math.round(ton)}],ups.slice(0,3).map((u,i)=>({at:at+i+1,t:"up",ex:u.ex,a:u.a,b:u.b}))).slice(-20); slSave();
   socPushSoon(1500);
@@ -4383,7 +4387,7 @@ const duelList=()=>Object.values(SL.duels||{});
 function duelMine(d){ const a=d.start, b=Math.min(Date.now(),d.end), inW=s=>{ const t=s.start||toDate(s.date).getTime()+12*3600e3; return t>=a&&t<b; };
   if(d.type==="reg") return sortedLog().filter(s=>inW(s)&&s.entries.some(e=>e.sets.length)).length;
   if(d.type==="prog"){ const da=new Date(a).toISOString().slice(0,10), db=new Date(b).toISOString().slice(0,10); return xpCompute().ev.filter(e=>e.k==="prog"&&e.d>=da&&e.d<=db).length; }
-  if(d.type==="vol"){ const X=xpCompute(), bw=X.x.bw||80, t=sortedLog().filter(inW).reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0); return Math.round(t/bw*10)/10; }
+  if(d.type==="vol"){ const X=xpCompute(), bw=X.x.bw||80, t=sortedLog().filter(inW).reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volTot(e),0),0); return Math.round(t/bw*10)/10; }
   if(d.type==="ex"){ const h=(allHist()[d.ex]||[]); const before=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&!inW(s)&&(s.start||toDate(s.date).getTime())<a; }).map(x=>x.perf));
     const inn=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&inW(s); }).map(x=>x.perf)); return before>0&&inn>0?Math.max(0,Math.round((inn/before-1)*1000)/10):0; }
   return 0; }
@@ -4479,6 +4483,24 @@ function nsendSet(k){ SL.nsend=NSEND(); SL.nsend[k]=!SL.nsend[k]; slSave(); }
 async function nrcSet(k){ if(!socOn()||!SOC.prof) return; const r=NRC(SOC.prof); r[k]=!r[k]; const np={...SOC.prof,nrc:r}; SOC.prof=np; SL.prof=np; slSave();
   try{ await _fb.set("users/"+SOC.user.uid,np); }catch(e){ toast(socErr(e)); } }
 
+/* =====================================================================
+   16. NOTATION DES POIDS, PAR EXERCICE (v2.65)
+   total = poids total (barre/machine comprise) · side = poids ajouté d'un côté · added = poids total ajouté (sans barre/machine)
+   Tes séances restent écrites comme tu les notes ; la conversion sert à comparer avec tes amis.
+   ===================================================================== */
+const WM=["total","side","added"], WM_L={total:"Poids total",side:"Par côté",added:"Total ajouté"}, WM_D={total:"barre ou machine comprise",side:"ajouté d'un seul côté",added:"ajouté des deux côtés, sans la barre"};
+const wmOf=ex=>(S.wmode&&S.wmode[ex])||"total";
+const wBase=ex=>S.wbase&&S.wbase[ex]!=null?+S.wbase[ex]:20;
+function wTot(ex,w){ w=+w||0; if(w<=0) return w; const m=wmOf(ex); return m==="side"?wBase(ex)+2*w:m==="added"?wBase(ex)+w:w; }
+const volTot=e=>e.sets.reduce((t,s)=>t+wTot(e.ex,num(s.w)||0)*(num(s.r)||0),0);
+function wmBtn(ex,prog){ const m=wmOf(ex); return `<button class="wmb${m!=="total"?" on":""}" data-ex="${esc(ex)}" onclick="wmCycle(this,${prog?1:0})">${ic("refresh","font-size:13px")} ${WM_L[m]}</button>`; }
+function wmBase(ex){ const m=wmOf(ex); return `<div class="wmbase" style="${m==="total"?"display:none":""}"><span class="tiny muted">Barre / machine à vide</span><input inputmode="decimal" value="${fmt(wBase(ex),2)}" onchange="wmBaseSet(this)" data-ex="${esc(ex)}"><span class="tiny muted">kg</span></div>`; }
+function wmRow(ex,w){ const m=wmOf(ex); return `<div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">${wmBtn(ex,false)}${m!=="total"&&w>0?`<span class="tiny muted">≈ ${fmt(wTot(ex,w),1)} kg au total</span>`:""}</div>`; }
+function wmCycle(b,prog){ const ex=b.dataset.ex, m=WM[(WM.indexOf(wmOf(ex))+1)%WM.length]; S.wmode=S.wmode||{}; if(m==="total") delete S.wmode[ex]; else S.wmode[ex]=m; save();
+  toast(`${ex} : ${WM_L[m].toLowerCase()} (${WM_D[m]})`);
+  if(prog){ b.outerHTML=wmBtn(ex,true); const bs=document.querySelector(".modal .wmbase"); if(bs) bs.style.display=m==="total"?"none":""; } else render(); }
+function wmBaseSet(i){ const ex=i.dataset.ex, v=num(i.value); S.wbase=S.wbase||{}; if(v>=0&&v!==null) S.wbase[ex]=v; save(); }
+
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
   const def=window.EXO3D&&EXO3D.EX[name];
@@ -4532,9 +4554,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
       if(g.back){ if(dx<0){ g=null; return; } g.to="__back"; g.dir=1; g.on=true; }
       else { const ks=VIEWS.map(v=>v[0]), k=ks.indexOf(view), to=k-Math.sign(dx); if(to<0||to>=ks.length){ g=null; return; } g.to=ks[to]; g.dir=Math.sign(dx); g.on=true; } }
     if(Math.sign(dx)!==g.dir){ const v=V(); v.style.transform=""; v.style.opacity=""; return; }
-    e.preventDefault(); e.stopPropagation(); const v=V(); v.style.transition="none"; v.style.transform=`translateX(${dx*0.4}px)`; v.style.opacity=String(Math.max(0.35,1-Math.abs(dx)/500)); },{passive:false,capture:true});
+    e.preventDefault(); e.stopPropagation(); const v=V(); v.style.transition="none";
+    // retour : la page suit le doigt (comme le panneau Réglages) ; changement d'onglet : léger glissé
+    if(g.to==="__back"){ v.style.transform=`translateX(${Math.max(0,dx)}px)`; v.style.boxShadow="-18px 0 40px rgba(0,0,0,.45)"; }
+    else { v.style.transform=`translateX(${dx*0.4}px)`; v.style.opacity=String(Math.max(0.35,1-Math.abs(dx)/500)); } },{passive:false,capture:true});
   const end=e=>{ if(!g) return; const G=g; g=null; if(!G.on) return; const x=e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:G.x0, dx=x-G.x0, fast=Math.abs(dx)>35&&Math.abs(dx)/(Date.now()-G.t0)>0.45;
     const v=V(); v.style.transition="transform .2s,opacity .2s";
+    if(G.to==="__back"){ const ok=dx>100||fast; v.style.transition="transform .22s ease-out"; v.style.transform=ok?"translateX(100%)":"";
+      setTimeout(()=>{ v.style.transition="none"; v.style.transform=""; v.style.boxShadow=""; if(ok){ window._swBack=Date.now(); G.back.click(); } setTimeout(()=>{ v.style.transition=""; },30); },ok?210:230); return; }
     if(Math.sign(dx)===G.dir&&(Math.abs(dx)>80||fast)){ v.style.transform=""; v.style.opacity=""; v.style.transition=""; if(G.to==="__back"){ window._swBack=Date.now(); G.back.click(); } else go(G.to); } else { v.style.transform=""; v.style.opacity=""; setTimeout(()=>{ v.style.transition=""; },220); } };
   document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
 })();
