@@ -461,6 +461,18 @@ html.fxdemo #fxamb,html.fxdemo #fxgarl{z-index:44}
 .fxdnav span{flex:1;display:flex;align-items:center;justify-content:center;padding:11px 0;color:var(--muted);position:relative;z-index:1}
 .fxdnav span svg.i{font-size:24px}.fxdnav span.on{color:#fff}
 .fxdnav .npill{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/5);border-radius:99px;background:rgba(255,255,255,.1)}
+/* fil d'activité, réactions, duels (v2.62) */
+.rxp{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:99px;background:rgba(255,255,255,.06);border:.5px solid var(--tb);font-size:14px;color:#fff;font-family:inherit}
+.rxp b{font-size:12px;color:#ccc}.rxp.on{background:rgba(94,230,255,.14);border-color:rgba(94,230,255,.5)}
+.rxp.add{color:var(--muted);font-weight:800;font-size:13px;min-width:34px;justify-content:center}
+.duelc{background:linear-gradient(135deg,rgba(255,95,162,.14),rgba(94,230,255,.10));border:.5px solid rgba(255,255,255,.14);border-radius:24px;padding:14px;margin-top:8px;color:#fff}
+.duelc .dk{font-weight:800;font-size:11px;letter-spacing:.14em;color:#FF8FC0}
+.vbar{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:12px;background:rgba(255,255,255,.08)}.vbar i:last-child{margin-left:auto}
+.dchip{display:inline-flex;padding:8px 13px;border-radius:99px;background:var(--tile);border:.5px solid var(--tb);font-weight:700;font-size:13px;color:#fff;font-family:inherit}
+.dchip.on{background:#fff;color:#000}
+.dinp{background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:12px 14px;color:#fff;font-size:15px;font-family:inherit}
+/* v2.62 : les pastilles de séries validées prennent la couleur du thème (HYPE garde la couleur de la séance) */
+html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--taccT)}
 </style>
 </head>
 <body>
@@ -652,7 +664,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.61";
+const APP_VERSION = "2.62";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2949,12 +2961,13 @@ function vPlus(){
   if(s.startsWith("recomp")) return vRecomp(s.split(":")[1]||"themes");
   if(s==="amis") return vAmis();
   if(s.startsWith("ami:")) return vAmi(s.slice(4));
+  if(s.startsWith("duel:")) return vDuel(s.slice(5));
   const v=$("#view"), u=SOC.user;
-  if(!SL.uid&&!u){ v.innerHTML=socHead()+lvlCard(null)+rewardTiles()+loginCard(); return; }
+  if(!SL.uid&&!u){ v.innerHTML=socHead()+lvlCard(null)+loginCard(); return; }
   if(SOC.st!=="ready"&&!u){ const off=SOC.st==="offline";
     v.innerHTML=socHead()+(SOC.prof?profCard(SOC.prof,off?"Hors ligne · tes données restent sur le téléphone":"Connexion…"):"")+
       `<div class="gl" style="padding:16px;margin-top:10px;text-align:center"><div class="small muted">${off?"Pas de connexion internet. Le reste de l'appli marche normalement.":"Chargement…"}</div>${off?`<button class="btn sm" style="margin-top:10px" onclick="SOC.st='off';socStart()">Réessayer</button>`:""}</div>`; return; }
-  if(!u){ v.innerHTML=socHead()+lvlCard(null)+rewardTiles()+loginCard(); return; }
+  if(!u){ v.innerHTML=socHead()+lvlCard(null)+loginCard(); return; }
   if(!u.emailVerified){ v.innerHTML=socHead()+verifyCard(u); return; }
   if(!SOC.prof){ v.innerHTML=socHead()+`<div class="gl" style="padding:18px;margin-top:12px;text-align:center"><div style="font-weight:800">Crée ton profil</div><div class="small muted" style="margin:4px 0 12px">Choisis ton prénom, ton pseudo et ta photo</div><button class="btn white" onclick="profileSheet(true)">Créer mon profil</button></div>`; return; }
   if(Date.now()-SOC.loadedAt>60000) socLoadReq();
@@ -2965,7 +2978,7 @@ function vPlus(){
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;position:relative;color:#fff" onclick="go('plus','amis')"><span style="font-size:24px;color:var(--c)">${ic("users")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Mes amis</div><div class="tiny muted">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</div>
      ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
     <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
-   ${rewardTiles()}${pushCard()}${liveHtml()}${pingsHtml()}
+   ${duelsHtml()}${pushCard()}${feedHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
@@ -3138,7 +3151,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const me=SOC.user.uid;
   try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>[])]).then(r=>{ SOC._bl=r[4]; return r; });
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
-    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0));
+    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel");
     if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
@@ -3146,7 +3159,7 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const
     SOC.blocked=await Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await _fb.get("users/"+x.id).catch(()=>null)})));
     SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now();
-    SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||""}})); slSave(); // gardés pour le bouton ping à la réouverture
+    SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null}})); slSave(); // gardés pour le bouton ping à la réouverture
     pingBtnRefresh();
   }catch(e){ } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
 const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
@@ -3366,6 +3379,7 @@ function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushStat
     ${st==="on"||st==="off"?`<button class="tg ${on?"on":""}" onclick="(pushState()==='on'?pushDisable():pushEnable()).then(()=>this.closest('.modal').dispatchEvent(new Event('redraw')))"></button>`:`<span class="tiny muted" style="font-weight:700">${pushLabel()}</span>`}</div></div>
    ${on?`<div class="gl" style="padding:14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Fin du repos</div><div class="tiny muted" style="margin-top:2px">Quand tu n'es pas sur l'écran de la séance</div></div>
     <button class="tg ${SL.restOff?"":"on"}" onclick="SL.restOff=!SL.restOff;slSave();restSync();this.classList.toggle('on',!SL.restOff)"></button></div></div>`:""}
+   ${socOn()&&typeof notifPrefsHtml==="function"?notifPrefsHtml():""}
    <div class="small muted" style="margin-top:12px;line-height:1.5">${help}</div>
    <div class="tiny muted" style="margin-top:10px;line-height:1.5">Ce réglage concerne ce téléphone seulement.</div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
@@ -4005,7 +4019,7 @@ const FRAMES=[
  {id:"silver",n:"Argent",lvl:12},{id:"gold",n:"Or",lvl:15},{id:"crown",n:"Couronne",lvl:20},
  {id:"fire",n:"Flammes",d:"8 semaines régulières d'affilée",f:x=>[x.maxStreak,8]},
  {id:"holo",n:"Holo",d:"100 séances",f:x=>[x.sess,100]},
- {id:"bolt",n:"Éclair",d:"10 séances dans le même mois",f:x=>[x.monthMax,10]},
+ {id:"bolt",n:"Éclair",d:"5 duels gagnés",f:x=>[x.duels,5]},
  {id:"pixel",n:"8-bit",d:"50 progrès récompensés",f:x=>[x.progs,50]},
  {id:"ice",n:"Givre",d:"8 séances en décembre",f:x=>[x.dec,8]},
  {id:"pumpkin",n:"Citrouille",d:"8 séances en octobre",f:x=>[x.oct,8]}];
@@ -4015,7 +4029,7 @@ const LVL_TXT=n=>{ const r=[]; Object.entries(THEMES).forEach(([k,t])=>{ if(t.lv
 // ---------- Calcul de l'XP ----------
 let _xpC=null, _xpK="";
 function xpCompute(){
-  const SL_=S.stretch&&S.stretch.log||[], key=S.log.length+"|"+S.log.map(s=>s.id+s.date+s.entries.length).join("").length+"|"+(S.log[S.log.length-1]||{}).id+"|"+SL_.length+"|"+S.settings.objWeek+"|"+todayStr()+"|"+(S.body||[]).length;
+  const SL_=S.stretch&&S.stretch.log||[], key=S.log.length+"|"+S.log.map(s=>s.id+s.date+s.entries.length).join("").length+"|"+(S.log[S.log.length-1]||{}).id+"|"+SL_.length+"|"+S.settings.objWeek+"|"+todayStr()+"|"+(S.body||[]).length+"|"+(typeof duelXpEvents==="function"?duelXpEvents().length:0);
   if(_xpC&&_xpK===key) return _xpC;
   const ev=[], log=sortedLog(), today=todayStr(), cw=wkOf(today), goal=Math.max(1,+S.settings.objWeek||3);
   const plan=s=>{ const p=S.program[s.session]; return p&&p.length?p.reduce((a,l)=>a+(+l.sets||0),0):0; };
@@ -4035,11 +4049,12 @@ function xpCompute(){
   if(log.length){ for(let w=wkOf(log[0].date); w<=cw; w=addDays(w,7)){ const n=wc[w]||0;
     if(n>=goal){ streak++; maxStreak=Math.max(maxStreak,streak); const b=Math.min(200,25*streak); ev.push({d:addDays(w,6)>today?today:addDays(w,6),xp:150+b,k:"week",t:`Semaine régulière · ${n}/${goal} séances${streak>1?` · ${streak} d'affilée`:""}`}); }
     else if(w<cw) streak=0; } streakNow=streak; }
+  if(typeof duelXpEvents==="function") ev.push(...duelXpEvents());
   const total=ev.reduce((a,e)=>a+e.xp,0);
   let lvl=1, into=total; while(lvl<LVL_MAX&&into>=lvlCost(lvl)){ into-=lvlCost(lvl); lvl++; }
   // exploits
   const bwL=(S.body||[]).filter(b=>b.weight).sort((a,b)=>a.date<b.date?-1:1), bw=bwL.length?bwL[bwL.length-1].weight:0;
-  const x={bw,early:0,late:0,maxStreak,bench:0,squat:0,pull:0,ton:0,sess:counted.size,progs,stretch:SL_.length,reps20:0,wkend:0,row:0,days:0,monthMax:0,monthTon:0,dec:0,oct:0};
+  const x={duels:typeof duelWins==="function"?duelWins():0,bw,early:0,late:0,maxStreak,bench:0,squat:0,pull:0,ton:0,sess:counted.size,progs,stretch:SL_.length,reps20:0,wkend:0,row:0,days:0,monthMax:0,monthTon:0,dec:0,oct:0};
   const byM={}, tonM={}, decY={}, octY={}, days=new Set();
   log.forEach(s=>{ if(s.start){ const hh=new Date(s.start).getHours(); if(hh<8) x.early++; if(hh>=21) x.late++; }
     const dw=toDate(s.date).getDay(); if(dw===0||dw===6) x.wkend++; days.add(s.date);
@@ -4120,10 +4135,10 @@ function lvlCard(p,line){ const X=xpCompute(), t=titleOf(X), nx=LVL_TXT(X.lvl+1)
     ${t?`<div style="font-size:13px;font-weight:800;color:var(--gold)">${esc(t.n)}</div>`:""}${p?`<div class="tiny muted">@${esc(p.handle)}</div>`:""}${line?`<div class="tiny muted" style="margin-top:1px">${line}</div>`:""}</div>
     <div style="text-align:right"><div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1">${X.lvl}</div><div class="tiny muted" style="font-weight:800">NIVEAU</div></div></div>
    <div style="height:8px;border-radius:5px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;border-radius:5px;background:linear-gradient(90deg,#5EE6FF,#B8A4FF)"></i></div>
-   <div class="row between tiny muted" style="margin-top:7px;font-weight:600"><span><b style="color:#fff">${X.need?fmt(X.into,0):"MAX"}</b>${X.need?` / ${fmt(X.need,0)} XP`:""}</span><span class="ell" style="max-width:60%">${nx?`Niv. ${X.lvl+1} : ${esc(nx.t)}`:X.lvl>=LVL_MAX?"Niveau maximum":""}</span></div></div>`; }
+   <div class="row between tiny muted" style="margin-top:7px;font-weight:600"><span><b style="color:#fff">${X.need?fmt(X.into,0):"MAX"}</b>${X.need?` / ${fmt(X.need,0)} XP`:""}</span><span class="ell" style="max-width:60%">${nx?`Niv. ${X.lvl+1} : ${esc(nx.t)}`:X.lvl>=LVL_MAX?"Niveau maximum":""}</span></div>${rewardTiles()}</div>`; }
 function rewardTiles(){ const X=xpCompute(), nT=Object.keys(THEMES).filter(k=>themeOk(k,X)).length, nTi=TITLES.filter(t=>rwOk(t,X)).length, nF=FRAMES.filter(f=>rwOk(f,X)).length;
-  const tile=(tab,icn,t,s)=>`<button class="gl tap" style="flex:1;padding:12px;text-align:left;color:#fff" onclick="go('plus','recomp:${tab}')"><span style="font-size:21px;color:var(--c)">${ic(icn)}</span><div style="font-weight:800;font-size:15px;margin-top:6px">${t}</div><div class="tiny muted">${s}</div></button>`;
-  return `<div class="sec">Récompenses</div><div class="row" style="gap:10px">${tile("themes","palette","Thèmes",`${nT} / ${Object.keys(THEMES).length}`)}${tile("titres","tag","Titres",`${nTi} / ${TITLES.length}`)}${tile("cadres","ring","Cadres",`${nF} / ${FRAMES.length}`)}</div>`; }
+  const tile=(tab,icn,t,s)=>`<button class="tap" style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:14px;border:0;background:rgba(255,255,255,.06);text-align:left;color:#fff;font-family:inherit" onclick="event.stopPropagation();go('plus','recomp:${tab}')"><span style="font-size:18px;color:var(--c);flex:none">${ic(icn)}</span><span style="min-width:0"><span style="display:block;font-weight:800;font-size:13px">${t}</span><span class="tiny muted" style="display:block">${s}</span></span></button>`;
+  return `<div class="row" style="gap:8px;margin-top:12px">${tile("themes","palette","Thèmes",`${nT} / ${Object.keys(THEMES).length}`)}${tile("titres","tag","Titres",`${nTi} / ${TITLES.length}`)}${tile("cadres","ring","Cadres",`${nF} / ${FRAMES.length}`)}</div>`; }
 function vNiveau(){ const X=xpCompute(), W=X.week, pc=X.need?Math.round(100*X.into/X.need):100;
   const dots=(n,m,c)=>`<div class="row" style="gap:4px;margin-top:6px">${[...Array(m)].map((_,i)=>`<i style="flex:1;height:5px;border-radius:3px;background:${i<n?c:"rgba(255,255,255,.1)"}"></i>`).join("")}</div>`;
   const rule=(icn,t,s,v)=>`<div class="mrow" style="padding:11px 13px;gap:12px"><span class="ib sm" style="border:0;background:rgba(255,255,255,.07);flex:none">${ic(icn)}</span><span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${t}</span><span class="tiny muted" style="display:block">${s}</span></span><b style="color:var(--good);flex:none">${v}</b></div>`;
@@ -4144,7 +4159,8 @@ function vNiveau(){ const X=xpCompute(), W=X.week, pc=X.need?Math.round(100*X.in
     ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+150")}
     ${rule("flame","Semaines d'affilée","+25 par semaine, jusqu'à +200","+25…")}
     ${rule("trend","Progrès","1RM estimé au-dessus des 6 dernières séances · 2 par semaine","+60")}
-    ${rule("stretch","Étirements","3 par semaine","+20")}</div>
+    ${rule("stretch","Étirements","3 par semaine","+20")}
+    ${rule("flame","Duel gagné","égalité : +50 XP chacun","+150")}</div>
    <div class="sec">Derniers gains</div><div class="gl" style="overflow:hidden">${G.slice(0,8).map(g=>`<div class="mrow" style="padding:11px 13px;gap:10px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700" class="ell">${esc(g.t||"Séance")}</span><span class="tiny muted" style="display:block">${fdayL(g.d)}${g.p.length?` · ${g.p.length} progrès (${esc(g.p.join(", "))})`:""}</span></span><b style="color:var(--good);flex:none">+${g.xp}</b></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>`;
   lvcInit(X);
 }
@@ -4183,7 +4199,7 @@ function themeSheet(k){ const X=xpCompute(), t=THEMES[k], ok=themeOk(k,X), on=k=
   const L=openSheet(`<div style="height:90px;border-radius:20px;margin-top:4px;background:${thPrev(k)};position:relative"><i style="position:absolute;left:14px;bottom:12px;width:40px;height:22px;border-radius:8px;background:${t.acc||"#5EE6FF"}"></i></div>
    <h2 style="margin-top:12px">${t.n}</h2><div class="small muted" style="margin-top:2px">${t.season?(seasonOn(t.season)?`De saison · disponible jusqu'au ${fdate(seasonEnd(t.season))}`:"De saison · revient chaque année"):t.lvl>1?`Débloqué au niveau ${t.lvl}`:"Thème de base"}</div>
    <div class="small" style="margin-top:12px;line-height:1.5;color:#ddd">${esc(t.note)}</div>
-   <div class="tiny muted" style="margin-top:8px">Les couleurs des séances ne changent jamais.</div>
+   <div class="tiny muted" style="margin-top:8px">Les séries validées prennent la couleur du thème.</div>
    ${k!=="hype"?`<button class="btn block" style="margin-top:16px" onclick="closeModal();fxDemo('${k}')">${ic("play")} Aperçu de la séance animée</button>`:""}
    ${on?`<button class="btn block" style="margin-top:8px" disabled>Thème actif</button>`:ok?`<button class="btn white block" style="margin-top:8px" onclick="themeSet('${k}')">Activer le thème</button>`:`<div class="small muted" style="text-align:center;margin-top:14px">${ic("lock")} ${t.season?"Pas disponible en ce moment":`Encore ${t.lvl-X.lvl} niveau${t.lvl-X.lvl>1?"x":""}`}</div>`}`); }
 function themeSet(k){ const t=THEMES[k]; if(t.season){ const c=XS.theme; if(c&&!THEMES[c].season) XS.prevTheme=c; } else XS.prevTheme=k; XS.theme=k; xsSave(); closeModal(); themeApply(); render(); toast(`Thème ${t.n} activé`); }
@@ -4251,6 +4267,207 @@ function fxDemo(k){ fxDemoStop(); const t=THEMES[k], R0=document.documentElement
       const ms=THEMEFX.end(k,C); at(ms+300,()=>{ THEMEFX.wipe(); }); }); }); }
 function fxDemoStop(){ const st=_demo; _demo=null; const D=$("#fxdemo"); if(D) D.remove(); if(!st) return; st.T.forEach(clearTimeout); THEMEFX.wipe(); THEMEFX.ambient(null); _thAmb="";
   const R0=document.documentElement; R0.classList.remove("fxdemo"); if(!st.ins) document.body.classList.remove("insess"); themeApply(); }
+
+/* =====================================================================
+   15. FIL D'ACTIVITÉ, RÉACTIONS (confettis) ET DUELS — v2.62
+   Rien de nouveau côté Firebase : l'activité passe par stats/{uid} (lisible par les amis),
+   les réactions et les duels par pings/{…} (comme les pings de motivation).
+   Données locales dans hype-social-v1 (SL.acts, SL.duels, SL.nsend, SL.rxQ, SL.myRx).
+   ===================================================================== */
+const RX=[{e:"🔥"},{e:"💪"},{e:"👏"},{e:"😮"},{e:"🦍",lvl:12},{e:"🚀",lvl:18}];
+const NSEND=()=>Object.assign({sess:true,up:true,start:false,duel:true},SL.nsend||{});
+const NRC=p=>Object.assign({act:true,react:true,duel:true,ping:true},(p&&p.nrc)||{});
+const DUEL_T={reg:{n:"Régularité",d:"Le plus de séances terminées",u:"séance"},prog:{n:"Progression",d:"Le plus de progrès récompensés",u:"progrès"},
+  vol:{n:"Volume",d:"Le plus de tonnes soulevées, en fois ton poids du corps",u:"× poids"},ex:{n:"Exercice",d:"Le plus gros progrès en % sur un exercice",u:"%",lvl:14}};
+const myName=()=>SOC.prof?SOC.prof.name:"Moi";
+const friendOf=uid=>(SOC.friends||[]).find(f=>f.uid===uid)||(SL.friends||[]).find(f=>f.uid===uid);
+
+// ---------- Activité : enregistrée à la fin d'une séance ----------
+function socActivity(rec){ if(!SL.uid) return; const at=Date.now(), n=rec.entries.reduce((a,e)=>a+e.sets.length,0);
+  if(!n) return; const ton=rec.entries.reduce((t,e)=>t+volOf(e.sets),0), mins=rec.start?Math.round((at-rec.start)/60000):null;
+  const ups=[]; rec.entries.forEach(e=>{ const w=Math.max(0,...e.sets.map(s=>+s.w||0)); if(!w) return;
+    const prev=sortedLog().filter(s=>s.id!==rec.id&&s.date<=rec.date).reverse().find(s=>s.entries.some(x=>x.ex===e.ex&&x.sets.length));
+    if(!prev) return; const pw=Math.max(0,...prev.entries.find(x=>x.ex===e.ex).sets.map(s=>+s.w||0)); if(pw>0&&w>pw) ups.push({ex:e.ex,a:pw,b:w}); });
+  const sess=rec.session==="Libre"?"Séance libre":rec.session;
+  SL.acts=(SL.acts||[]).concat([{at,t:"sess",s:sess,n,m:mins,ton:Math.round(ton)}],ups.slice(0,3).map((u,i)=>({at:at+i+1,t:"up",ex:u.ex,a:u.a,b:u.b}))).slice(-20); slSave();
+  socPushSoon(1500);
+  // notification aux amis (selon mes réglages et les leurs)
+  const N=NSEND(); if(SOC.prof&&SOC.prof.share===false) return;
+  let body=""; if(N.sess) body=`a fini ${sess} · ${n} série${n>1?"s":""}`;
+  if(N.up&&ups.length){ const u=ups[0], t=`${u.ex} : ${fmt(u.b,1)} kg (+${fmt(u.b-u.a,1)})`; body=body?`${body} et a monté le poids · ${t}`:`a monté le poids · ${t}`; }
+  if(body) notifyFriends("act",myName(),body+" · Réagis !"); }
+function socStartNotif(){ if(!SL.uid||!NSEND().start||(SOC.prof&&SOC.prof.share===false)) return; const d=S.draft; if(!d||d.id) return;
+  notifyFriends("start",myName(),`est à la salle · ${d.session==="Libre"?"séance libre":d.session}`); }
+function notifyFriends(kind,title,body){ const to=(SOC.friends||SL.friends||[]).map(f=>f.uid); if(to.length) notify(kind,to,title,body); }
+// les notifications respectent ce que chaque ami veut recevoir
+notify=(f=>function(kind,to,title,body){ const key={act:"act",start:"act",react:"react",duel:"duel",ping:"ping"}[kind];
+  if(key) to=to.filter(uid=>{ const fr=friendOf(uid); return NRC(fr&&fr.prof)[key]!==false; }); return f(kind,to,title,body); })(notify);
+// branchement sur le début et la fin de séance
+startSession=(f=>function(s){ const r=f.apply(this,arguments); try{ socStartNotif(); }catch(e){} return r; })(startSession);
+finishSession=(f=>function(){ const ids=new Set(S.log.map(x=>x.id)), ed=!!(S.draft&&S.draft.id); const r=f.apply(this,arguments);
+  if(!ed){ const rec=S.log.find(x=>!ids.has(x.id)); if(rec) try{ socActivity(rec); }catch(e){} } return r; })(finishSession);
+// l'activité, les réactions reçues et les scores de duel sont publiés avec les stats (visibles par les amis)
+socStats=(f=>function(){ const s=f.apply(this,arguments); s.acts=(SL.acts||[]).slice(-15).map(a=>({...a,rx:rxCount(a)})); s.du=duelScores(); return s; })(socStats);
+const rxCount=a=>{ const c={}; Object.values(a.rxBy||{}).forEach(e=>c[e]=(c[e]||0)+1); return c; };
+
+// ---------- Réactions ----------
+function reactSheet(uid,at){ const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===+at); if(!f||!a) return;
+  const X=xpCompute(), k=uid+"_"+at; let sel=(SL.myRx||{})[k]||"";
+  const L=openSheet(""); const draw=()=>setSheet(L,`<div class="row" style="gap:10px;align-items:center">${avHtml(f.prof,40)}<div class="grow" style="min-width:0"><div style="font-weight:800">${esc(f.prof.name)} ${a.t==="up"?"a monté le poids":"a fini "+esc(a.s)}</div><div class="tiny muted">${actSub(a)}</div></div></div>
+   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px">${RX.map(r=>{ const ok=!r.lvl||X.lvl>=r.lvl;
+     return `<button style="height:52px;border-radius:16px;border:0;font-size:27px;background:${sel===r.e?"rgba(94,230,255,.16)":"rgba(255,255,255,.06)"};${sel===r.e?"outline:1.5px solid #5EE6FF;":""}${ok?"":"opacity:.3;filter:grayscale(1)"}" ${ok?`onclick="this.closest('.modal')._sel='${r.e}';this.closest('.modal').dispatchEvent(new Event('redraw'))"`:""}>${r.e}</button>`; }).join("")}</div>
+   <div class="tiny muted" style="margin-top:10px">Réactions rares : 🦍 niveau 12 · 🚀 niveau 18</div>
+   <button class="btn white block" style="margin-top:14px" ${sel?"":"disabled"} onclick="reactSend('${esc(uid)}',${+at},this)">${sel?"Envoyer "+sel:"Choisis une réaction"}</button>`);
+  L.el.addEventListener("redraw",()=>{ sel=L.el._sel||sel; draw(); }); draw(); }
+async function reactSend(uid,at,b){ const L=b.closest(".modal"), e=L&&L._sel||(SL.myRx||{})[uid+"_"+at]; if(!e) return; b.disabled=true;
+  const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===at), lab=a?(a.t==="up"?`ton ${a.ex} à ${fmt(a.b,1)} kg`:`ta séance ${a.s}`):"ta séance";
+  try{ const me=SOC.user.uid, now=Date.now(); await _fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"react",e,k:at,lab});
+    SL.myRx=SL.myRx||{}; SL.myRx[uid+"_"+at]=e; slSave(); closeModal(); render(); rxConfetti([e],12);
+    notify("react",[uid],myName(),`a réagi ${e} à ${lab}`); }
+  catch(err){ b.disabled=false; toast(err.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(err)); } }
+// confettis d'emojis
+function rxConfetti(list,n=34){ if(!list.length||XS.anim==="off") return; const W=innerWidth, H=innerHeight, box=document.createElement("div"); box.style.cssText="position:fixed;inset:0;z-index:47;pointer-events:none;overflow:hidden"; document.body.appendChild(box);
+  for(let i=0;i<n;i++){ const s=document.createElement("span"), x=Math.random()*W, sz=22+Math.random()*16, d=1600+Math.random()*1400, del=Math.random()*700, rot=(Math.random()-.5)*540;
+    s.textContent=list[i%list.length]; s.style.cssText=`position:absolute;left:${x}px;top:-50px;font-size:${sz}px`;
+    box.appendChild(s); s.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${(Math.random()-.5)*120}px,${H*.55}px) rotate(${rot/2}deg)`,opacity:1,offset:.6},{transform:`translate(${(Math.random()-.5)*160}px,${H+60}px) rotate(${rot}deg)`,opacity:.9}],{duration:d,delay:del,easing:"cubic-bezier(.3,.1,.6,1)",fill:"both"}); }
+  setTimeout(()=>box.remove(),3400); }
+// au chargement des pings : réactions et messages de duel sont traités puis effacés
+function socProcessPings(){ if(!socOn()) return; const me=SOC.user.uid, P=SOC.pings||[], keep=[]; let touched=false; SL.pDone=SL.pDone||[];
+  P.forEach(x=>{ if((x.kind==="react"||x.kind==="duel")&&SL.pDone.includes(x.id)) return; if(x.kind==="react"||x.kind==="duel") SL.pDone=SL.pDone.concat([x.id]).slice(-150);
+    if(x.kind==="react"){ const a=(SL.acts||[]).find(y=>y.at===+x.k); if(a){ a.rxBy=a.rxBy||{}; a.rxBy[x.from]=x.e; }
+      SL.rxQ=(SL.rxQ||[]).concat([{from:x.from,name:x.name,e:x.e,lab:x.lab,at:x.at}]).slice(-30); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
+    else if(x.kind==="duel"){ duelMsg(x); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
+    else keep.push(x); });
+  SOC.pings=keep; if(touched){ slSave(); socPushSoon(1200); if(view==="plus"&&!sub.plus) render(); } duelTick(); rxShow(); }
+function rxShow(){ const Q=SL.rxQ||[]; if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
+  SL.rxQ=[]; slSave(); rxConfetti(Q.map(q=>q.e));
+  const by={}; Q.forEach(q=>{ (by[q.from]=by[q.from]||{name:q.name,e:[],lab:new Set()}).e.push(q.e); by[q.from].lab.add(q.lab); });
+  setTimeout(()=>openSheet(`<h2>${Q.length} réaction${Q.length>1?"s":""} reçue${Q.length>1?"s":""}</h2>
+   <div class="gl" style="overflow:hidden;margin-top:12px">${Object.entries(by).map(([uid,o])=>{ const f=friendOf(uid);
+     return `<div class="mrow" style="padding:11px 13px;gap:11px">${avHtml(f?f.prof:{name:o.name},38)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(o.name)} <span style="font-size:17px">${o.e.join(" ")}</span></span><span class="tiny muted" style="display:block">sur ${esc([...o.lab].join(", ").replace(/\bta\b/,"ta").replace(/\bton\b/,"ton"))}</span></span></div>`; }).join("")}</div>
+   <button class="btn white block" style="margin-top:14px" onclick="closeModal()">Super</button>`),900); }
+socLoadReq=(f=>async function(){ await f.apply(this,arguments); try{ socProcessPings(); }catch(e){} })(socLoadReq);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&socOn()&&Date.now()-(SOC.loadedAt||0)>45000) socLoadReq(); });
+
+// ---------- Fil d'activité ----------
+function actSub(a){ return a.t==="up"?`${esc(a.ex)}`:[`${a.n} série${a.n>1?"s":""}`,a.m!=null?`${a.m} min`:"",a.ton?`${fmt(a.ton/1000,1)} t`:""].filter(Boolean).join(" · "); }
+function feedHtml(){ const me=SOC.user.uid, I=[];
+  (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); const lv=liveOf(f); if(lv) I.push({at:lv.start,f,live:lv}); });
+  (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
+  (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel").forEach(p=>I.push({at:p.at,ping:p}));
+  const old=Date.now()-14*864e5, L=I.filter(x=>x.at>old).sort((a,b)=>b.at-a.at).slice(0,25);
+  if(!L.length) return `<div class="sec">Fil d'activité</div><div class="gl small muted" style="padding:16px;text-align:center;line-height:1.45">Rien pour l'instant. Les séances finies et les poids montés de tes amis apparaîtront ici.</div>`;
+  const rxRow=(a,uid,mine)=>{ const c=mine?rxCount(a):Object.assign({},a.rx||{}), my=!mine&&(SL.myRx||{})[uid+"_"+a.at];
+    if(my&&!(a.rx&&a.rx[my])) c[my]=(c[my]||0)+1;
+    return `<div class="row" style="gap:6px;margin:9px 0 0 50px;flex-wrap:wrap">${Object.entries(c).map(([e,n])=>`<span class="rxp${e===my?" on":""}">${e}<b>${n}</b></span>`).join("")}${mine?"":`<button class="rxp add" onclick="reactSheet('${esc(uid)}',${a.at})">${my?"modifier":"+"}</button>`}</div>`; };
+  const head=(p,who,txt,sub,at,extra="")=>`<div class="row" style="gap:12px;align-items:center">${avHtml(p,38)}<span class="grow" style="min-width:0"><span style="display:block;font-size:14.5px;line-height:1.3"><b>${who}</b> ${txt}</span><span class="tiny muted" style="display:block;margin-top:1px">${sub}</span></span><span class="tiny muted" style="font-weight:700;align-self:flex-start;flex:none">${extra||agoTxt(at)}</span></div>`;
+  return `<div class="sec">Fil d'activité</div><div class="gl" style="overflow:hidden">${L.map(x=>{ let h="";
+    if(x.live) h=head(x.f.prof,esc(x.f.prof.name),"",`<span style="color:var(--good)">● en séance</span> · ${esc(x.live.session)} · depuis ${Math.max(1,Math.round((Date.now()-x.live.start)/60000))} min`,x.at,`<button class="btn sm white" style="padding:7px 11px" onclick="motivSheet('${esc(x.f.uid)}')">Motiver</button>`);
+    else if(x.ping){ const p=x.ping, f=friendOf(p.from), nm=esc(f?f.prof.name:p.name);
+      h=p.kind==="motiv"?head(f?f.prof:{name:p.name},nm,"t'a envoyé un message",`<span style="color:#fff;font-weight:700">${esc(p.msg)}</span>`,p.at)
+        :head(f?f.prof:{name:p.name},nm,"t'a pingé",`il lui reste ${p.sets!=null?+p.sets:"?"} série${+p.sets>1?"s":""} · fini vers ${hhmm(p.end)}`,p.at); }
+    else { const a=x.a, p=x.mine?SOC.prof:x.f.prof, who=x.mine?"Toi":esc(x.f.prof.name), uid=x.mine?me:x.f.uid;
+      h=a.t==="up"?head(p,who,x.mine?"as monté le poids":"a monté le poids",esc(a.ex),a.at)+`<div style="margin:7px 0 0 50px;font-weight:800;font-size:15px"><span class="muted" style="font-weight:700">${fmt(a.a,1)} kg</span> → ${fmt(a.b,1)} kg <span style="font-size:12px;color:var(--good);background:rgba(74,222,128,.12);border-radius:99px;padding:2px 7px">+${fmt(a.b-a.a,1)}</span></div>`
+        :head(p,who,`${x.mine?"as fini":"a fini"} <b>${esc(a.s)}</b>`,actSub(a),a.at);
+      h+=rxRow(a,uid,x.mine); }
+    return `<div style="padding:12px 14px;border-top:.5px solid var(--tb)">${h}</div>`; }).join("").replace('<div style="padding:12px 14px;border-top:.5px solid var(--tb)">','<div style="padding:12px 14px">')}</div>`; }
+
+// ---------- Duels ----------
+const duelList=()=>Object.values(SL.duels||{});
+function duelMine(d){ const a=d.start, b=Math.min(Date.now(),d.end), inW=s=>{ const t=s.start||toDate(s.date).getTime()+12*3600e3; return t>=a&&t<b; };
+  if(d.type==="reg") return sortedLog().filter(s=>inW(s)&&s.entries.some(e=>e.sets.length)).length;
+  if(d.type==="prog"){ const da=new Date(a).toISOString().slice(0,10), db=new Date(b).toISOString().slice(0,10); return xpCompute().ev.filter(e=>e.k==="prog"&&e.d>=da&&e.d<=db).length; }
+  if(d.type==="vol"){ const X=xpCompute(), bw=X.x.bw||80, t=sortedLog().filter(inW).reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0); return Math.round(t/bw*10)/10; }
+  if(d.type==="ex"){ const h=(allHist()[d.ex]||[]); const before=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&!inW(s)&&(s.start||toDate(s.date).getTime())<a; }).map(x=>x.perf));
+    const inn=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&inW(s); }).map(x=>x.perf)); return before>0&&inn>0?Math.max(0,Math.round((inn/before-1)*1000)/10):0; }
+  return 0; }
+function duelScores(){ const o={}; duelList().forEach(d=>{ if(d.st==="on"||(d.st==="done"&&Date.now()-d.end<7*864e5)) o[d.id]=d.st==="done"?d.me:duelMine(d); }); return o; }
+const duelThem=d=>{ if(d.st==="done") return d.them; const f=(SOC.friends||[]).find(x=>x.uid===d.op); const v=f&&f.stats&&f.stats.du?f.stats.du[d.id]:null; return v==null?(d.them||0):v; };
+function duelMsg(x){ SL.duels=SL.duels||{}; const D=SL.duels, d=D[x.id];
+  if(x.op==="inv"&&!d) D[x.id]={id:x.id,op:x.from,name:x.name,type:x.type,days:x.days,stake:x.stake||"",ex:"",exTheirs:x.ex||"",st:"in",at:x.at};
+  else if(x.op==="acc"&&d&&d.st==="out"){ d.st="on"; d.start=x.start; d.end=x.start+d.days*864e5; }
+  else if((x.op==="no"||x.op==="cancel")&&d&&(d.st==="out"||d.st==="in")){ d.st="no"; } }
+function duelTick(){ let ch=false; duelList().forEach(d=>{ if(d.st==="on"&&Date.now()>=d.end){ const f=(SOC.friends||[]).find(x=>x.uid===d.op);
+    // on attend d'avoir le score de l'ami publié après la fin (ou 24 h max)
+    const fresh=f&&f.stats&&f.stats.upd>d.end; if(!fresh&&Date.now()<d.end+864e5&&socOn()) return;
+    d.me=duelMine(d); d.them=duelThem(d); d.st="done"; d.res=d.me>d.them?"win":d.me<d.them?"loss":"tie"; d.seen=false; ch=true;
+    if(d.res==="win"&&NSEND().duel) notify("duel",[d.op],myName(),`a gagné votre duel ${DUEL_T[d.type].n} · ${fmtS(d.me)} à ${fmtS(d.them)}`); } });
+  if(ch){ slSave(); socPushSoon(1200); } duelShowResult(); }
+const fmtS=v=>fmt(+v||0,(+v||0)%1?1:0);
+function duelShowResult(){ const d=duelList().find(x=>x.st==="done"&&x.seen===false); if(!d||LAYERS.length||document.hidden) return; d.seen=true; slSave();
+  const T=DUEL_T[d.type], txt=d.res==="win"?"Tu as gagné le duel !":d.res==="tie"?"Égalité !":`${esc(d.name)} a gagné le duel`;
+  if(d.res!=="loss") rxConfetti(d.res==="win"?["🏆","🔥","💪"]:["🤝"]);
+  openSheet(`<div style="text-align:center"><div class="kick" style="color:#FF8FC0">DUEL · ${T.n.toUpperCase()}</div><h2 style="margin-top:6px">${txt}</h2>
+   <div class="row" style="justify-content:center;gap:26px;margin-top:14px;align-items:center"><div>${avHtml(SOC.prof,52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.me)}</div></div><div class="muted" style="font-weight:900">VS</div><div>${avHtml((friendOf(d.op)||{}).prof||{name:d.name},52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.them)}</div></div></div>
+   ${d.stake?`<div class="small muted" style="margin-top:10px">Enjeu : « ${esc(d.stake)} »</div>`:""}
+   <div class="small" style="margin-top:12px;color:var(--good);font-weight:800">${d.res==="win"?"+150 XP":d.res==="tie"?"+50 XP":""}</div></div>
+   <button class="btn white block" style="margin-top:14px" onclick="closeModal();duelNew('${esc(d.op)}','${d.type}',${d.days})">Revanche</button><button class="btn block" style="margin-top:8px" onclick="closeModal()">Fermer</button>`); }
+function duelXpEvents(){ return duelList().filter(d=>d.st==="done"&&d.res!=="loss").map(d=>({d:new Date(d.end).toISOString().slice(0,10),xp:d.res==="win"?150:50,k:"duel",t:`Duel ${DUEL_T[d.type].n} contre ${d.name} · ${d.res==="win"?"gagné":"égalité"}`})); }
+const duelWins=()=>duelList().filter(d=>d.st==="done"&&d.res==="win").length;
+function duelCard(d){ const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T[d.type];
+  if(d.st==="in") return `<div class="duelc"><div class="row between"><span class="dk">DÉFI · ${T.n.toUpperCase()} · ${d.days} J</span></div>
+    <div class="row" style="gap:12px;align-items:center;margin-top:10px">${avHtml(p,40)}<span class="grow"><b>${esc(d.name)}</b> te défie<span class="tiny muted" style="display:block">${T.d}${d.stake?` · enjeu : « ${esc(d.stake)} »`:""}</span></span></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" onclick="duelAnswer('${d.id}',false)">Refuser</button><button class="btn sm white grow" onclick="duelAnswer('${d.id}',true)">Accepter</button></div></div>`;
+  if(d.st==="out") return `<div class="duelc" style="opacity:.8"><div class="row between"><span class="dk">DÉFI ENVOYÉ · ${T.n.toUpperCase()}</span><button class="tiny muted" style="background:none;border:0;font-weight:700;font-family:inherit" onclick="duelCancel('${d.id}')">Annuler</button></div><div class="small" style="margin-top:8px">En attente de la réponse de <b>${esc(d.name)}</b>…</div></div>`;
+  const me=duelMine(d), th=duelThem(d), tot=(+me)+(+th)||1, left=Math.max(0,d.end-Date.now()), lt=left>864e5?`encore ${Math.ceil(left/864e5)} j`:left>0?`encore ${Math.ceil(left/3600e3)} h`:"résultat bientôt";
+  return `<div class="duelc tap" onclick="go('plus','duel:${d.id}')"><div class="row between"><span class="dk">DUEL · ${T.n.toUpperCase()}</span><span class="tiny muted" style="font-weight:700">${lt}</span></div>
+   <div class="row" style="align-items:center;margin-top:8px"><div style="flex:1;text-align:center">${avHtml(SOC.prof,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(me)}</div></div><div class="muted" style="font-weight:900;font-size:13px">VS</div><div style="flex:1;text-align:center">${avHtml(p,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(th)}</div></div></div>
+   <div class="vbar"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:#B8A4FF"></i></div></div>`; }
+function duelsHtml(){ const L=duelList().filter(d=>d.st==="in"||d.st==="out"||d.st==="on");
+  return `<div class="row between" style="align-items:baseline"><div class="sec">${L.length>1?"Duels":"Duel en cours"}</div><button class="tiny" style="background:none;border:0;color:var(--c);font-weight:800;font-family:inherit;margin-top:16px" onclick="duelNew()">+ Nouveau duel</button></div>
+   ${L.length?L.map(duelCard).join(""):`<button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center" onclick="duelNew()"><span style="font-size:22px;color:#FF8FC0">${ic("flame")}</span><span class="grow"><b>Défie un ami</b><span class="tiny muted" style="display:block">Régularité, progression, volume… sur 3 à 14 jours</span></span>${ic("chevR","color:var(--muted)")}</button>`}`; }
+let _dn={};
+function duelNew(uid,type,days){ const F=SOC.friends||[]; if(!socOn()||!F.length){ toast(F.length?"Connecte-toi d'abord":"Ajoute d'abord un ami"); return; }
+  _dn={uid:uid||F[0].uid,type:type||"reg",days:days||7,stake:"",ex:""}; const X=xpCompute(), L=openSheet("");
+  const exs=[...new Set(sortedLog().slice(-30).flatMap(s=>s.entries.map(e=>e.ex)))];
+  const draw=()=>setSheet(L,`<h2>Nouveau duel</h2><div class="sec">Contre</div><div class="row" style="gap:6px;flex-wrap:wrap">${F.map(f=>`<button class="dchip${_dn.uid===f.uid?" on":""}" onclick="_dn.uid='${esc(f.uid)}';this.closest('.modal').dispatchEvent(new Event('redraw'))">${esc(f.prof.name)}</button>`).join("")}</div>
+   <div class="sec">Type</div><div class="gl" style="overflow:hidden">${Object.entries(DUEL_T).map(([k,t])=>{ const ok=!t.lvl||X.lvl>=t.lvl;
+     return `<button class="mrow" style="padding:12px 14px;gap:10px;${_dn.type===k?"background:rgba(94,230,255,.08)":""}${ok?"":";opacity:.45"}" ${ok?`onclick="_dn.type='${k}';this.closest('.modal').dispatchEvent(new Event('redraw'))"`:""}><span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${t.n}</span><span class="tiny muted" style="display:block">${t.d}${t.lvl?` · niveau ${t.lvl}`:""}</span></span><span style="width:20px;height:20px;border-radius:50%;flex:none;border:${_dn.type===k?"6px solid var(--c)":"2px solid #555"}"></span></button>`; }).join("")}</div>
+   ${_dn.type==="ex"?`<div class="sec">Ton exercice</div><select class="dinp" style="width:100%" onchange="_dn.ex=this.value">${exs.map(e=>`<option ${_dn.ex===e?"selected":""}>${esc(e)}</option>`).join("")}</select><div class="tiny muted" style="margin-top:6px">Ton ami choisira le sien en acceptant.</div>`:""}
+   <div class="sec">Durée</div><div class="row" style="gap:6px">${[3,7,14].map(n=>`<button class="dchip${_dn.days===n?" on":""}" onclick="_dn.days=${n};this.closest('.modal').dispatchEvent(new Event('redraw'))">${n} jours</button>`).join("")}</div>
+   <div class="sec">Enjeu (facultatif)</div><input class="dinp" style="width:100%" maxlength="60" placeholder="Le perdant paie le shaker" value="${esc(_dn.stake)}" oninput="_dn.stake=this.value">
+   <button class="btn white block" style="margin-top:16px" onclick="duelSend(this)">Défier ${esc((F.find(f=>f.uid===_dn.uid)||{prof:{name:""}}).prof.name)}</button>`);
+  if(!_dn.ex) _dn.ex=exs[0]||""; L.el.addEventListener("redraw",draw); draw(); }
+async function duelSend(b){ const d=_dn; if(d.type==="ex"&&!d.ex){ toast("Choisis un exercice"); return; } b.disabled=true;
+  try{ const me=SOC.user.uid, now=Date.now(), id=me.slice(0,6)+now.toString(36), f=friendOf(d.uid);
+    await _fb.set(`pings/${me}_${d.uid}_${now}`,{from:me,to:d.uid,at:now,name:myName(),kind:"duel",op:"inv",id,type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||""});
+    SL.duels=SL.duels||{}; SL.duels[id]={id,op:d.uid,name:f?f.prof.name:"",type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||"",st:"out",at:now}; slSave();
+    closeModal(); render(); toast("Défi envoyé"); notify("duel",[d.uid],myName(),`te défie en duel · ${DUEL_T[d.type].n} · ${d.days} jours`); }
+  catch(e){ b.disabled=false; toast(socErr(e)); } }
+async function duelAnswer(id,yes){ const d=(SL.duels||{})[id]; if(!d) return;
+  if(yes&&d.type==="ex"&&!d.ex){ const exs=[...new Set(sortedLog().slice(-30).flatMap(s=>s.entries.map(e=>e.ex)))]; const pick=exs.find(e=>e===d.exTheirs)||exs[0];
+    const L=openSheet(`<h2>Ton exercice pour ce duel</h2><div class="small muted" style="margin:4px 0 12px">${esc(d.name)} a choisi : ${esc(d.exTheirs||"—")}</div><select class="dinp" id="dxs" style="width:100%">${exs.map(e=>`<option ${e===pick?"selected":""}>${esc(e)}</option>`).join("")}</select><button class="btn white block" style="margin-top:14px" onclick="SL.duels['${id}'].ex=$('#dxs').value;closeModal();duelAnswer('${id}',true)">Accepter le duel</button>`); return; }
+  try{ const me=SOC.user.uid, now=Date.now();
+    await _fb.set(`pings/${me}_${d.op}_${now}`,{from:me,to:d.op,at:now,name:myName(),kind:"duel",op:yes?"acc":"no",id,start:now});
+    if(yes){ d.st="on"; d.start=now; d.end=now+d.days*864e5; notify("duel",[d.op],myName(),`a accepté ton duel · ${DUEL_T[d.type].n} · c'est parti !`); } else d.st="no";
+    slSave(); socPushSoon(1200); render(); toast(yes?"Duel accepté !":"Défi refusé"); }catch(e){ toast(socErr(e)); } }
+async function duelCancel(id){ const d=(SL.duels||{})[id]; if(!d) return; try{ const me=SOC.user.uid, now=Date.now(); await _fb.set(`pings/${me}_${d.op}_${now}`,{from:me,to:d.op,at:now,name:myName(),kind:"duel",op:"cancel",id}); }catch(e){} d.st="no"; slSave(); render(); }
+function vDuel(id){ const d=(SL.duels||{})[id]; if(!d){ go("plus",""); return; } const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T[d.type], me=duelMine(d), th=duelThem(d), tot=(+me)+(+th)||1;
+  const a=d.start, b=Math.min(Date.now(),d.end), mine=sortedLog().filter(s=>{ const t=s.start||toDate(s.date).getTime()+12*3600e3; return t>=a&&t<b; }).reverse();
+  $("#view").innerHTML=backHead("","Duel")+`<div class="duelc" style="margin-top:12px;padding:18px"><div class="row between"><span class="dk">${T.n.toUpperCase()} · ${d.days} JOURS</span><span class="tiny muted" style="font-weight:700">${d.st==="done"?"terminé":"fin "+new Date(d.end).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</span></div>
+   <div class="row" style="align-items:center;margin-top:14px"><div style="flex:1;text-align:center">${avHtml(SOC.prof,58)}<div style="font-weight:800;margin-top:6px">Toi</div><div style="font-weight:800;font-size:42px;letter-spacing:-.03em">${fmtS(me)}</div></div><div class="muted" style="font-weight:900">VS</div><div style="flex:1;text-align:center">${avHtml(p,58)}<div style="font-weight:800;margin-top:6px">${esc(p.name)}</div><div style="font-weight:800;font-size:42px;letter-spacing:-.03em">${fmtS(th)}</div></div></div>
+   <div class="vbar" style="height:10px"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:#B8A4FF"></i></div>
+   <div class="tiny muted" style="text-align:center;margin-top:10px">${T.d}${d.type==="ex"?` · toi : ${esc(d.ex)}`:""}${d.type==="vol"?` (poids du corps : ${fmt(xpCompute().x.bw||80,1)} kg${xpCompute().x.bw?"":", à renseigner dans Mesures"})`:""}</div>
+   ${d.stake?`<div class="small muted" style="text-align:center;margin-top:6px">Enjeu : « ${esc(d.stake)} »</div>`:""}</div>
+   <div class="sec">Tes séances pendant le duel</div><div class="gl" style="overflow:hidden">${mine.map(s=>`<div class="mrow" style="padding:11px 13px"><span class="grow"><b>${esc(sessName(s))}</b><span class="tiny muted" style="display:block">${fdayL(s.date)}</span></span></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>
+   <div class="sec">Récompense</div><div class="gl small" style="padding:13px 15px;line-height:1.5">Gagnant : <b style="color:var(--good)">+150 XP</b> · égalité : +50 XP chacun<br><span class="tiny muted">5 duels gagnés débloquent le cadre Éclair · le score de ${esc(p.name)} se met à jour à chacune de ses séances</span></div>`; }
+
+// ---------- Réglages des notifications (ce que j'envoie / ce que je reçois) ----------
+function notifPrefsHtml(){ const N=NSEND(), R=NRC(SOC.prof);
+  const row=(t,s,on,js)=>`<div class="mrow" style="padding:12px 14px;gap:12px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${t}</span>${s?`<span class="tiny muted" style="display:block">${s}</span>`:""}</span><button class="tg ${on?"on":""}" onclick="${js};this.classList.toggle('on')"></button></div>`;
+  return `<div class="sec">Ce que mes amis reçoivent sur moi</div><div class="gl" style="overflow:hidden">
+    ${row("Fin de séance",`« ${esc(myName())} a fini Pull B · 16 séries »`,N.sess,"nsendSet('sess')")}
+    ${row("Poids monté","quand tu montes la charge sur un exercice",N.up,"nsendSet('up')")}
+    ${row("Début de séance",`« ${esc(myName())} est à la salle »`,N.start,"nsendSet('start')")}
+    ${row("Résultats de duel","",N.duel,"nsendSet('duel')")}</div>
+   <div class="sec">Ce que je reçois</div><div class="gl" style="overflow:hidden">
+    ${row("Activité de mes amis","séances finies, poids montés",R.act,"nrcSet('act')")}
+    ${row("Réactions à mes séances","",R.react,"nrcSet('react')")}
+    ${row("Duels","défis, fin de duel",R.duel,"nrcSet('duel')")}
+    ${row("Pings et messages","",R.ping,"nrcSet('ping')")}</div>`; }
+function nsendSet(k){ SL.nsend=NSEND(); SL.nsend[k]=!SL.nsend[k]; slSave(); }
+async function nrcSet(k){ if(!socOn()||!SOC.prof) return; const r=NRC(SOC.prof); r[k]=!r[k]; const np={...SOC.prof,nrc:r}; SOC.prof=np; SL.prof=np; slSave();
+  try{ await _fb.set("users/"+SOC.user.uid,np); }catch(e){ toast(socErr(e)); } }
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
