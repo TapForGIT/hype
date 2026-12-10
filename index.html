@@ -395,8 +395,8 @@ body.setpo{overflow:hidden}
 @keyframes blinkLed{0%,49%{background:#FF2A2A;box-shadow:0 0 10px #FF2A2A}50%,100%{background:#3D7BFF;box-shadow:0 0 10px #3D7BFF}}
 /* barre d'onglets aux couleurs du thème */
 /* hors séance seulement : en séance la barre reste neutre pour ne pas se mélanger aux couleurs de la séance */
-html[data-th]:not([data-th=hype]) body:not(.insess) nav .npill{background:var(--tacc)}
-html[data-th]:not([data-th=hype]) body:not(.insess) nav button.on{color:var(--taccT)}
+html[data-th]:not([data-th=hype]) nav .npill{background:var(--tacc)}
+html[data-th]:not([data-th=hype]) nav button.on{color:var(--taccT)}
 /* Carbone : fibre de carbone + LEDs dans la carte d'exercice */
 .leds{display:flex;gap:5px;justify-content:center;margin:2px 0 10px}
 .leds i{width:14px;height:6px;border-radius:3px;background:#24262b;box-shadow:inset 0 1px 1px #000;transition:background .15s,box-shadow .15s}
@@ -696,7 +696,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.67";
+const APP_VERSION = "2.68";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
