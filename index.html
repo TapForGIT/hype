@@ -664,7 +664,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.62";
+const APP_VERSION = "2.63";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4024,7 +4024,8 @@ const FRAMES=[
  {id:"ice",n:"Givre",d:"8 séances en décembre",f:x=>[x.dec,8]},
  {id:"pumpkin",n:"Citrouille",d:"8 séances en octobre",f:x=>[x.oct,8]}];
 const LVL_TXT=n=>{ const r=[]; Object.entries(THEMES).forEach(([k,t])=>{ if(t.lvl===n&&n>1) r.push({k:"theme",id:k,t:"Thème "+t.n}); });
-  TITLES.forEach(t=>{ if(t.lvl===n&&n>1) r.push({k:"title",id:t.id,t:"Titre « "+t.n+" »"}); }); FRAMES.forEach(f=>{ if(f.lvl===n&&n>1) r.push({k:"frame",id:f.id,t:"Cadre "+f.n}); }); return r; };
+  TITLES.forEach(t=>{ if(t.lvl===n&&n>1) r.push({k:"title",id:t.id,t:"Titre « "+t.n+" »"}); }); FRAMES.forEach(f=>{ if(f.lvl===n&&n>1) r.push({k:"frame",id:f.id,t:"Cadre "+f.n}); });
+  if(typeof DUEL_T!=="undefined") Object.entries(DUEL_T).forEach(([k,d])=>{ if(d.lvl===n) r.push({k:"duel",id:k,t:"Duel "+d.n}); }); return r; };
 
 // ---------- Calcul de l'XP ----------
 let _xpC=null, _xpK="";
@@ -4205,7 +4206,7 @@ function themeSheet(k){ const X=xpCompute(), t=THEMES[k], ok=themeOk(k,X), on=k=
 function themeSet(k){ const t=THEMES[k]; if(t.season){ const c=XS.theme; if(c&&!THEMES[c].season) XS.prevTheme=c; } else XS.prevTheme=k; XS.theme=k; xsSave(); closeModal(); themeApply(); render(); toast(`Thème ${t.n} activé`); }
 
 // ---------- Passage de niveau ----------
-function rewardBtn(r){ return r.k==="theme"?`<button class="btn white sm" onclick="themeSet('${r.id}')">Activer</button>`:r.k==="title"?`<button class="btn sm" onclick="titleSet('${r.id}')">L'afficher</button>`:`<button class="btn sm" onclick="frameSet('${r.id}')">L'utiliser</button>`; }
+function rewardBtn(r){ return r.k==="duel"?`<button class="btn white sm" onclick="closeModal();go('plus');setTimeout(()=>duelNew(null,'${r.id}'),200)">Essayer</button>`:r.k==="theme"?`<button class="btn white sm" onclick="themeSet('${r.id}')">Activer</button>`:r.k==="title"?`<button class="btn sm" onclick="titleSet('${r.id}')">L'afficher</button>`:`<button class="btn sm" onclick="frameSet('${r.id}')">L'utiliser</button>`; }
 function lvlUpHtml(from,to){ const R=[]; for(let n=from+1;n<=to;n++) R.push(...LVL_TXT(n));
   return `<div class="bprog" style="text-align:left"><div style="font-weight:800;color:var(--gold)">Niveau ${to} atteint !</div>${R.map(r=>`<div class="row between" style="padding:6px 0;gap:8px;align-items:center"><span class="small">${esc(r.t)}</span>${rewardBtn(r)}</div>`).join("")}</div>`; }
 function xpWelcome(tries=0){ if(LAYERS.length||document.getElementById("fxdemo")||document.getElementById("tuto")||document.getElementById("wrap")||view==="seance"&&S.draft){ if(tries<20) setTimeout(()=>xpWelcome(tries+1),3000); return; }
@@ -4277,8 +4278,8 @@ function fxDemoStop(){ const st=_demo; _demo=null; const D=$("#fxdemo"); if(D) D
 const RX=[{e:"🔥"},{e:"💪"},{e:"👏"},{e:"😮"},{e:"🦍",lvl:12},{e:"🚀",lvl:18}];
 const NSEND=()=>Object.assign({sess:true,up:true,start:false,duel:true},SL.nsend||{});
 const NRC=p=>Object.assign({act:true,react:true,duel:true,ping:true},(p&&p.nrc)||{});
-const DUEL_T={reg:{n:"Régularité",d:"Le plus de séances terminées",u:"séance"},prog:{n:"Progression",d:"Le plus de progrès récompensés",u:"progrès"},
-  vol:{n:"Volume",d:"Le plus de tonnes soulevées, en fois ton poids du corps",u:"× poids"},ex:{n:"Exercice",d:"Le plus gros progrès en % sur un exercice",u:"%",lvl:14}};
+const DUEL_T={reg:{n:"Régularité",d:"Le plus de séances terminées",u:"séance",lvl:6},prog:{n:"Progression",d:"Le plus de progrès récompensés",u:"progrès",lvl:9},
+  vol:{n:"Volume",d:"Le plus de tonnes soulevées, en fois ton poids du corps",u:"× poids",lvl:12},ex:{n:"Exercice",d:"Le plus gros progrès en % sur un exercice",u:"%",lvl:14}};
 const myName=()=>SOC.prof?SOC.prof.name:"Moi";
 const friendOf=uid=>(SOC.friends||[]).find(f=>f.uid===uid)||(SL.friends||[]).find(f=>f.uid===uid);
 
@@ -4401,7 +4402,7 @@ function duelShowResult(){ const d=duelList().find(x=>x.st==="done"&&x.seen===fa
    <div class="row" style="justify-content:center;gap:26px;margin-top:14px;align-items:center"><div>${avHtml(SOC.prof,52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.me)}</div></div><div class="muted" style="font-weight:900">VS</div><div>${avHtml((friendOf(d.op)||{}).prof||{name:d.name},52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.them)}</div></div></div>
    ${d.stake?`<div class="small muted" style="margin-top:10px">Enjeu : « ${esc(d.stake)} »</div>`:""}
    <div class="small" style="margin-top:12px;color:var(--good);font-weight:800">${d.res==="win"?"+150 XP":d.res==="tie"?"+50 XP":""}</div></div>
-   <button class="btn white block" style="margin-top:14px" onclick="closeModal();duelNew('${esc(d.op)}','${d.type}',${d.days})">Revanche</button><button class="btn block" style="margin-top:8px" onclick="closeModal()">Fermer</button>`); }
+   ${xpCompute().lvl>=(T.lvl||1)?`<button class="btn white block" style="margin-top:14px" onclick="closeModal();duelNew('${esc(d.op)}','${d.type}',${d.days})">Revanche</button>`:""}<button class="btn block" style="margin-top:8px" onclick="closeModal()">Fermer</button>`); }
 function duelXpEvents(){ return duelList().filter(d=>d.st==="done"&&d.res!=="loss").map(d=>({d:new Date(d.end).toISOString().slice(0,10),xp:d.res==="win"?150:50,k:"duel",t:`Duel ${DUEL_T[d.type].n} contre ${d.name} · ${d.res==="win"?"gagné":"égalité"}`})); }
 const duelWins=()=>duelList().filter(d=>d.st==="done"&&d.res==="win").length;
 function duelCard(d){ const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T[d.type];
@@ -4413,12 +4414,16 @@ function duelCard(d){ const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T
   return `<div class="duelc tap" onclick="go('plus','duel:${d.id}')"><div class="row between"><span class="dk">DUEL · ${T.n.toUpperCase()}</span><span class="tiny muted" style="font-weight:700">${lt}</span></div>
    <div class="row" style="align-items:center;margin-top:8px"><div style="flex:1;text-align:center">${avHtml(SOC.prof,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(me)}</div></div><div class="muted" style="font-weight:900;font-size:13px">VS</div><div style="flex:1;text-align:center">${avHtml(p,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(th)}</div></div></div>
    <div class="vbar"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:#B8A4FF"></i></div></div>`; }
-function duelsHtml(){ const L=duelList().filter(d=>d.st==="in"||d.st==="out"||d.st==="on");
+const duelLvl=()=>Math.min(...Object.values(DUEL_T).map(t=>t.lvl||1));
+function duelsHtml(){ const L=duelList().filter(d=>d.st==="in"||d.st==="out"||d.st==="on"), X=xpCompute();
+  if(X.lvl<duelLvl()) return L.length?`<div class="sec">Duel en cours</div>${L.map(duelCard).join("")}`:`<div class="sec">Duels</div><div class="gl" style="padding:14px;display:flex;gap:12px;align-items:center;opacity:.7"><span style="font-size:22px;color:var(--muted)">${ic("lock")}</span><span class="grow"><b>Duels entre amis</b><span class="tiny muted" style="display:block">Débloqués au niveau ${duelLvl()} · encore ${duelLvl()-X.lvl} niveau${duelLvl()-X.lvl>1?"x":""}</span></span></div>`;
   return `<div class="row between" style="align-items:baseline"><div class="sec">${L.length>1?"Duels":"Duel en cours"}</div><button class="tiny" style="background:none;border:0;color:var(--c);font-weight:800;font-family:inherit;margin-top:16px" onclick="duelNew()">+ Nouveau duel</button></div>
    ${L.length?L.map(duelCard).join(""):`<button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center" onclick="duelNew()"><span style="font-size:22px;color:#FF8FC0">${ic("flame")}</span><span class="grow"><b>Défie un ami</b><span class="tiny muted" style="display:block">Régularité, progression, volume… sur 3 à 14 jours</span></span>${ic("chevR","color:var(--muted)")}</button>`}`; }
 let _dn={};
-function duelNew(uid,type,days){ const F=SOC.friends||[]; if(!socOn()||!F.length){ toast(F.length?"Connecte-toi d'abord":"Ajoute d'abord un ami"); return; }
-  _dn={uid:uid||F[0].uid,type:type||"reg",days:days||7,stake:"",ex:""}; const X=xpCompute(), L=openSheet("");
+function duelNew(uid,type,days){ const F=SOC.friends||[], X=xpCompute(); if(!socOn()||!F.length){ toast(F.length?"Connecte-toi d'abord":"Ajoute d'abord un ami"); return; }
+  if(X.lvl<duelLvl()){ toast(`Les duels se débloquent au niveau ${duelLvl()}`); return; }
+  const okT=k=>!DUEL_T[k].lvl||X.lvl>=DUEL_T[k].lvl; if(type&&!okT(type)) type="";
+  _dn={uid:uid||F[0].uid,type:type||Object.keys(DUEL_T).find(okT),days:days||7,stake:"",ex:""}; const L=openSheet("");
   const exs=[...new Set(sortedLog().slice(-30).flatMap(s=>s.entries.map(e=>e.ex)))];
   const draw=()=>setSheet(L,`<h2>Nouveau duel</h2><div class="sec">Contre</div><div class="row" style="gap:6px;flex-wrap:wrap">${F.map(f=>`<button class="dchip${_dn.uid===f.uid?" on":""}" onclick="_dn.uid='${esc(f.uid)}';this.closest('.modal').dispatchEvent(new Event('redraw'))">${esc(f.prof.name)}</button>`).join("")}</div>
    <div class="sec">Type</div><div class="gl" style="overflow:hidden">${Object.entries(DUEL_T).map(([k,t])=>{ const ok=!t.lvl||X.lvl>=t.lvl;
