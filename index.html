@@ -477,6 +477,12 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .wmb{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:99px;border:.5px solid var(--tb);background:var(--tile);color:var(--muted);font:700 12px inherit;font-family:inherit;white-space:nowrap;flex:none}
 .wmb.on{color:#fff;border-color:rgba(255,255,255,.35)}
 .wmbase{display:flex;align-items:center;gap:6px;margin-top:6px}.wmbase input{width:64px;padding:6px 8px;text-align:center}
+
+/* sous-pages de Social dans un panneau (v2.66), même comportement que Réglages */
+#subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
+#subp.on{transform:none}
+#subp.out{transform:translateX(100%);transition:transform .24s ease-in}
+#subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
 </style>
 </head>
 <body>
@@ -668,7 +674,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.65";
+const APP_VERSION = "2.66";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3231,7 +3237,7 @@ function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
    (s.hidden||!s.v?`<div class="gl" style="padding:18px;margin-top:16px;text-align:center"><div class="small muted">${s.hidden?`${esc(p.name)} ne partage pas ses performances.`:`${esc(p.name)} n'a encore rien partagé.`}</div></div>`:
    `<div class="row" style="gap:8px;margin-top:14px">${tile(cur?s.mSess:0,"séances ce mois")}${tile(cur?s.mRec:0,"progrès ce mois")}${tile(s.last?esc(s.last.session):"–",s.last?"dernière · "+relDay(s.last.date):"dernière séance")}</div>
    <div class="sec row between"><span>Records en commun</span><span class="tiny muted" style="font-weight:600;text-transform:none;letter-spacing:0"><b style="color:var(--c)">Toi</b> · <b style="color:${esc(AV_COLS.includes(p.color)?p.color:"#fff")}">${esc(p.name)}</b></span></div>`+
-   (!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
+   `<div class="tiny muted" style="margin:-4px 4px 8px">Poids total (barre ou machine comprise), quelle que soit la façon de noter de chacun.</div>`+(!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
    `<div class="gl" style="overflow:hidden">${common.map((ex,i)=>{ const a=mine[ex], b=s.rec[ex], w=a[2]>b[2]?0:a[2]<b[2]?1:2, col=AV_COLS.includes(p.color)?p.color:"#fff", st=`font-size:12px;color:var(--gold)`;
      const val=x=>x[0]>0?`${fmt(x[0],2)} kg <small style="font-weight:600">× ${x[1]}</small>`:`${x[1]} reps`;
      return `<div style="padding:11px 13px;${i?"border-top:.5px solid var(--line)":""}"><div class="small" style="font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ex)}</div>
@@ -3443,7 +3449,7 @@ function setpSync(){ const want=view==="plus"&&sub.plus==="reglages"; let P=$("#
   if(P&&!P.classList.contains("out")){ P.classList.add("out"); P.classList.remove("on"); document.body.classList.remove("setpo"); setTimeout(()=>P.remove(),260); } }
 render=(f=>function(){ const r=f.apply(this,arguments); setpSync(); return r; })(render);
 (function(){ let g=null;   // fenêtre ouverte depuis Réglages : glisser vers la droite = retour au menu
-  document.addEventListener("touchstart",e=>{ g=null; if(!$("#setp")||!LAYERS.length||e.touches.length!==1) return; for(let el=e.target;el&&el!==document.body;el=el.parentElement){ if(el.matches&&el.matches("input,textarea,select,.wheel,.car,.hscroll")) return; } g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now()}; },{passive:true,capture:true});
+  document.addEventListener("touchstart",e=>{ g=null; if(!($("#setp")||$("#subp"))||!LAYERS.length||e.touches.length!==1) return; for(let el=e.target;el&&el!==document.body;el=el.parentElement){ if(el.matches&&el.matches("input,textarea,select,.wheel,.car,.hscroll")) return; } g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now()}; },{passive:true,capture:true});
   document.addEventListener("touchend",e=>{ if(!g) return; const t=e.changedTouches[0], dx=t.clientX-g.x0, dy=t.clientY-g.y0, G=g; g=null;
     if(dx>90&&Math.abs(dy)<dx*0.6||dx>40&&Math.abs(dy)<dx*0.6&&dx/(Date.now()-G.t0)>0.5){ window._swBack=Date.now(); closeModal(); } },{capture:true}); })();
 function setpSwipe(P){ let g=null;
@@ -4501,6 +4507,35 @@ function wmCycle(b,prog){ const ex=b.dataset.ex, m=WM[(WM.indexOf(wmOf(ex))+1)%W
   if(prog){ b.outerHTML=wmBtn(ex,true); const bs=document.querySelector(".modal .wmbase"); if(bs) bs.style.display=m==="total"?"none":""; } else render(); }
 function wmBaseSet(i){ const ex=i.dataset.ex, v=num(i.value); S.wbase=S.wbase||{}; if(v>=0&&v!==null) S.wbase[ex]=v; save(); }
 
+/* =====================================================================
+   17. SOUS-PAGES DE SOCIAL DANS UN PANNEAU (v2.66)
+   Niveau, Récompenses, Mes amis, fiche d'un ami, Duel s'ouvrent par-dessus la page d'où on vient,
+   comme Réglages : en glissant vers la droite, on voit la page précédente derrière.
+   ===================================================================== */
+const subParent=s=>{ s=String(s||""); if(s==="niveau"||s.startsWith("recomp")||s==="amis"||s.startsWith("duel:")) return ""; if(s.startsWith("ami:")) return "amis"; return null; };
+vPlus=(f=>function(){ const s=sub.plus||"", par=subParent(s);
+  if(par===null||!socOn()&&(s==="amis"||s.startsWith("ami:")||s.startsWith("duel:"))){ subpClose(); return f.apply(this,arguments); }
+  sub.plus=par; try{ f.apply(this,arguments); } finally{ sub.plus=s; }            // la page de derrière
+  let P=$("#subp"); if(P&&P.classList.contains("out")){ P.remove(); P=null; }
+  const fresh=!P; if(fresh){ P=document.createElement("div"); P.id="subp"; P.innerHTML=`<div id="subpIn"></div>`; document.body.appendChild(P); subpSwipe(P); }
+  if(P.dataset.s!==s){ P.dataset.s=s; P.scrollTop=0; }
+  const V=$("#view"), In=P.firstElementChild; V.id="viewB"; In.id="view";        // la sous-page s'écrit dans le panneau
+  try{ f.apply(this,arguments); } finally{ In.id="subpIn"; V.id="view"; }
+  if(fresh) requestAnimationFrame(()=>P.classList.add("on")); })(vPlus);
+function subpClose(){ const P=$("#subp"); if(!P||P.classList.contains("out")) return; P.classList.add("out"); P.classList.remove("on"); setTimeout(()=>P.remove(),260); }
+render=(f=>function(){ const r=f.apply(this,arguments); if(view!=="plus"||subParent(sub.plus)===null) subpClose(); return r; })(render);
+function subpSwipe(P){ let g=null;
+  P.addEventListener("touchstart",e=>{ g=null; if(e.touches.length!==1||LAYERS.length) return;
+    for(let el=e.target;el&&el!==P;el=el.parentElement){ if(el.matches("input,textarea,select,.wheel,.car,.hscroll")) return; }
+    g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now(),on:false}; },{passive:true});
+  P.addEventListener("touchmove",e=>{ if(!g) return; const dx=e.touches[0].clientX-g.x0, dy=e.touches[0].clientY-g.y0;
+    if(!g.on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*0.8){ g=null; return; } if(dx<12||dx<Math.abs(dy)*1.4) return; g.on=true; P.style.transition="none"; }
+    e.preventDefault(); P.style.transform=`translateX(${Math.max(0,dx)}px)`; },{passive:false});
+  const end=e=>{ if(!g) return; const G=g; g=null; if(!G.on) return; const dx=(e.changedTouches[0]||{}).clientX-G.x0, fast=dx>35&&dx/(Date.now()-G.t0)>0.45;
+    P.style.transition=""; P.style.transform="";
+    if(dx>100||fast){ window._swBack=Date.now(); go("plus",subParent(sub.plus)||""); } };
+  P.addEventListener("touchend",end); P.addEventListener("touchcancel",end); }
+
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
   const def=window.EXO3D&&EXO3D.EX[name];
@@ -4542,7 +4577,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
 // Glisser depuis le bord de l'écran pour changer d'onglet (gauche → onglet précédent, droite → suivant).
 // Seulement depuis les 22 px du bord : les carrousels, qui démarrent plus à l'intérieur, ne sont pas touchés.
 (function(){ let g=null; const V=()=>$("#view");
-  const blocked=()=>LAYERS.length||$("#tuto")||$("#wrap")||$("#setp");
+  const blocked=()=>LAYERS.length||$("#tuto")||$("#wrap")||$("#setp")||$("#subp");
   // un geste qui commence sur un carrousel (zone qui défile de côté), un champ ou une roue fait bouger cet élément, pas l'onglet
   const scroller=t=>{ for(let el=t;el&&el!==document.body;el=el.parentElement){ if(el.matches&&el.matches("input,textarea,select,nav,.wheel,.car,.hscroll,[data-noswipe]")) return true;
       const cs=getComputedStyle(el); if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2) return true; } return false; };
