@@ -664,7 +664,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.63";
+const APP_VERSION = "2.64";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3398,6 +3398,7 @@ function pushNag(){ if(!socOn()||!SOC_START_UID||window._tutoShown) return; cons
 
 /* ---------- Bouton « retour » d'Android : ferme la fenêtre ouverte / revient en arrière au lieu de quitter ---------- */
 function backStep(){
+  if(Date.now()-(window._swBack||0)<900) return true;   // le glissé vers la droite vient déjà de faire « retour »
   if($("#tuto")){ if(typeof TUTO!=="undefined"&&TUTO&&TUTO.first) return true; tutoClose(); return true; }
   if($("#wrap")){ wrapClose(); return true; }
   if(LAYERS.length){ tryClose(LAYERS[LAYERS.length-1]); return true; }
@@ -3437,6 +3438,10 @@ function setpSync(){ const want=view==="plus"&&sub.plus==="reglages"; let P=$("#
     vReglages(); return; }
   if(P&&!P.classList.contains("out")){ P.classList.add("out"); P.classList.remove("on"); document.body.classList.remove("setpo"); setTimeout(()=>P.remove(),260); } }
 render=(f=>function(){ const r=f.apply(this,arguments); setpSync(); return r; })(render);
+(function(){ let g=null;   // fenêtre ouverte depuis Réglages : glisser vers la droite = retour au menu
+  document.addEventListener("touchstart",e=>{ g=null; if(!$("#setp")||!LAYERS.length||e.touches.length!==1) return; for(let el=e.target;el&&el!==document.body;el=el.parentElement){ if(el.matches&&el.matches("input,textarea,select,.wheel,.car,.hscroll")) return; } g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now()}; },{passive:true,capture:true});
+  document.addEventListener("touchend",e=>{ if(!g) return; const t=e.changedTouches[0], dx=t.clientX-g.x0, dy=t.clientY-g.y0, G=g; g=null;
+    if(dx>90&&Math.abs(dy)<dx*0.6||dx>40&&Math.abs(dy)<dx*0.6&&dx/(Date.now()-G.t0)>0.5){ window._swBack=Date.now(); closeModal(); } },{capture:true}); })();
 function setpSwipe(P){ let g=null;
   P.addEventListener("touchstart",e=>{ g=null; if(e.touches.length!==1||LAYERS.length) return; const t=e.target;
     for(let el=t;el&&el!==P;el=el.parentElement){ if(el.matches("input,textarea,select,.wheel,.car,.hscroll")) return; }
@@ -4236,10 +4241,10 @@ function lvlCarousel(X){ const pace=xpPace(X), me=SOC.prof||{name:"Toi"}; let h=
   for(let n=2;n<=LVL_MAX;n++){ const R=LVL_TXT(n), got=X.lvl>=n, need=LVL_AT(n)-X.total, wk=!got&&pace>0?Math.ceil(need/pace):null, th=R.find(r=>r.k==="theme");
     const prev=th?thMini(th.id):(()=>{ const f=R.find(r=>r.k==="frame"), t=R.find(r=>r.k==="title");
       return `<div class="thmini" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(255,200,87,.14),rgba(255,255,255,.02) 70%)">${frameWrap(avHtml({...me,frame:"none"},58),f?f.id:"none",58)}<div style="font-weight:800;margin-top:12px">${esc(me.name)}</div>${t?`<div style="font-size:13px;font-weight:800;color:var(--gold)">${esc(TITLES.find(x=>x.id===t.id).n)}</div>`:""}</div>`; })();
-    h+=`<div class="lvcard${n===X.lvl+1?" nx":""}" data-n="${n}"><div class="row between" style="align-items:baseline"><b style="font-size:20px;letter-spacing:-.02em">Niveau ${n}</b><span class="tiny" style="font-weight:800;color:${got?"var(--good)":"var(--muted)"}">${got?"débloqué":wk?`≈ ${wk} sem.`:`${fmt(need,0)} XP`}</span></div>
+    h+=`<div class="lvcard${n===X.lvl+1?" nx":""}" data-n="${n}"><div class="row between" style="align-items:baseline"><b style="font-size:20px;letter-spacing:-.02em">Niveau ${n}</b><span class="tiny" style="font-weight:800;color:${got?"var(--good)":"var(--muted)"}">${got?"débloqué":`${fmt(need,0)} XP`}</span></div>
      ${prev}<div style="margin-top:10px">${R.map(r=>`<div class="row between" style="gap:8px;align-items:center;padding:3px 0"><span class="small ell" style="font-weight:700">${esc(r.t)}</span>${r.k==="theme"?`<button class="btn sm" style="flex:none;padding:6px 10px" onclick="fxDemo('${r.id}')">${ic("play")} Aperçu</button>`:""}</div>`).join("")}</div>
      ${got&&th&&th.id!==curTheme()?`<button class="btn white sm block" style="margin-top:8px" onclick="themeSet('${th.id}')">Activer le thème</button>`:""}
-     ${!got?`<div class="tiny muted" style="margin-top:8px">${fmt(Math.max(0,need),0)} XP restants${wk?" · à ton rythme actuel":""}</div>`:""}</div>`; }
+     ${!got?`<div class="tiny muted" style="margin-top:8px">encore ${fmt(Math.max(0,need),0)} XP</div>`:""}</div>`; }
   return `<div class="lvc hscroll" id="lvc">${h}</div>`; }
 function lvcInit(X){ const c=$("#lvc"); if(!c) return; const t=c.querySelector(".lvcard.nx")||c.lastElementChild; if(t) c.scrollLeft=t.offsetLeft-c.offsetLeft-16; }
 
@@ -4356,7 +4361,7 @@ function feedHtml(){ const me=SOC.user.uid, I=[];
   (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); const lv=liveOf(f); if(lv) I.push({at:lv.start,f,live:lv}); });
   (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
   (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel").forEach(p=>I.push({at:p.at,ping:p}));
-  const old=Date.now()-14*864e5, L=I.filter(x=>x.at>old).sort((a,b)=>b.at-a.at).slice(0,25);
+  const old=Date.now()-14*864e5, L=I.filter(x=>x.at>old).sort((a,b)=>b.at-a.at).slice(0,10);
   if(!L.length) return `<div class="sec">Fil d'activité</div><div class="gl small muted" style="padding:16px;text-align:center;line-height:1.45">Rien pour l'instant. Les séances finies et les poids montés de tes amis apparaîtront ici.</div>`;
   const rxRow=(a,uid,mine)=>{ const c=mine?rxCount(a):Object.assign({},a.rx||{}), my=!mine&&(SL.myRx||{})[uid+"_"+a.at];
     if(my&&!(a.rx&&a.rx[my])) c[my]=(c[my]||0)+1;
@@ -4503,6 +4508,9 @@ const _isField=t=>t&&t.closest&&t.closest("input,textarea,[contenteditable]");
 document.addEventListener("selectstart",e=>{ if(!_isField(e.target)) e.preventDefault(); });
 document.addEventListener("contextmenu",e=>{ if(!_isField(e.target)) e.preventDefault(); });
 if(S.draft) toast("Séance en cours reprise");
+// les notifications de HYPE encore affichées sur le téléphone sont retirées dès qu'on ouvre l'appli
+function clearNotifs(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(N=>N.forEach(n=>n.close())).catch(()=>{}); if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{}); }catch(e){} }
+clearNotifs(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") clearNotifs(); });
 // niveaux : message de bienvenue (une fois) ou passage de niveau
 setTimeout(()=>{ try{ xpWelcome(); }catch(e){} },2500);
 let _lastW = window.innerWidth;
@@ -4517,15 +4525,17 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
   const scroller=t=>{ for(let el=t;el&&el!==document.body;el=el.parentElement){ if(el.matches&&el.matches("input,textarea,select,nav,.wheel,.car,.hscroll,[data-noswipe]")) return true;
       const cs=getComputedStyle(el); if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2) return true; } return false; };
   document.addEventListener("touchstart",e=>{ g=null; if(e.touches.length!==1||blocked()||scroller(e.target)) return;
-    g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now(),on:false,to:null}; },{passive:true,capture:true});
+    g={x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:Date.now(),on:false,to:null,back:$("#view .ib[aria-label='Retour']")}; },{passive:true,capture:true});
   document.addEventListener("touchmove",e=>{ if(!g) return; const t=e.touches[0], dx=t.clientX-g.x0, dy=t.clientY-g.y0;
     if(!g.on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*0.8){ g=null; return; } if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.4) return;
-      const ks=VIEWS.map(v=>v[0]), k=ks.indexOf(view), to=k-Math.sign(dx); if(to<0||to>=ks.length){ g=null; return; } g.to=ks[to]; g.dir=Math.sign(dx); g.on=true; }
+      // sur une sous-page (avec un bouton Retour) : glisser vers la droite = retour, vers la gauche = rien
+      if(g.back){ if(dx<0){ g=null; return; } g.to="__back"; g.dir=1; g.on=true; }
+      else { const ks=VIEWS.map(v=>v[0]), k=ks.indexOf(view), to=k-Math.sign(dx); if(to<0||to>=ks.length){ g=null; return; } g.to=ks[to]; g.dir=Math.sign(dx); g.on=true; } }
     if(Math.sign(dx)!==g.dir){ const v=V(); v.style.transform=""; v.style.opacity=""; return; }
     e.preventDefault(); e.stopPropagation(); const v=V(); v.style.transition="none"; v.style.transform=`translateX(${dx*0.4}px)`; v.style.opacity=String(Math.max(0.35,1-Math.abs(dx)/500)); },{passive:false,capture:true});
   const end=e=>{ if(!g) return; const G=g; g=null; if(!G.on) return; const x=e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:G.x0, dx=x-G.x0, fast=Math.abs(dx)>35&&Math.abs(dx)/(Date.now()-G.t0)>0.45;
     const v=V(); v.style.transition="transform .2s,opacity .2s";
-    if(Math.sign(dx)===G.dir&&(Math.abs(dx)>80||fast)){ v.style.transform=""; v.style.opacity=""; v.style.transition=""; go(G.to); } else { v.style.transform=""; v.style.opacity=""; setTimeout(()=>{ v.style.transition=""; },220); } };
+    if(Math.sign(dx)===G.dir&&(Math.abs(dx)>80||fast)){ v.style.transform=""; v.style.opacity=""; v.style.transition=""; if(G.to==="__back"){ window._swBack=Date.now(); G.back.click(); } else go(G.to); } else { v.style.transform=""; v.style.opacity=""; setTimeout(()=>{ v.style.transition=""; },220); } };
   document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
 })();
 
