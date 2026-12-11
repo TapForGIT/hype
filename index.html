@@ -160,7 +160,7 @@ nav button{position:relative;z-index:1;transition:color .2s,transform .15s}
 nav button.on,nav button.hv{color:#fff}
 nav.drag button.hv{transform:scale(1.12)}
 nav .npill{position:absolute;left:0;top:4px;bottom:4px;border-radius:99px;background:rgba(255,255,255,.1);transition:transform .34s cubic-bezier(.3,1.25,.4,1),width .2s;pointer-events:none}
-nav.drag .npill{transition:transform .06s linear;background:rgba(255,255,255,.14)}
+nav.drag .npill{transition:none;background:rgba(255,255,255,.14)} /* suit le doigt sans animation : sinon elle tremble en économie d'énergie (30 images/s) */
 #view.vin-r{animation:vinr .3s cubic-bezier(.2,.85,.25,1)}#view.vin-l{animation:vinl .3s cubic-bezier(.2,.85,.25,1)}
 #view.vout-l{animation:voutl .13s ease-in forwards}#view.vout-r{animation:voutr .13s ease-in forwards}
 @keyframes vinr{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
@@ -696,7 +696,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.69";
+const APP_VERSION = "2.70";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3495,21 +3495,21 @@ function setpSwipe(P){ let g=null;
    13. THÈMES ANIMÉS (série validée · exercice fini · fin de séance)
    ===================================================================== */
 const THEMES={
- hype:{n:"HYPE",lvl:1,acc:"",accT:"",note:"Le thème de base de l'appli."},
- volt:{n:"Volt",lvl:13,acc:"#C8F542",accT:"#141A00",note:"Série : un éclair ramifié frappe la pastille, onde de choc et arcs électriques. Exercice : gros éclair sur la carte, puis elle part dans une traînée électrique. Fin : orage d'éclairs et « SÉANCE TERMINÉE » électrique."},
- sunset:{n:"Sunset",lvl:6,acc:"#FF8A5C",accT:"#2A0E04",note:"Série : la pastille s'illumine comme un coucher de soleil. Exercice : un soleil se lève derrière la carte. Fin : le ciel passe au crépuscule, des oiseaux traversent."},
- sakura:{n:"Sakura",lvl:10,acc:"#FF9EC4",accT:"#3A0A1E",amb:1,note:"Des pétales tombent doucement pendant la séance. Série : une gerbe de pétales. Exercice : un coup de vent de pétales. Fin : une branche de cerisier fleurit, « おつかれさま »."},
- ocean:{n:"Océan",lvl:11,acc:"#4D8DFF",accT:"#04122E",note:"Série : une goutte tombe et la pastille se remplit d'eau. Exercice : une vague traverse la carte de droite à gauche. Fin : l'écran se remplit d'eau puis elle repart vers le haut."},
- ramen:{n:"Ramen",lvl:16,acc:"#FFB547",accT:"#2A1600",note:"Un ingrédient par exercice : chaque série est une étape de sa préparation. Le bol se remplit au fil de la séance (la recette dépend du nombre d'exercices). Fin : le ramen complet, « いただきます »."},
- neon:{n:"Néon",lvl:8,acc:"#FF4FD8",accT:"#2A0626",note:"Série : la pastille grésille en néon. Exercice : un tube néon fait le tour de la carte, puis une coche s'allume. Fin : l'écran s'éteint et tout se redessine en néon."},
- voltr:{n:"Volt rouge",lvl:19,acc:"#FF3B3B",accT:"#2A0000",note:"La version avancée de Volt : mêmes animations, éclairs rouges."},
- mono:{n:"Monochrome",lvl:2,acc:"#FFFFFF",accT:"#000",note:"Série : la pastille s'inverse en noir et blanc. Exercice : la carte bascule en blanc avec le résumé. Fin : un cercle blanc s'ouvre, « Séance terminée. » en grand."},
- fw:{n:"Feux d'artifice",lvl:4,acc:"#B98CFF",accT:"#1A0A3A",amb:1,note:"Ciel étoilé pendant la séance. Série : une fusée part de la pastille et éclate. Exercice : trois fusées. Fin : un grand feu d'artifice."},
- carbon:{n:"Carbone",lvl:17,acc:"#C7CCD6",accT:"#0C0D10",note:"Carte en fibre de carbone et LEDs de régime. Série : les LEDs montent. Exercice : les LEDs clignotent, traînées de vitesse. Fin : compte-tours, l'aiguille monte pendant que le tonnage défile."},
- gold:{n:"Or",lvl:20,acc:"#FFC857",accT:"#2A1C00",amb:1,note:"Carte bordée d'or, titres dorés, poussière d'or. Série : une pièce d'or jaillit. Exercice : une feuille d'or traverse la carte. Fin : une plaque d'or gravée s'ouvre puis éclate en feuilles d'or."},
- halloween:{n:"Halloween",season:"oct",acc:"#FF7A1A",accT:"#2A1000",amb:1,note:"Thème de saison (octobre). Braises orange pendant la séance. Série : la pastille s'allume comme une citrouille, une chauve-souris s'envole. Exercice : nuée de chauves-souris. Fin : pleine lune et citrouille illuminée."},
- paques:{n:"Pâques",season:"paques",acc:"#C9B6FF",accT:"#1E1240",note:"Thème de saison (autour de Pâques). Série : un œuf peint éclate en confettis pastel. Exercice : des œufs roulent. Fin : un gros œuf se fend et un poussin sort."},
- noel:{n:"Noël",season:"dec",acc:"#FF4D5E",accT:"#2A0006",amb:1,note:"Thème de saison (décembre). Neige et guirlande pendant la séance. Série : des flocons. Exercice : bourrasque de neige. Fin : un cadeau s'ouvre et la lumière jaillit."}};
+ hype:{n:"HYPE",lvl:1,acc:"",accT:""},
+ volt:{n:"Volt",lvl:13,acc:"#C8F542",accT:"#141A00"},
+ sunset:{n:"Sunset",lvl:6,acc:"#FF8A5C",accT:"#2A0E04"},
+ sakura:{n:"Sakura",lvl:10,acc:"#FF9EC4",accT:"#3A0A1E",amb:1},
+ ocean:{n:"Océan",lvl:11,acc:"#4D8DFF",accT:"#04122E"},
+ ramen:{n:"Ramen",lvl:16,acc:"#FFB547",accT:"#2A1600"},
+ neon:{n:"Néon",lvl:8,acc:"#FF4FD8",accT:"#2A0626"},
+ voltr:{n:"Volt rouge",lvl:19,acc:"#FF3B3B",accT:"#2A0000"},
+ mono:{n:"Monochrome",lvl:2,acc:"#FFFFFF",accT:"#000"},
+ fw:{n:"Feux d'artifice",lvl:4,acc:"#B98CFF",accT:"#1A0A3A",amb:1},
+ carbon:{n:"Carbone",lvl:17,acc:"#C7CCD6",accT:"#0C0D10"},
+ gold:{n:"Or",lvl:20,acc:"#FFC857",accT:"#2A1C00",amb:1},
+ halloween:{n:"Halloween",season:"oct",acc:"#FF7A1A",accT:"#2A1000",amb:1},
+ paques:{n:"Pâques",season:"paques",acc:"#C9B6FF",accT:"#1E1240"},
+ noel:{n:"Noël",season:"dec",acc:"#FF4D5E",accT:"#2A0006",amb:1}};
 // Pâques (dimanche) : calcul grégorien
 function easterOf(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/114),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return `${y}-${pad(mo)}-${pad(da)}`; }
 function seasonOn(k,d){ d=d||todayStr(); const m=+d.slice(5,7);
@@ -4079,13 +4079,9 @@ function xpCompute(){
   const plan=s=>{ const p=S.program[s.session]; return p&&p.length?p.reduce((a,l)=>a+(+l.sets||0),0):0; };
   const counted=new Set();
   log.forEach(s=>{ const n=s.entries.reduce((a,e)=>a+e.sets.length,0), pl=plan(s); if(n>0&&(!pl||n>=.7*pl)){ counted.add(s.id); ev.push({d:s.date,xp:100,k:"sess",t:sessName(s),sid:s.id}); } });
-  // progrès : 1RM estimé au-dessus du meilleur des 6 dernières séances (au moins 3 séances avant) ; saut de plus de 10 % = à confirmer à la séance suivante
-  const H=allHist(), cand=[], pend=[];
-  for(const ex in H){ const h=H[ex]; for(let i=3;i<h.length;i++){ const x=h[i], ref=Math.max(...h.slice(Math.max(0,i-6),i).map(y=>y.perf)); if(!(x.perf>ref+1e-9)) continue;
-    if(x.perf>ref*1.10){ const nx=h[i+1]; if(!nx){ pend.push({ex,d:x.date}); continue; } if(nx.perf>=x.perf*.97) cand.push({d:nx.date,ex,sid:nx.sid,conf:true}); continue; }
-    cand.push({d:x.date,ex,sid:x.sid}); } }
-  cand.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-  const pw={}; let progs=0; cand.forEach(c=>{ const w=wkOf(c.d); if((pw[w]||0)>=2) return; pw[w]=(pw[w]||0)+1; progs++; ev.push({d:c.d,xp:60,k:"prog",t:c.ex+(c.conf?" (confirmé)":""),sid:c.sid}); });
+  // progrès : chaque flèche de l'historique (record, nouvelle charge tenue, plus de reps) = +5 XP, sans autre règle
+  const H=allHist(), pw={}; let progs=0;
+  for(const ex in H) H[ex].forEach(x=>{ if(x.rec!=="pr"&&x.rec!=="wp"&&x.rec!=="rp") return; const w=wkOf(x.date); pw[w]=(pw[w]||0)+1; progs++; ev.push({d:x.date,xp:5,k:"prog",t:ex,sid:x.sid}); });
   const sw={}; [...SL_].sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{ const w=wkOf(r.date); sw[w]=(sw[w]||0)+1; if(sw[w]<=3) ev.push({d:r.date,xp:20,k:"etir",t:"Étirements · "+r.routine}); });
   // semaines régulières (objectif de séances atteint) + bonus semaines d'affilée
   const wc={}; log.forEach(s=>{ if(counted.has(s.id)){ const w=wkOf(s.date); wc[w]=(wc[w]||0)+1; } });
@@ -4110,7 +4106,7 @@ function xpCompute(){
   x.monthMax=Math.max(0,...Object.values(byM)); x.monthTon=Math.max(0,...Object.values(tonM)); x.dec=Math.max(0,...Object.values(decY)); x.oct=Math.max(0,...Object.values(octY));
   const ds=[...days].sort(); let run=0; ds.forEach((d,i)=>{ run=i&&addDays(ds[i-1],1)===d?run+1:1; x.row=Math.max(x.row,run); });
   x.days=log.length?Math.round((toDate(today)-toDate(log[0].date))/864e5):0;
-  _xpK=key; return (_xpC={total,lvl,into,need:lvl<LVL_MAX?lvlCost(lvl):0,ev,pend,x,week:{n:wc[cw]||0,goal,prog:pw[cw]||0,streak:streakNow}});
+  _xpK=key; return (_xpC={total,lvl,into,need:lvl<LVL_MAX?lvlCost(lvl):0,ev,x,week:{n:wc[cw]||0,goal,prog:pw[cw]||0,streak:streakNow}});
 }
 const rwOk=(r,X)=>r.lvl?X.lvl>=r.lvl:(()=>{ const [a,b]=r.f(X.x); return a>=b; })();
 const themeOk=(k,X)=>{ const t=THEMES[k]; if(!t) return false; return t.season?seasonOn(t.season):X.lvl>=t.lvl; };
@@ -4194,15 +4190,14 @@ function vNiveau(){ const X=xpCompute(), W=X.week, pc=X.need?Math.round(100*X.in
     <div class="row between tiny muted" style="margin-top:7px;font-weight:600"><span><b style="color:#fff">${fmt(X.total,0)}</b> XP au total</span><span>${X.need?`encore ${fmt(X.need-X.into,0)} XP`:"niveau maximum"}</span></div></div>
    <div class="sec">Cette semaine</div><div class="gl row" style="padding:14px;gap:12px">
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.n}<span class="muted" style="font-size:14px"> / ${W.goal}</span></div><div class="tiny muted">séances</div>${dots(W.n,W.goal,"var(--c)")}</div>
-    <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.prog}<span class="muted" style="font-size:14px"> / 2</span></div><div class="tiny muted">progrès récompensés</div>${dots(W.prog,2,"var(--good)")}</div>
+    <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.prog}</div><div class="tiny muted">progrès</div></div>
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.streak}</div><div class="tiny muted">semaine${W.streak>1?"s":""} d'affilée</div></div></div>
-   ${X.pend.length?`<div class="tiny muted" style="margin:8px 4px 0;line-height:1.45">À confirmer à la prochaine séance : ${X.pend.slice(0,3).map(p=>esc(p.ex)).join(", ")} (gros bond de plus de 10 %).</div>`:""}
    <div class="sec">Récompenses par niveau</div>${lvlCarousel(X)}
    <div class="sec">Comment gagner de l'XP</div><div class="gl" style="overflow:hidden">
     ${rule("barbell","Séance terminée","au moins 70 % des séries prévues","+100")}
     ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+150")}
     ${rule("flame","Semaines d'affilée","+25 par semaine, jusqu'à +200","+25…")}
-    ${rule("trend","Progrès","1RM estimé au-dessus des 6 dernières séances · 2 par semaine","+60")}
+    ${rule("trend","Progrès","chaque flèche de progrès dans l'historique","+5")}
     ${rule("stretch","Étirements","3 par semaine","+20")}
     ${rule("flame","Duel gagné","égalité : +50 XP chacun","+150")}</div>
    <div class="sec">Derniers gains</div><div class="gl" style="overflow:hidden">${G.slice(0,8).map(g=>`<div class="mrow" style="padding:11px 13px;gap:10px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700" class="ell">${esc(g.t||"Séance")}</span><span class="tiny muted" style="display:block">${fdayL(g.d)}${g.p.length?` · ${g.p.length} progrès (${esc(g.p.join(", "))})`:""}</span></span><b style="color:var(--good);flex:none">+${g.xp}</b></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>`;
@@ -4242,7 +4237,6 @@ function frameSet(id){ XS.frame=id; xsSave(); socProfSync(); render(); }
 function themeSheet(k){ const X=xpCompute(), t=THEMES[k], ok=themeOk(k,X), on=k===curTheme();
   const L=openSheet(`<div style="height:90px;border-radius:20px;margin-top:4px;background:${thPrev(k)};position:relative"><i style="position:absolute;left:14px;bottom:12px;width:40px;height:22px;border-radius:8px;background:${t.acc||"#5EE6FF"}"></i></div>
    <h2 style="margin-top:12px">${t.n}</h2><div class="small muted" style="margin-top:2px">${t.season?(seasonOn(t.season)?`De saison · disponible jusqu'au ${fdate(seasonEnd(t.season))}`:"De saison · revient chaque année"):t.lvl>1?`Débloqué au niveau ${t.lvl}`:"Thème de base"}</div>
-   <div class="small" style="margin-top:12px;line-height:1.5;color:#ddd">${esc(t.note)}</div>
    <div class="tiny muted" style="margin-top:8px">Les séries validées prennent la couleur du thème.</div>
    ${k!=="hype"?`<button class="btn block" style="margin-top:16px" onclick="closeModal();fxDemo('${k}')">${ic("play")} Aperçu de la séance animée</button>`:""}
    ${on?`<button class="btn block" style="margin-top:8px" disabled>Thème actif</button>`:ok?`<button class="btn white block" style="margin-top:8px" onclick="themeSet('${k}')">Activer le thème</button>`:`<div class="small muted" style="text-align:center;margin-top:14px">${ic("lock")} ${t.season?"Pas disponible en ce moment":`Encore ${t.lvl-X.lvl} niveau${t.lvl-X.lvl>1?"x":""}`}</div>`}`); }
@@ -4263,7 +4257,6 @@ function xpWelcome(tries=0){ if(LAYERS.length||document.getElementById("fxdemo")
 
 // ---------- Carrousel des récompenses par niveau ----------
 const LVL_AT=n=>{ let t=0; for(let k=1;k<n;k++) t+=lvlCost(k); return t; };         // XP totale pour atteindre le niveau n
-function xpPace(X){ const from=addDays(todayStr(),-27); const xp=X.ev.filter(e=>e.d>=from).reduce((a,e)=>a+e.xp,0); return xp/4; }   // XP par semaine sur les 4 dernières semaines
 // mini écran « Séance » aux couleurs du thème (aperçu fixe)
 function thMini(k){ const t=THEMES[k], acc=t.acc||"#5EE6FF";
   const card=k==="carbon"?"background:repeating-linear-gradient(45deg,#1b1d21 0 3px,#24272c 3px 6px);border-color:#3a3d44":k==="gold"?"box-shadow:0 0 0 1px rgba(255,205,110,.45);background:linear-gradient(160deg,rgba(255,214,130,.12),rgba(255,255,255,.03))":"";
@@ -4275,14 +4268,13 @@ function thMini(k){ const t=THEMES[k], acc=t.acc||"#5EE6FF";
     <div class="thm-t" style="${k==="gold"?"color:#F3D99A":""}">Développé couché</div><div class="thm-big" style="${big}">102,5<small> kg</small></div>
     <div class="thm-caps"><i class="on"></i><i class="on"></i><i></i></div></div>
    <div class="thm-nav"><i style="background:${k==="hype"?"rgba(255,255,255,.12)":acc}"></i><i></i><i></i><i></i><i></i></div></div></div>`; }
-function lvlCarousel(X){ const pace=xpPace(X), me=SOC.prof||{name:"Toi"}; let h="";
-  for(let n=2;n<=LVL_MAX;n++){ const R=LVL_TXT(n), got=X.lvl>=n, need=LVL_AT(n)-X.total, wk=!got&&pace>0?Math.ceil(need/pace):null, th=R.find(r=>r.k==="theme");
+function lvlCarousel(X){ const me=SOC.prof||{name:"Toi"}; let h="";
+  for(let n=2;n<=LVL_MAX;n++){ const R=LVL_TXT(n), got=X.lvl>=n, need=LVL_AT(n)-X.total, th=R.find(r=>r.k==="theme");
     const prev=th?thMini(th.id):(()=>{ const f=R.find(r=>r.k==="frame"), t=R.find(r=>r.k==="title");
       return `<div class="thmini" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(255,200,87,.14),rgba(255,255,255,.02) 70%)">${frameWrap(avHtml({...me,frame:"none"},58),f?f.id:"none",58)}<div style="font-weight:800;margin-top:12px">${esc(me.name)}</div>${t?`<div style="font-size:13px;font-weight:800;color:var(--gold)">${esc(TITLES.find(x=>x.id===t.id).n)}</div>`:""}</div>`; })();
     h+=`<div class="lvcard${n===X.lvl+1?" nx":""}" data-n="${n}"><div class="row between" style="align-items:baseline"><b style="font-size:20px;letter-spacing:-.02em">Niveau ${n}</b><span class="tiny" style="font-weight:800;color:${got?"var(--good)":"var(--muted)"}">${got?"débloqué":`${fmt(need,0)} XP`}</span></div>
      ${prev}<div style="margin-top:10px">${R.map(r=>`<div class="row between" style="gap:8px;align-items:center;padding:3px 0"><span class="small ell" style="font-weight:700">${esc(r.t)}</span>${r.k==="theme"?`<button class="btn sm" style="flex:none;padding:6px 10px" onclick="fxDemo('${r.id}')">${ic("play")} Aperçu</button>`:""}</div>`).join("")}</div>
-     ${got&&th&&th.id!==curTheme()?`<button class="btn white sm block" style="margin-top:8px" onclick="themeSet('${th.id}')">Activer le thème</button>`:""}
-     ${!got?`<div class="tiny muted" style="margin-top:8px">encore ${fmt(Math.max(0,need),0)} XP</div>`:""}</div>`; }
+     ${got&&th&&th.id!==curTheme()?`<button class="btn white sm block" style="margin-top:8px" onclick="themeSet('${th.id}')">Activer le thème</button>`:""}</div>`; }
   return `<div class="lvc hscroll" id="lvc">${h}</div>`; }
 function lvcInit(X){ const c=$("#lvc"); if(!c) return; const t=c.querySelector(".lvcard.nx")||c.lastElementChild; if(t) c.scrollLeft=t.offsetLeft-c.offsetLeft-16; }
 
