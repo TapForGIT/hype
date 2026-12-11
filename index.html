@@ -696,7 +696,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.70";
+const APP_VERSION = "2.71";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4047,7 +4047,7 @@ const TITLES=[
  {id:"squat",n:"Roi du squat",d:"Squat à 1,5 × ton poids",f:x=>x.bw?[Math.round(x.squat/(1.5*x.bw)*100),100,"%"]:[0,1,"poids du corps à renseigner"]},
  {id:"move",n:"Déménageur",d:"10 tonnes en une séance",f:x=>[Math.round(x.ton/100)/10,10,"t"]},
  {id:"cent",n:"Centurion",d:"100 séances",f:x=>[x.sess,100]},
- {id:"prog",n:"Toujours plus",d:"50 progrès récompensés",f:x=>[x.progs,50]},
+ {id:"prog",n:"Toujours plus",d:"500 progrès récompensés",f:x=>[x.progs,500]},
  {id:"zen",n:"Zen",d:"20 séances d'étirements",f:x=>[x.stretch,20]},
  {id:"reps",n:"Machine à reps",d:"Une série de 20 reps ou plus avec charge",f:x=>[x.reps20,1]},
  {id:"wkend",n:"Guerrier du week-end",d:"10 séances le week-end",f:x=>[x.wkend,10]},
@@ -4061,7 +4061,7 @@ const FRAMES=[   // v2.67 : cadres dessinés (FRSVG, app7) — g : section dans 
  {id:"fire",n:"Flammes",g:"ex",d:"8 semaines régulières d'affilée",f:x=>[x.maxStreak,8]},
  {id:"holo",n:"Holo",g:"ex",d:"100 séances",f:x=>[x.sess,100]},
  {id:"champ",n:"Ceinture",g:"ex",d:"5 duels gagnés",f:x=>[x.duels,5]},
- {id:"pixel",n:"8-bit",g:"ex",d:"50 progrès récompensés",f:x=>[x.progs,50]},
+ {id:"pixel",n:"8-bit",g:"ex",d:"500 progrès récompensés",f:x=>[x.progs,500]},
  ...[["bolt","Volt","volt"],["boltr","Volt rouge","voltr"],["th_mono","Monochrome","mono"],["th_fw","Feu d'artifice","fw"],["th_sunset","Coucher de soleil","sunset"],["th_neon","Néon","neon"],["th_sakura","Sakura","sakura"],["th_ocean","Océan","ocean"],["th_ramen","Ramen","ramen"],["th_carbon","Carbone","carbon"],["th_paques","Œuf de Pâques","paques"],["th_noel","Guirlande","noel"]]
    .map(([id,n,th])=>({id,n,g:"th",th,d:`10 séances avec le thème ${THEMES[th].n}`,f:()=>[(XS.thUse||{})[th]||0,10]})),
  {id:"ice",n:"Givre",g:"se",d:"8 séances en décembre",f:x=>[x.dec,8]},
