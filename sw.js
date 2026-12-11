@@ -1,6 +1,6 @@
 // Permet à l'appli de fonctionner sans réseau (salle de sport sans 4G).
 // Change le numéro de version quand tu modifies index.html.
-const CACHE = "muscu-ppl-v91";
+const CACHE = "muscu-ppl-v92";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./fiches.js", "./exo3d.js", "./three.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -15,8 +15,14 @@ self.addEventListener("fetch", e => {
       e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => { const c = n.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return n; })));
     return;
   }
-  e.respondWith(fetch(e.request, {cache: "no-cache"}).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html"))));
+  // Réseau faible (salle de sport) : si rien après 3 s, on prend la copie gardée ; la réponse du réseau met quand même la copie à jour.
+  const net = fetch(e.request, {cache: "no-cache"}).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; });
+  const saved = () => caches.match(e.request);
+  const slow = new Promise(ok => setTimeout(ok, 3000)).then(saved);
+  e.respondWith(Promise.race([
+    net.then(r => r.ok ? r : saved().then(c => c || r)), // erreur du serveur (404, 503…) : on garde la bonne copie
+    slow.then(c => c || net)
+  ]).catch(() => saved().then(r => r || caches.match("./index.html")))); // hors ligne
 });
 // Notifications HYPE (pings, demandes d'ami) envoyées par le Worker Cloudflare « hype-push »
 self.addEventListener("push", e => {
