@@ -721,7 +721,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.73";
+const APP_VERSION = "2.74";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4299,7 +4299,7 @@ const animMode=()=>XS.anim||"full";
 let _thAmb="";
 function themeApply(){ const k=curTheme(), t=THEMES[k], R0=document.documentElement;
   R0.dataset.th=k; if(t.acc){ R0.style.setProperty("--tacc",t.acc); R0.style.setProperty("--taccT",t.accT); } else { R0.style.removeProperty("--tacc"); R0.style.removeProperty("--taccT"); }
-  const amb=(view==="seance"&&S.draft&&!S.draft.id)?k:"";
+  const amb=(view==="seance"&&S.draft&&!S.draft.id&&XS.bg!=="off")?k:"";
   if(amb!==_thAmb){ _thAmb=amb; THEMEFX.ambient(amb||null); }
   THEMEFX.garland(view==="seance"&&!!S.draft&&k==="noel"&&animMode()!=="off"); }
 document.addEventListener("visibilitychange",()=>{ try{ themeApply(); }catch(e){} });
@@ -4391,7 +4391,9 @@ function vRecomp(tab){ const X=xpCompute(), act=curTheme(), A=animMode();
        <div style="padding:9px 12px 11px"><div style="font-weight:800;font-size:14px">${t.n}</div><div class="tiny muted">${on?"actif":t.season?(ok?"disponible":"de saison"):t.lvl>1?"niv. "+t.lvl:"de base"}</div></div></button>`; };
     const seas=Object.keys(THEMES).filter(k=>THEMES[k].season&&seasonOn(THEMES[k].season)), reg=Object.keys(THEMES).filter(k=>!THEMES[k].season).sort((a,b)=>THEMES[a].lvl-THEMES[b].lvl), off=Object.keys(THEMES).filter(k=>THEMES[k].season&&!seasonOn(THEMES[k].season));
     body=`<div class="sec">Animations</div>${segHtml([["full","Complètes"],["light","Légères"],["off","Aucune"]],A,"animSet")}
-     <div class="tiny muted" style="margin:6px 4px 0">${A==="full"?"Série, exercice et fin de séance.":A==="light"?"Seulement série et exercice : pas d'animation de fin ni d'ambiance.":"Aucune animation pendant la séance."}</div>
+     <div class="tiny muted" style="margin:6px 4px 0">${A==="full"?"Série, exercice et fin de séance.":A==="light"?"Seulement série et exercice : pas d'animation de fin.":"Aucune animation pendant la séance."}</div>
+     <div class="sec">Fond du thème</div>${segHtml([["on","Affiché"],["off","Masqué"]],XS.bg==="off"?"off":"on","bgSet")}
+     <div class="tiny muted" style="margin:6px 4px 0">${XS.bg==="off"?"Fond noir uni pendant la séance.":"Un décor fixe derrière l'écran de séance, propre à chaque thème."}</div>
      ${seas.length?`<div class="sec">De saison · jusqu'au ${fdate(seasonEnd(THEMES[seas[0]].season))}</div><div class="thg">${seas.map(card).join("")}</div>`:""}
      <div class="sec">Thèmes</div><div class="thg">${reg.map(card).join("")}</div>
      ${off.length?`<div class="sec">Thèmes de saison</div><div class="thg">${off.map(card).join("")}</div>`:""}`; }
@@ -4409,9 +4411,10 @@ function vRecomp(tab){ const X=xpCompute(), act=curTheme(), A=animMode();
        <b style="font-size:13px;margin-top:11px">${f.n}</b><span class="tiny muted" style="line-height:1.3;margin-top:2px">${f.lvl?(f.lvl>1?"niv. "+f.lvl:"de base")+(f.d?" · "+f.d:""):esc(f.d)}${!ok&&pr?` · ${Math.min(pr[0],pr[1])}/${pr[1]}`:""}</span>${on?`<span class="tiny" style="margin-top:5px;font-weight:800;color:var(--on);background:var(--c);border-radius:99px;padding:2px 8px">ACTIF</span>`:""}</button>`; }).join("")}</div>`).join("")}`; }
   $("#view").innerHTML=backHead("","Récompenses")+`<div style="margin-top:10px">${tabs}</div>`+body;
 }
-const thPrev=k=>({hype:"radial-gradient(circle at 80% 0%,rgba(94,230,255,.35),#0B0B12)",volt:"radial-gradient(circle at 80% 0%,rgba(200,245,66,.35),#0B0B12)",sunset:"linear-gradient(180deg,#2B1055,#D6417B 70%,#FFB36B)",sakura:"radial-gradient(circle at 100% 0%,rgba(255,158,196,.45),#1A0A12)",ocean:"linear-gradient(180deg,#0B2A6A,#071433)",ramen:"radial-gradient(circle at 50% 100%,rgba(255,181,71,.5),#1A1006)",neon:"radial-gradient(circle at 0% 30%,rgba(255,79,216,.45),#120614)",voltr:"radial-gradient(circle at 80% 0%,rgba(255,59,59,.45),#140606)",mono:"linear-gradient(135deg,#fff 0 50%,#000 50%)",fw:"radial-gradient(circle at 50% 20%,rgba(185,140,255,.5),#0A0620)",carbon:"repeating-linear-gradient(45deg,#1b1d21 0 4px,#26292e 4px 8px)",gold:"linear-gradient(100deg,#6B4510,#E2A93B 40%,#FFF4CF 55%,#B07A1A)",halloween:"radial-gradient(circle at 50% 110%,rgba(255,122,26,.6),#140A1E)",paques:"linear-gradient(135deg,#FFE9F3,#E8F4FF 50%,#EAFBE3)",noel:"radial-gradient(circle at 50% 0%,rgba(120,170,255,.4),#0A1430)"})[k];
+const thPrev=k=>({hype:"radial-gradient(circle at 80% 0%,rgba(94,230,255,.35),#0B0B12)",volt:"radial-gradient(circle at 80% 0%,rgba(200,245,66,.35),#0B0B12)",sunset:"linear-gradient(180deg,#2B1055,#D6417B 70%,#FFB36B)",sakura:"radial-gradient(circle at 100% 0%,rgba(255,158,196,.45),#1A0A12)",ocean:"linear-gradient(180deg,#0B2A6A,#071433)",ramen:"radial-gradient(circle at 50% 100%,rgba(255,181,71,.5),#1A1006)",neon:"radial-gradient(circle at 0% 30%,rgba(255,79,216,.45),#120614)",voltr:"radial-gradient(circle at 80% 0%,rgba(255,59,59,.45),#140606)",mono:"linear-gradient(135deg,#fff 0 50%,#000 50%)",fw:"radial-gradient(circle at 50% 20%,rgba(185,140,255,.5),#0A0620)",carbon:"repeating-linear-gradient(45deg,#1b1d21 0 4px,#26292e 4px 8px)",gold:"linear-gradient(100deg,#6B4510,#E2A93B 40%,#FFF4CF 55%,#B07A1A)",halloween:"radial-gradient(circle at 50% 110%,rgba(255,122,26,.6),#140A1E)",paques:"linear-gradient(135deg,#FFE9F3,#E8F4FF 50%,#EAFBE3)",noel:"radial-gradient(circle at 50% 0%,rgba(120,170,255,.4),#0A1430)",holo:"linear-gradient(115deg,#2A1240,#7A4FA8 35%,#7FC8E8 55%,#B8E89A 70%,#3A1A50)",bulles:"radial-gradient(circle at 75% 30%,rgba(158,220,255,.45) 0 18%,transparent 19%),radial-gradient(circle at 25% 75%,rgba(255,179,230,.35) 0 12%,transparent 13%),#071420",licorne:"linear-gradient(180deg,#1E1030,#4A2A6A 55%,#F5B5FF)",papillons:"radial-gradient(circle at 50% 110%,rgba(127,230,198,.55),#06140F)",coeurs:"radial-gradient(circle at 50% 100%,rgba(255,111,165,.6),#1A0610)"})[k];
 function recTab(v){ segGo("plus","plus","recomp:"+v); }
 function animSet(v){ XS.anim=v; xsSave(); themeApply(); setTimeout(render,180); }
+function bgSet(v){ XS.bg=v; xsSave(); themeApply(); setTimeout(render,180); }
 function titleSet(id){ XS.title=id; xsSave(); socProfSync(); render(); toast("Titre affiché"); }
 function frameSet(id){ XS.frame=id; xsSave(); socProfSync(); render(); }
 function themeSheet(k){ const X=xpCompute(), t=THEMES[k], ok=themeOk(k,X), on=k===curTheme();
