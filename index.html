@@ -366,6 +366,9 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
 .advt{display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 13px;background:var(--tile);border:.5px solid var(--tb);border-radius:16px}
 .ecard.exo{height:var(--ecH,calc(100vh - 250px));min-height:0;box-sizing:border-box;overflow:hidden}
 .ecard.exo .s3d{flex:1 1 auto;height:auto;min-height:80px;max-height:260px}
+/* v2.75 : seule la vue 3D rétrécit quand la carte manque de place (sinon le titre était écrasé, ex. après le bouton de notation des poids) */
+.ecard.exo>*{flex-shrink:0}.ecard.exo>.s3d{flex-shrink:1}
+.ecard.exo .big{white-space:nowrap}.ecard.exo .wrow{flex-wrap:wrap;row-gap:8px}.ecard.exo .wrow .regl{min-width:0;max-width:100%}.ecard.exo .wrow .regl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .extitle{font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.15;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pg{min-width:0}.ecard.exo{width:100%;min-width:0}.ecard.exo button.etile{max-width:100%;overflow:hidden}
 .cap.ghost{color:rgba(255,255,255,.42)}.cap.ghost.next{color:rgba(255,255,255,.55)}
@@ -721,7 +724,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "2.74";
+const APP_VERSION = "2.75";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1453,7 +1456,7 @@ function pageHtml(e,i){
     <div class="row between"><span class="tiny muted">Exercice ${i+1} / ${d.entries.length}</span><span class="row" style="gap:6px">${infoBtn(e.ex)}<button class="ib sm" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></span></div>
     ${typeof ledsHtml==="function"?ledsHtml(e):""}<div class="extitle">${esc(e.ex)}</div>
     <div class="small muted">${l.sets} × ${l.rmin}–${l.rmax} · repos ${mmss(l.rest||S.settings.rest)}</div>
-    <div class="row between" style="align-items:center;gap:10px;margin-top:14px"><div><div class="big">${big}</div>${typeof wmRow==="function"?wmRow(e.ex,bw):""}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:none"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
+    <div class="row between wrow" style="align-items:center;gap:10px;margin-top:14px"><div><div class="big">${big}</div>${typeof wmRow==="function"?wmRow(e.ex,bw):""}</div>${l.reglages?`<div class="regl" style="margin-top:0;flex:0 1 auto"><span style="font-size:16px;line-height:1">⚙︎</span><span>Réglage</span><b>${esc(l.reglages)}</b></div>`:""}</div>
     ${advTile(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
     <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`,prevReps(s,j))).join("")}</div>
