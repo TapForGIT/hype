@@ -631,9 +631,9 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .pbig{font-size:72px;font-weight:800;letter-spacing:-.06em;line-height:1;color:var(--gold)}
 /* V3 · Historique : barre d'étirement dans la case, chiffres en colonnes, agenda */
 .cal .d{position:relative;overflow:hidden}
-.cal .d .ebar{position:absolute;left:0;right:0;bottom:0;height:6px;box-shadow:0 -2px 0 var(--bg)}
-.ebar-k{width:14px!important;height:5px!important;border-radius:2px!important;background:#DCD2FF}
-.hstats{display:flex;margin:16px 0 4px}.hstats>div{flex:1;padding:0 12px}.hstats>div:first-child{padding-left:2px}.hstats>div+div{border-left:1px solid var(--line)}
+.cal .d .ebar{position:absolute;left:30%;right:30%;bottom:4px;height:4px;border-radius:4px;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
+.ebar-k{width:14px!important;height:4px!important;border-radius:4px!important;background:#DCD2FF}
+.hstats{display:flex;margin:16px 0 0;padding-bottom:16px;border-bottom:1px solid var(--line);text-align:center}.hstats>div{flex:1;padding:0 8px}.hstats>div+div{border-left:1px solid var(--line)}
 .hstats b{display:block;font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1.1}.hstats b small{font-size:14px;color:var(--muted);letter-spacing:0}.hstats span{font-size:13px;color:var(--muted)}
 .agw{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 2px;font-size:13px;font-weight:700;color:var(--muted)}.agw b{color:var(--text)}
 .ag{display:flex;gap:14px;padding:12px 2px;border-bottom:.5px solid var(--line)}
@@ -647,6 +647,10 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .psess .lrow{padding:12px 2px}.psess .lrow:last-child{border-bottom:.5px solid var(--line)}
 .lift>.lrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lift>.lrow.dragging{background:var(--sheet2);border-radius:16px;transform-origin:center;box-shadow:0 18px 40px rgba(0,0,0,.6);padding-left:12px;padding-right:12px}
+/* rectangles des séances / routines : maintenir puis glisser */
+.sgrid .stile[data-s],.sgrid .stile[data-r]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sgrid .stile.dragging{position:relative;z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.sgrid .stile.drop{outline:2px dashed rgba(255,255,255,.55);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -838,7 +842,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.00";
+const APP_VERSION = "3.01";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1374,20 +1378,25 @@ function dualUp(id,k){ const w=document.getElementById(id), [a,b]=w.querySelecto
   if(w.dataset.cb) window[w.dataset.cb](x,y); }
 const dualVal = id => { const [a,b]=document.getElementById(id).querySelectorAll("input"); return [+a.value,+b.value]; };
 // changer l'ordre : maintenir une ligne (≈ 0,4 s) puis la faire glisser ; un mouvement avant ça = défilement normal de la page
-function enableDrag(container, onMove){
+// sel : les éléments déplaçables ; grid : grille (rectangles des séances), la place visée = l'élément le plus proche du doigt
+function enableDrag(container, onMove, sel, grid){
   if(!window._dragEatOn){ window._dragEatOn=1; document.addEventListener("click",e=>{ if(window._dragEat){ e.stopPropagation(); e.preventDefault(); } },true); }
-  container.querySelectorAll(":scope > .lrow").forEach(row=>{
+  if(!container) return; sel=sel||":scope > .lrow";
+  container.querySelectorAll(sel).forEach(row=>{
     row.addEventListener("pointerdown",ev=>{
-      if(ev.button>0||ev.target.closest("button")) return;
+      const bt=ev.target.closest("button"); if(ev.button>0||(bt&&bt!==row)) return;
       const x0=ev.clientX, y0=ev.clientY; let live=false, rows, from, to, hg;
-      const tm=setTimeout(()=>{ live=true; window._dragEat=true; window._dragLive=true; rows=[...container.querySelectorAll(":scope > .lrow")]; from=to=rows.indexOf(row); hg=row.offsetHeight;
+      const tm=setTimeout(()=>{ live=true; window._dragEat=true; window._dragLive=true; rows=[...container.querySelectorAll(sel)]; from=to=rows.indexOf(row); hg=row.offsetHeight;
         row.classList.add("dragging"); if(navigator.vibrate) navigator.vibrate(12); try{ row.setPointerCapture(ev.pointerId); }catch(e){} },380);
       const tmove=e=>{ if(live) e.preventDefault(); };
       const move=e=>{ if(!live){ if(Math.abs(e.clientX-x0)>8||Math.abs(e.clientY-y0)>8) end(); return; }
-        const dy=e.clientY-y0; row.style.transform=`translateY(${dy}px)`; to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/hg)));
+        const dy=e.clientY-y0;
+        if(grid){ row.style.transform=`translate(${e.clientX-x0}px,${dy}px) scale(1.04)`; let best=1e9; rows.forEach((r,k)=>{ const b=r.getBoundingClientRect(), d=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY); if(r===row) return; if(d<best){ best=d; to=k; } });
+          const me=row.getBoundingClientRect(); if(Math.hypot(me.left+me.width/2-e.clientX,me.top+me.height/2-e.clientY)<best&&Math.abs(e.clientX-x0)+Math.abs(dy)<30) to=from; rows.forEach((r,k)=>r.classList.toggle("drop",r!==row&&k===to)); return; }
+        row.style.transform=`translateY(${dy}px)`; to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/hg)));
         rows.forEach((r,k)=>{ if(r===row) return; let s=0; if(from<to&&k>from&&k<=to) s=-hg; if(from>to&&k<from&&k>=to) s=hg; r.style.transition="transform .15s"; r.style.transform=s?`translateY(${s}px)`:""; }); };
       const end=()=>{ clearTimeout(tm); row.removeEventListener("pointermove",move); row.removeEventListener("pointerup",end); row.removeEventListener("pointercancel",end); row.removeEventListener("touchmove",tmove);
-        if(!live) return; window._dragLive=false; rows.forEach(r=>{ r.style.transform=""; r.style.transition=""; }); row.classList.remove("dragging"); setTimeout(()=>{ window._dragEat=false; },300); if(to!==from) onMove(from,to); };
+        if(!live) return; window._dragLive=false; rows.forEach(r=>{ r.style.transform=""; r.style.transition=""; r.classList.remove("drop"); }); row.classList.remove("dragging"); setTimeout(()=>{ window._dragEat=false; },300); if(to!==from) onMove(from,to); };
       row.addEventListener("pointermove",move); row.addEventListener("pointerup",end); row.addEventListener("pointercancel",end); row.addEventListener("touchmove",tmove,{passive:false});
     });
   });
@@ -2190,8 +2199,9 @@ function vProgSeances(){
           <div class="s">${l.sets} × ${l.rmin}–${l.rmax} · ${mmss(l.rest||S.settings.rest)}${l.alt?` · ↔ ${esc(l.alt)}`:""}${l.reglages?` · ⚙ ${esc(l.reglages)}`:""}</div></div>${infoBtn(l.ex)}</div>`).join("")}</div>
       ${L.length?"":'<div class="empty" style="padding:14px">Aucun exercice.</div>'}
       <div style="padding:6px 12px 12px"><button class="btn dashed block" onclick="editLine(${k},-1)">+ Ajouter un exercice</button></div></div>
-    <div class="tiny muted" style="margin:10px 4px">Maintiens un exercice puis fais-le glisser pour changer l'ordre.</div>`;
+    <div class="tiny muted" style="margin:10px 4px">Maintiens une séance ou un exercice puis fais-le glisser pour changer l'ordre.</div>`;
   enableDrag($("#plist"),(f,t)=>{ if(!PORD) PORD={kind:"prog",key:cur,list:[...(S.program[cur]||[])]}; moveArr(PORD.list,f,t); render(); });
+  enableDrag($("#pv .sgrid"),moveSession,".stile[data-s]",true);
 }
 // nouvel ordre en attente : affiché tout de suite, enregistré seulement avec Valider
 let PORD=null;
@@ -2203,8 +2213,6 @@ function sessMenuP(k){ const s=S.rotation[k], n=S.rotation.length;
     ${rowBtn("pencil","Renommer",`closeModal();renameSessionUI(${k})`)}
     ${rowBtn("copy","Dupliquer",`closeModal();dupSession(${k})`)}
     ${rowBtn("target","Couleur",`closeModal();colorSheet(${k})`,`<span class="dot" style="background:var(--c);width:14px;height:14px"></span>`)}
-    ${k?rowBtn("left","Avancer dans la rotation",`closeModal();moveSession(${k},-1)`):""}
-    ${k<n-1?rowBtn("right","Reculer dans la rotation",`closeModal();moveSession(${k},1)`):""}
     ${rowBtn("trash","Supprimer la séance du programme",`delSessionType(${k})`,"",true)}</div>`,{style:cvars(typeOf(s))}); }
 function colorSheet(k){ const s=S.rotation[k], cur=typeOf(s);
   openSheet(`<div class="kick" style="color:var(--muted)">${esc(s)}</div><h2>Couleur de la séance</h2>
@@ -2212,7 +2220,7 @@ function colorSheet(k){ const s=S.rotation[k], cur=typeOf(s);
       <span style="display:block;width:100%;height:26px;border-radius:9px;background:${TCOL[c][0]}"></span><span style="display:block;margin-top:6px;font-weight:700;font-size:13px;color:#fff">${TNAME[c]}</span></button>`).join("")}</div>
     <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la séance. Le jaune (records) et le rose (repos) sont réservés.</div>`);
 }
-function moveSession(i,d){ const a=S.rotation, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); render(); }
+function moveSession(f,t){ if(!sub.prog||!S.program[sub.prog]) sub.prog=S.rotation[0]; moveArr(S.rotation,f,t); save(); render(); toast("Ordre des séances enregistré"); }
 function nameSheet(title, val, ph, cb){ window._nameCb=cb;
   const L=openSheet(`<h2>${esc(title)}</h2><input id="nmI" value="${esc(val)}" placeholder="${esc(ph)}" style="margin-top:14px" autocomplete="off"><button class="btn main block" style="margin-top:14px" onclick="const v=$('#nmI').value.trim();if(v){closeTop();window._nameCb(v);}">Enregistrer</button>`);
   setTimeout(()=>{ const i=L.el.querySelector("#nmI"); if(i) i.focus(); },250); }
@@ -2268,21 +2276,20 @@ function vStretchProg(){
   const L=cur?(PORD?PORD.list:R[cur]):[], a=cur?S.rotation.filter(s=>S.stretch.link[s]===cur):[];
   $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addRoutine()">+ Nouvelle routine</button></div>
-    ${cur?`<div class="gl" style="margin-top:10px;overflow:hidden;${svars(cur)}">
-      <div class="row between" style="padding:14px 12px 8px"><div class="grow" style="min-width:0"><div class="kick ell">Routine ${k+1} sur ${keys.length} · ${Math.round(stretchSecs(cur)/60)} min</div><div style="font-weight:800;font-size:26px;letter-spacing:-.03em;line-height:1.05" class="ell">${esc(cur)}</div></div>${ordBtns()}<button class="ib" data-r="${esc(cur)}" onclick="routineMenu(this.dataset.r)" aria-label="Actions de la routine">${ic("dots")}</button></div>
+    ${cur?`<div class="psess" style="${svars(cur)}">
+      <div class="row between" style="padding:18px 2px 6px;align-items:flex-end"><div class="grow" style="min-width:0"><div class="pst ell">${esc(cur)}</div><div class="tiny muted">Routine ${k+1} sur ${keys.length} · ${L.length} étirement${L.length>1?"s":""} · ${Math.round(stretchSecs(cur)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>${ordBtns()}<button class="ib" data-r="${esc(cur)}" onclick="routineMenu(this.dataset.r)" aria-label="Réglages de la routine">${ic("gear")}</button></div>
       <div id="rlist" class="lift">${L.map((x,i)=>`<div class="lrow"><div class="grow tap" data-r="${esc(cur)}" onclick="${PORD?"toast('Valide ou annule d\'abord le nouvel ordre')":`editStretch(this.dataset.r,${i})`}"><div class="t ell" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}</div>
       ${L.length?"":'<div class="empty" style="padding:14px">Aucun étirement.</div>'}
       <div style="padding:6px 12px 12px"><button class="btn dashed block" data-r="${esc(cur)}" onclick="editStretch(this.dataset.r,-1)">+ Ajouter un étirement</button></div></div>
-    <div class="tiny muted" style="margin:10px 4px">Maintiens un étirement puis fais-le glisser pour changer l'ordre. Les étirements ne comptent ni dans tes séances ni dans tes stats.</div>`:""}`;
+    <div class="tiny muted" style="margin:10px 4px">Maintiens une routine ou un étirement puis fais-le glisser pour changer l'ordre. Les étirements ne comptent ni dans tes séances ni dans tes stats.</div>`:""}`;
   if(cur) enableDrag($("#rlist"),(f,t)=>{ if(!PORD) PORD={kind:"etir",key:cur,list:[...S.stretch.routines[cur]]}; moveArr(PORD.list,f,t); render(); });
+  enableDrag($("#pv .sgrid"),moveRoutine,".stile[data-r]",true);
 }
 function routineMenu(r){ const keys=Object.keys(S.stretch.routines), k=keys.indexOf(r), n=keys.length, d=`data-r="${esc(r)}" onclick="`;
   openSheet(`<h2>${esc(r)}</h2><div style="margin-top:8px">
     ${rowBtn("pencil","Renommer",`closeModal();renameRoutineUI(this.dataset.r)`).replace('onclick="',d)}
     ${rowBtn("copy","Dupliquer",`closeModal();dupRoutine(this.dataset.r)`).replace('onclick="',d)}
     ${rowBtn("target","Couleur",`closeModal();stretchColorSheet(this.dataset.r)`,`<span class="dot" style="background:var(--c);width:14px;height:14px"></span>`).replace('onclick="',d)}
-    ${k?rowBtn("left","Avancer dans la liste",`closeModal();moveRoutine(this.dataset.r,-1)`).replace('onclick="',d):""}
-    ${k<n-1?rowBtn("right","Reculer dans la liste",`closeModal();moveRoutine(this.dataset.r,1)`).replace('onclick="',d):""}
     <div class="lb" style="margin-top:16px"><span>Proposée après ces séances</span></div><div class="pills" id="lkP">${S.rotation.map(s=>`<button class="${S.stretch.link[s]===r?"on":""}" style="flex:0 0 auto;padding:8px 12px" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
     <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',d)}</div></div>`,{style:svars(r), onClose:render});
   document.querySelectorAll("#lkP button").forEach(b=>b.onclick=()=>{ const s=b.dataset.s; if(S.stretch.link[s]===r){ S.stretch.link[s]=""; b.classList.remove("on"); } else { S.stretch.link[s]=r; b.classList.add("on"); } save(); });
@@ -2296,7 +2303,7 @@ function stretchColorSheet(r){ const cur=stretchType(r), chosen=S.stretch.colors
     <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la routine.</div>`,{style:svars(r)});
 }
 function reKey(fn){ const o={}; fn(Object.keys(S.stretch.routines)).forEach(([k,n])=>o[n]=S.stretch.routines[k]); S.stretch.routines=o; }
-function moveRoutine(r,d){ const ks=Object.keys(S.stretch.routines), i=ks.indexOf(r), j=i+d; if(j<0||j>=ks.length) return; [ks[i],ks[j]]=[ks[j],ks[i]]; reKey(()=>ks.map(k=>[k,k])); save(); render(); }
+function moveRoutine(f,t){ const ks=Object.keys(S.stretch.routines); if(!sub.ropen||!S.stretch.routines[sub.ropen]) sub.ropen=ks[0]; moveArr(ks,f,t); reKey(()=>ks.map(k=>[k,k])); save(); render(); toast("Ordre des routines enregistré"); }
 function dupRoutine(r){ let n=r+" (copie)"; while(S.stretch.routines[n]) n+="'"; const ks=Object.keys(S.stretch.routines), i=ks.indexOf(r), copy=JSON.parse(JSON.stringify(S.stretch.routines[r]));
   const o={}; ks.forEach((k,j)=>{ o[k]=S.stretch.routines[k]; if(j===i) o[n]=copy; }); S.stretch.routines=o;
   if(S.stretch.colors&&S.stretch.colors[r]) S.stretch.colors[n]=S.stretch.colors[r]; sub.ropen=n; save(); render(); }
