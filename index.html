@@ -643,7 +643,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .ag .bd{flex:1;min-width:0}.ag .nm{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:2px}
 .ag .mt{font-size:13px;color:var(--muted);margin-top:2px}
 .ag .et{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;margin-top:8px;padding:6px 8px 6px 10px;border:0;border-radius:10px;background:rgba(255,255,255,.07);color:#ddd}.ag .et i{width:14px;height:4px;border-radius:4px;flex:none}.ag .et svg{color:var(--muted)}
-.ag{align-items:center;cursor:pointer;transition:background-color .15s}.ag:active{background:rgba(255,255,255,.05)}.ag .dt,.ag .pr{align-self:flex-start}
+.ag{align-items:center;cursor:pointer;border-radius:12px;transition:background-color .15s}.ag:active{background:rgba(255,255,255,.05)}.ag .dt,.ag .pr{align-self:flex-start}
 .ag .go{flex:none;color:var(--muted);display:grid;place-items:center;margin-left:-6px}
 .ag .pr{text-align:right;flex:none;font-size:13px;color:var(--muted);font-weight:700}.ag .pr b{display:block;font-size:18px;color:var(--good);letter-spacing:-.02em}
 /* V3 · Programme : séance choisie sans cadre, ligne soulevée pour changer l'ordre */
@@ -875,7 +875,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.12";
+const APP_VERSION = "3.13";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1945,7 +1945,7 @@ function vHisto(){
   const sBy={}; [...SL].sort((a,b)=>a.date<b.date?-1:1).forEach(x=>(sBy[x.date]=sBy[x.date]||[]).push(x));
   const pale=r=>scol(r)[0], go=ic("chevR","width:16px;height:16px");
   let h=calCard(firstM, ds=>{ const l=by[ds], e=sBy[ds]; if(!l&&!e) return null; const t=l&&TCOL[typeOf(l[0].session)];
-      return {on:l?`calDay('${ds}')`:`stretchDay('${ds}')`,bg:t&&t[0],fg:t&&t[1],bar:e&&pale(e[e.length-1].routine)}; },
+      return {on:`histJump('${ds}')`,bg:t&&t[0],fg:t&&t[1],bar:e&&pale(e[e.length-1].routine)}; },
     sessLegend([...S.rotation,...sortedLog().filter(s=>s.date.startsWith(calM)).map(x=>x.session)])+(SL.length?`<div class="legend"><span><i class="ebar-k"></i>étirement du jour (couleur pâle de la routine)</span></div>`:""));
   // chiffres du mois
   const L=sortedLog().filter(s=>s.date.startsWith(calM)), E=SL.filter(x=>x.date.startsWith(calM)), prg=L.reduce((a,s)=>a+progCount(s),0);
@@ -1960,15 +1960,18 @@ function vHisto(){
       const right=`<b>${nS}${w===ws0?"":`/${obj}`}</b> séance${nS>1?"s":""}${nE?` · ${nE} étirement${nE>1?"s":""}`:""}${w!==ws0&&nS>=obj?" · objectif tenu":""}`;
       return `<div class="agw"><span>${w===ws0?"Cette semaine":`${fdate(w)} – ${fdate(addDays(w,6))}`}</span><span>${right}</span></div>`+dd.map(d=>{
         const ss=(by[d]||[]), ee=(sBy[d]||[]), dt=`<div class="dt"><b>${+d.slice(8)}</b><span>${dl(d)}</span></div>`;
-        if(!ss.length) return ee.map(x=>`<div class="ag tap" role="button" onclick="showStretchLog('${x.id}')">${dt}<div class="bd"><div class="nm" style="color:${pale(x.routine)}">${esc(x.routine)}</div><div class="mt">Étirements · ${x.steps}/${x.total} étapes · ${mmss(x.secs||0)}</div></div><span class="go">${go}</span></div>`).join("");
+        if(!ss.length) return ee.map(x=>`<div class="ag tap" data-d="${d}" role="button" onclick="showStretchLog('${x.id}')">${dt}<div class="bd"><div class="nm" style="color:${pale(x.routine)}">${esc(x.routine)}</div><div class="mt">Étirements · ${x.steps}/${x.total} étapes · ${mmss(x.secs||0)}</div></div><span class="go">${go}</span></div>`).join("");
         return ss.map((s,k)=>{ const n=progCount(s), dm=durMin(s), vol=s.entries.reduce((b,e)=>b+volOf(e.sets),0);
-          return `<div class="ag tap" role="button" onclick="showSession('${s.id}')">${dt}<div class="bd"><div class="nm" style="color:${tcol(s.session)}">${esc(sessName(s))}</div><div class="mt">${s.entries.length} exercice${s.entries.length>1?"s":""}${dm?` · ${dm} min`:""} · ${fmt(vol/1000,1)} t</div>${k===ss.length-1?ee.map(eLine).join(""):""}</div>${n?`<div class="pr"><b>+${n}</b>progrès</div>`:""}<span class="go">${go}</span></div>`; }).join("");
+          return `<div class="ag tap" data-d="${d}" role="button" onclick="showSession('${s.id}')">${dt}<div class="bd"><div class="nm" style="color:${tcol(s.session)}">${esc(sessName(s))}</div><div class="mt">${s.entries.length} exercice${s.entries.length>1?"s":""}${dm?` · ${dm} min`:""} · ${fmt(vol/1000,1)} t</div>${k===ss.length-1?ee.map(eLine).join(""):""}</div>${n?`<div class="pr"><b>+${n}</b>progrès</div>`:""}<span class="go">${go}</span></div>`; }).join("");
       }).join(""); }).join("")
     ||`<div class="empty">Rien ce mois-ci.${!S.log.length?`<br><br><button class="btn main" onclick="go('seance')">Commencer une séance</button>`:""}</div>`;
   $("#view").innerHTML=h; calWire(); if(PAGE_PREV!==PAGE_CUR) countUp($(".hstats"),1300);
 }
-function stretchDay(ds){ const l=(S.stretch.log||[]).filter(x=>x.date===ds); if(l.length===1) return showStretchLog(l[0].id);
-  openSheet(`<h2>${fdayL(ds)}</h2><div style="margin-top:8px">${l.map(x=>`<button class="mrow" onclick="closeModal();showStretchLog('${x.id}')"><span class="dot" style="background:var(--c)"></span><span class="grow">${esc(x.routine)} · ${mmss(x.secs||0)}</span>${ic("chevR")}</button>`).join("")}</div>`,{style:svars(l[0].routine)}); }
+// toucher un jour du calendrier : l'agenda défile jusqu'à ce jour, et ses lignes s'illuminent un instant
+function histJump(ds){ const rows=[...document.querySelectorAll(`#view .ag[data-d="${ds}"]`)]; if(!rows.length) return;
+  const nav=$("#nav"), r0=rows[0].getBoundingClientRect(), r1=rows[rows.length-1].getBoundingClientRect(), room=(nav?nav.getBoundingClientRect().top:innerHeight);
+  window.scrollTo({top:scrollY+(r0.top+r1.bottom)/2-room/2,behavior:motionOK()?"smooth":"auto"});
+  rows.forEach(r=>{ const c=r.querySelector(".nm")?.style.color||"#fff"; r.animate([{backgroundColor:"transparent"},{backgroundColor:`color-mix(in srgb,${c} 26%,transparent)`,offset:.25},{backgroundColor:"transparent"}],{duration:motionOK()?1600:900,delay:motionOK()?350:0,easing:"ease-out"}); }); }
 function showStretchLog(id){
   const x=(S.stretch.log||[]).find(y=>y.id===id); if(!x) return; closeModal();
   openSheet(`<div class="kick">Étirements · ${fdayL(x.date)}</div><h2>${esc(x.routine)}</h2>
@@ -1977,8 +1980,6 @@ function showStretchLog(id){
     <button class="btn danger block" style="margin-top:16px" onclick="delStretchLog('${x.id}')">${ic("trash")} Supprimer</button>`,{style:svars(x.routine)});
 }
 function delStretchLog(id){ if(!confirm("Supprimer cette routine d'étirements de ton historique ?")) return; S.stretch.log=S.stretch.log.filter(x=>x.id!==id); save(); closeModal(); render(); toast("Étirements supprimés"); }
-function calDay(ds){ const l=S.log.filter(s=>s.date===ds); if(l.length===1) return showSession(l[0].id);
-  openSheet(`<h2>${fdayL(ds)}</h2><div style="margin-top:8px">${l.map(s=>`<button class="mrow" style="${cvars(typeOf(s.session))}" onclick="closeModal();showSession('${s.id}')"><span class="dot" style="background:var(--c)"></span><span class="grow">${esc(sessName(s))}</span>${ic("chevR")}</button>`).join("")}</div>`); }
 function sumHtml(sets){
   const v=sets.filter(s=>num(s.r)>0); if(!v.length) return ""; const mx=Math.max(...v.map(s=>num(s.w)||0)), w0=num(v[0].w)||0;
   if(v.every(s=>(num(s.w)||0)===w0)) return (w0?fmt(w0,2)+" kg × ":"")+v.map(s=>s.r).join(" / ");
