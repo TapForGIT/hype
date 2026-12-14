@@ -885,7 +885,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.14";
+const APP_VERSION = "3.15";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1447,14 +1447,15 @@ function enableDrag(container, onMove, sel, grid){
   container.querySelectorAll(sel).forEach(row=>{
     row.addEventListener("pointerdown",ev=>{
       const bt=ev.target.closest("button"); if(ev.button>0||(bt&&bt!==row)) return;
-      const x0=ev.clientX, y0=ev.clientY; let live=false, rows, from, to, hg;
-      const tm=setTimeout(()=>{ live=true; window._dragEat=true; window._dragLive=true; rows=[...container.querySelectorAll(sel)]; from=to=rows.indexOf(row); hg=row.offsetHeight;
+      const x0=ev.clientX, y0=ev.clientY; let live=false, rows, from, to, hg, P;
+      const tm=setTimeout(()=>{ live=true; window._dragEat=true; window._dragLive=true; rows=[...container.querySelectorAll(sel)]; from=to=rows.indexOf(row); hg=row.offsetHeight; P=rows.map(r=>{ const b=r.getBoundingClientRect(); return [b.left+b.width/2,b.top+b.height/2]; });
         row.classList.add("dragging"); if(navigator.vibrate) navigator.vibrate(12); try{ row.setPointerCapture(ev.pointerId); }catch(e){} },380);
       const tmove=e=>{ if(live) e.preventDefault(); };
       const move=e=>{ if(!live){ if(Math.abs(e.clientX-x0)>8||Math.abs(e.clientY-y0)>8) end(); return; }
         const dy=e.clientY-y0;
-        if(grid){ row.style.transform=`translate(${e.clientX-x0}px,${dy}px) scale(1.04)`; let best=1e9; rows.forEach((r,k)=>{ const b=r.getBoundingClientRect(), d=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY); if(r===row) return; if(d<best){ best=d; to=k; } });
-          const me=row.getBoundingClientRect(); if(Math.hypot(me.left+me.width/2-e.clientX,me.top+me.height/2-e.clientY)<best&&Math.abs(e.clientX-x0)+Math.abs(dy)<30) to=from; rows.forEach((r,k)=>r.classList.toggle("drop",r!==row&&k===to)); return; }
+        // grille : la case visée est la plus proche du doigt (positions de départ), les autres tuiles glissent en direct vers leur nouvelle place
+        if(grid){ row.style.transform=`translate(${e.clientX-x0}px,${dy}px) scale(1.04)`; let best=1e9; P.forEach((c,k)=>{ const d=Math.hypot(c[0]-e.clientX,c[1]-e.clientY); if(d<best){ best=d; to=k; } });
+          rows.forEach((r,k)=>{ if(r===row) return; const j=k-(k>from?1:0), n=j+(j>=to?1:0); r.style.transition="transform .2s cubic-bezier(.2,.8,.3,1)"; r.style.transform=n!==k?`translate(${P[n][0]-P[k][0]}px,${P[n][1]-P[k][1]}px)`:""; }); return; }
         row.style.transform=`translateY(${dy}px)`; to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/hg)));
         rows.forEach((r,k)=>{ if(r===row) return; let s=0; if(from<to&&k>from&&k<=to) s=-hg; if(from>to&&k<from&&k>=to) s=hg; r.style.transition="transform .15s"; r.style.transform=s?`translateY(${s}px)`:""; }); };
       const end=()=>{ clearTimeout(tm); row.removeEventListener("pointermove",move); row.removeEventListener("pointerup",end); row.removeEventListener("pointercancel",end); row.removeEventListener("touchmove",tmove);
@@ -2272,8 +2273,7 @@ function vProgramme(){
     <div class="pp-sec">Étirements <small>après les séances</small></div>
     <div class="sgrid" id="pgR">${Object.keys(R).map((r,i)=>`<button class="stile" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;go('programme','etir')"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}${add("addRoutine()","+ Nouvelle routine")}</div>
     <div class="pp-sec">Bibliothèque</div>
-    <button class="pp-lib" onclick="go('programme','biblio')">${ic("barbell","width:22px;height:22px")}<div class="grow"><b>Tous les exercices</b><span>${S.exercises.length} exercices, rangés par muscle</span></div>${ic("chevR")}</button>
-    <div class="tiny muted" style="margin:12px 4px 30px">Touche une séance pour l'ouvrir · maintiens-la puis fais-la glisser pour changer l'ordre</div>`;
+    <button class="pp-lib" onclick="go('programme','biblio')">${ic("barbell","width:22px;height:22px")}<div class="grow"><b>Tous les exercices</b><span>${S.exercises.length} exercices, rangés par muscle</span></div>${ic("chevR")}</button><div style="height:30px"></div>`;
   enableDrag($("#pgS"),moveSession,".stile[data-s]",true); enableDrag($("#pgR"),moveRoutine,".stile[data-r]",true);
   if(!t) return;
   // le panneau : même contenu qu'avant (réglages, exercices, ordre, ajout), par-dessus l'accueil
