@@ -847,7 +847,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.02";
+const APP_VERSION = "3.03";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1241,7 +1241,12 @@ function barChart(c, values, labels, h=150, hi=null, fv=null, onPick=null, grow=
   values.forEach((v,i)=>{ const q=Math.max(0,Math.min(1,p*1.6-i*0.6/Math.max(1,n))), k=1-Math.pow(1-q,3); if(!k) return; const bh=k*Math.max(v?3:0,(h-T-B)*v/mx), x=L+i*bw+bw*0.14, y=T+(h-T-B)-bh, ww=bw*0.72, r=Math.min(6,ww/2,bh/2);
     ctx.fillStyle=i===hi?"#fff":"rgba(255,255,255,.14)"; ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill();
-    if(i===hi&&fv&&p===1){ ctx.font='800 11px "InterD",-apple-system,sans-serif'; ctx.fillStyle="#fff"; const t=fv(v), tw=ctx.measureText(t).width; ctx.fillText(t,Math.max(0,Math.min(w-tw,x+ww/2-tw/2)),y-6); } });
+  });
+  // valeurs au-dessus des barres : blanche pour la barre choisie, grises pour les autres (sautées si elles se chevauchent)
+  if(fv&&p===1){ const lab=[]; [hi,...values.map((_,i)=>i).filter(i=>i!==hi)].forEach(i=>{ const v=values[i]; if(!v&&i!==hi) return;
+      const on=i===hi; ctx.font=(on?"800 11px":"600 10px")+' "InterD",-apple-system,sans-serif'; const t=fv(v), tw=ctx.measureText(t).width, bh=Math.max(v?3:0,(h-T-B)*v/mx);
+      const x=Math.max(0,Math.min(w-tw,L+i*bw+bw/2-tw/2)); if(lab.some(([a,b])=>x<b+3&&x+tw>a-3)) return; lab.push([x,x+tw]);
+      ctx.fillStyle=on?"#fff":"#7C7C90"; ctx.fillText(t,x,T+(h-T-B)-bh-6); }); }
   ctx.font=CFONT; ctx.fillStyle="#7C7C90";
   // dates sous les barres, en partant de la plus récente, sans jamais se chevaucher
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=L+i*bw+bw/2-tw/2; x=Math.max(0,Math.min(w-tw,x)); if(x+tw<edge-8){ ctx.fillText(t,x,h-5); edge=x; } }
@@ -1345,6 +1350,9 @@ function openFx(L){ const fx=OPEN_FX; OPEN_FX=null; if(!fx||!motionOK()||!L.el.a
 function countUp(root){ if(!motionOK()) return; const els=[...root.querySelectorAll("[data-cu]")], t0=performance.now(), D=900;
   const f=t=>{ const p=Math.min(1,(t-t0)/D), e=1-Math.pow(1-p,3); els.forEach(el=>{ el.textContent=fmt(+el.dataset.cu*e,+el.dataset.dec||0); }); if(p<1) requestAnimationFrame(f); };
   requestAnimationFrame(f); }
+const cuN=(v,d)=>`<span data-cu="${v}"${d?` data-dec="${d}"`:""}>${fmt(v,d||0)}</span>`; // nombre prêt pour countUp
+// graphiques qui se tracent de gauche à droite (courbes, barres), l'un après l'autre
+function drawIn(els,dur=900){ if(!motionOK()) return; [...els].forEach((e,i)=>e.animate&&e.animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{duration:dur,delay:Math.min(i,14)*45,easing:"cubic-bezier(.3,.7,.2,1)",fill:"backwards"})); }
 // squelette de chargement : lignes grises qui scintillent (n lignes, avec ou sans rond à gauche)
 const skelRows=(n,av)=>`<div class="skw">${Array.from({length:n},(_,i)=>`<div class="skr">${av?'<i class="sk" style="width:40px;height:40px;border-radius:50%"></i>':""}<div style="flex:1"><i class="sk" style="width:${[62,48,70][i%3]}%;height:13px"></i><i class="sk" style="width:${[38,30,44][i%3]}%;height:10px;margin-top:8px"></i></div></div>`).join("")}</div>`;
 function setSheet(L,html){ L.el.innerHTML=(L.o.nograb?"":'<div class="grab"></div>')+html; }
@@ -1919,10 +1927,10 @@ function vHisto(){
   // chiffres du mois
   const L=mode==="etir"?[]:sortedLog().filter(s=>s.date.startsWith(calM)), E=mode==="muscu"?[]:SL.filter(x=>x.date.startsWith(calM));
   const ton=L.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0), prg=L.reduce((a,s)=>a+progCount(s),0), mins=Math.round(E.reduce((a,x)=>a+(x.secs||0),0)/60);
-  const st=(v,l,c)=>`<div><b${c?` style="color:${c}"`:""}>${v}</b><span>${l}</span></div>`;
+  const st=(v,l,c)=>`<div><b${c?` style="color:${c}"`:""}>${typeof v==="number"?cuN(v):v}</b><span>${l}</span></div>`;
   h+=`<div class="hstats">${mode==="tout"?st(L.length,"séances")+st(E.length,"étirements")+st(prg,"progrès","var(--gold)")
-    :mode==="muscu"?st(L.length,"séances")+st(`${fmt(ton/1000,ton<10000?1:0)}<small> t</small>`,"tonnage")+st(prg,"progrès","var(--gold)")
-    :st(E.length,E.length>1?"routines":"routine")+st(`${mins}<small> min</small>`,"au total")}</div>`;
+    :mode==="muscu"?st(L.length,"séances")+st(`${cuN(ton/1000,ton<10000?1:0)}<small> t</small>`,"tonnage")+st(prg,"progrès","var(--gold)")
+    :st(E.length,E.length>1?"routines":"routine")+st(`${cuN(mins)}<small> min</small>`,"au total")}</div>`;
   // agenda : une ligne par jour, regroupée par semaine, du plus récent au plus ancien
   const days=[...new Set([...L.map(s=>s.date),...E.map(x=>x.date)])].sort().reverse(), ws0=weekStart(today), wk={};
   days.forEach(d=>(wk[weekStart(d)]=wk[weekStart(d)]||[]).push(d));
@@ -1938,7 +1946,7 @@ function vHisto(){
         return ss.map((s,k)=>{ const n=progCount(s); return `<div class="ag tap" onclick="showSession('${s.id}')">${dt}<div class="bd">${sRow(s)}${k===ss.length-1?ee.map(eLine).join(""):""}</div>${n?`<div class="pr"><b>+${n}</b>progrès</div>`:""}</div>`; }).join("");
       }).join(""); }).join("")
     ||`<div class="empty">${mode==="etir"?"Aucune routine d'étirements ce mois-ci.":"Aucune séance ce mois-ci."}${!S.log.length&&mode!=="etir"?`<br><br><button class="btn main" onclick="go('seance')">Commencer une séance</button>`:""}</div>`;
-  $("#view").innerHTML=h; calWire();
+  $("#view").innerHTML=h; calWire(); if(PAGE_PREV!==PAGE_CUR) countUp($(".hstats"));
 }
 function histGo(v){ calM=null; segGo("histo","hmode",v); }
 function stretchDay(ds){ const l=(S.stretch.log||[]).filter(x=>x.date===ds); if(l.length===1) return showStretchLog(l[0].id);
@@ -2042,7 +2050,7 @@ function vBilan(){
   const bc=sub.bchart||"ton", mname=toDate(today).toLocaleDateString("fr-FR",{month:"long"});
   const pms=monthAdd(ms.slice(0,7),-1)+"-01", pmname=toDate(pms).toLocaleDateString("fr-FR",{month:"long"}); let progP=0; for(const ex in all) progP+=all[ex].filter(x=>isProg(x.rec)&&x.date>=pms&&x.date<ms).length;
   const SLg=S.stretch.log||[], etW=SLg.filter(x=>x.date>=ws).length, etM=SLg.filter(x=>x.date>=ms).length, wd=new Set(S.log.filter(s=>s.date>=ws).map(s=>s.date)), dP=progM-progP;
-  const fresh=PAGE_PREV!==PAGE_CUR, cu=(v,d)=>`<span data-cu="${v}"${d?` data-dec="${d}"`:""}>${fmt(v,d||0)}</span>`; // arrivée sur la page = animations ; un simple rafraîchissement = rien
+  const fresh=PAGE_PREV!==PAGE_CUR, cu=cuN; // arrivée sur la page = animations ; un simple rafraîchissement = rien
   $("#pv").innerHTML=`<div class="phero">
       <div class="pcols"><div><div class="k">Cette semaine</div><div class="big">${cu(sessW)}<small>/${S.settings.objWeek}</small></div><div class="m">séances muscu</div><div class="m2">${cu(etW)}/3 étirements</div></div>
         <div><div class="k">Ce mois</div><div class="big">${cu(sessM)}</div><div class="m">séances muscu</div><div class="m2">${cu(etM)} étirement${etM>1?"s":""}</div></div></div>
@@ -2050,24 +2058,25 @@ function vBilan(){
     <div class="row between" style="margin:18px 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button class="tiny muted" style="background:none;border:0;padding:4px 0;display:flex;align-items:center;gap:2px" onclick="progGo('exos')">Détail ${ic("chevR")}</button></div>
     <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}${prM?` · dont ${prM} records`:""}</div></div></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
-    <div class="gl" style="padding:12px 14px;margin-top:7px">
-      <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
-        <div class="pills" style="width:auto;gap:4px"><button class="${bc==="ton"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ton';render()">Tonnage</button><button class="${bc==="ses"?"on":""}" style="padding:5px 10px;font-size:12px" onclick="sub.bchart='ses';render()">Séances</button></div></div>
-      <canvas id="cB" style="margin-top:10px;cursor:pointer"></canvas>
-      <div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div></div>
+    <div class="gl" style="padding:12px 0;margin-top:7px">
+      <div class="car" id="bcCar" style="margin:0">${[["cB","Tonnage par semaine"],["cS","Séances par semaine"]].map(([id,t])=>`<div class="pg"><b style="font-size:15px">${t}</b><canvas id="${id}" style="margin-top:10px;cursor:pointer"></canvas></div>`).join("")}</div>
+      <div class="pdots" id="bcDots"><i class="${bc==="ton"?"on":""}"></i><i class="${bc==="ses"?"on":""}"></i></div>
+      <div style="padding:0 14px"><div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div></div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
         +`<div class="tiny muted" style="margin-top:8px">Pistes : vérifie sommeil et récup, fais une semaine plus légère (−1 série par exercice) ou passe à l'alternative prévue.</div>`:`<div class="small muted" style="margin-top:6px">Aucune stagnation.</div>`}</div>`;
   let wi=weeks.indexOf(sub.bweek); if(wi<0) wi=weeks.length-1;
   const pick=(i,g)=>{ sub.bweek=weeks[i];
-    barChart($("#cB"), bc==="ton"?ton:nses, weeks.map(w=>fdate(w)), 150, i, bc==="ton"?v=>fmt(v/1000,1)+" t":v=>String(v), pick, g);
+    barChart($("#cB"), ton, weeks.map(w=>fdate(w)), 150, i, v=>fmt(v/1000,1)+" t", pick, g);
+    barChart($("#cS"), nses, weeks.map(w=>fdate(w)), 150, i, v=>String(v), pick, g);
     $("#bInfo").innerHTML=`<div><div class="tiny muted">${i===weeks.length-1?"Cette semaine":"Semaine du "+fdate(weeks[i])+" au "+fdate(addDays(weeks[i],6))}</div></div>
       <div class="row" style="gap:14px"><div style="text-align:right"><b style="font-size:17px">${fmt(ton[i]/1000,1)}</b><span class="muted small"> t</span><div class="tiny muted">tonnage</div></div>
       <div style="text-align:right"><b style="font-size:17px">${nses[i]}</b><span class="muted small">/${S.settings.objWeek}</span><div class="tiny muted">séances</div></div></div>`; };
-  pick(wi,fresh);
+  const bcc=$("#bcCar"); bcc.scrollLeft=(bc==="ses"?1:0)*bcc.clientWidth; pick(wi,fresh);
+  bcc.addEventListener("scroll",()=>{ const k=Math.round(bcc.scrollLeft/bcc.clientWidth); sub.bchart=k?"ses":"ton"; document.querySelectorAll("#bcDots i").forEach((d,j)=>d.classList.toggle("on",j===k)); },{passive:true});
   bodyWire();
-  if(fresh&&motionOK()){ countUp($("#pv")); $("#pv .car svg")?.animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{duration:1000,easing:"cubic-bezier(.3,.7,.2,1)"}); }
+  if(fresh){ countUp($("#pv")); drawIn(document.querySelectorAll("#bodyCar svg"),1000); }
 }
 const ST_ORDER=[3,2,1,0], ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
 function vExos(){
@@ -2098,6 +2107,7 @@ function vExos(){
     <div style="font-weight:700;margin:10px 0 4px">Statut, selon les séances sans progrès</div>
     ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séance${S.settings.stable>1?"s":""}`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séance${S.settings.stag>1?"s":""}`)}</div>`;
   exWire();
+  if(PAGE_PREV!==PAGE_CUR) drawIn(document.querySelectorAll("#pv canvas[data-spark]"));
 }
 function exPg(d){ const c=$("#exCar"); if(!c) return; const n=c.children.length, i=Math.round(c.scrollLeft/c.clientWidth)+d; if(i<0||i>=n) return; c.scrollTo({left:i*c.clientWidth,behavior:"smooth"}); }
 function exWire(){ const c=$("#exCar"); if(!c) return; c.scrollLeft=(+c.dataset.ci)*c.clientWidth;
@@ -2187,6 +2197,7 @@ function vMuscles(){
   $("#pv").innerHTML=h;
   window._mm={cur,gs,avg,gavg};
   const svg=$("#mmap"); if(svg) svg.addEventListener("click",e=>{ const el=e.target.closest("[data-m]"); if(!el) return; mapInfo(el.dataset.m); });
+  if(PAGE_PREV!==PAGE_CUR&&motionOK()){ drawIn(document.querySelectorAll("#pv .bt .fill"),800); document.querySelectorAll("#mmap [data-m]").forEach((e,i)=>e.animate([{opacity:0},{opacity:1}],{duration:500,delay:(i%12)*40,fill:"backwards"})); }
 }
 
 /* Carte des muscles 2D (face / dos), dessinée pour l'appli */
@@ -2225,7 +2236,7 @@ function vProgSeances(){
   const cur = sub.prog && S.program[sub.prog] ? sub.prog : S.rotation[0], k=S.rotation.indexOf(cur);
   if(PORD && (PORD.kind!=="prog"||PORD.key!==cur)) PORD=null;
   const L=PORD?PORD.list:(S.program[cur]||[]);
-  $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="morphPick(this,()=>sub.prog=this.dataset.s)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
+  $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="revealPick(event,()=>sub.prog=this.dataset.s)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addSessionType()">+ Nouvelle séance</button></div>
     <div class="psess" style="${cvars(typeOf(cur))}">
       <div class="row between" style="padding:18px 2px 6px;align-items:flex-end"><div class="grow" style="min-width:0"><div class="pst ell">${esc(cur)}</div><div class="tiny muted">Séance ${k+1} sur ${S.rotation.length} · ${L.length} exercice${L.length>1?"s":""} · env. ${estSession(cur)} min · ${L.reduce((a,l)=>a+(+l.sets||0),0)} séries</div></div>${ordBtns()}<button class="ib" onclick="sessMenuP(${k})" aria-label="Réglages de la séance">${ic("gear")}</button></div>
@@ -2237,16 +2248,11 @@ function vProgSeances(){
   enableDrag($("#plist"),(f,t)=>{ if(!PORD) PORD={kind:"prog",key:cur,list:[...(S.program[cur]||[])]}; moveArr(PORD.list,f,t); render(); });
   enableDrag($("#pv .sgrid"),moveSession,".stile[data-s]",true);
 }
-// morph : le rectangle touché grandit et se transforme en bloc de la séance (ou de la routine), puis son contenu apparaît
-function morphPick(el,set){ const ok=motionOK()&&document.body.animate, src=el.getBoundingClientRect(), rad=getComputedStyle(el).borderRadius, col=getComputedStyle(el).getPropertyValue("--c").trim();
-  set(); render(); const t=ok&&$("#pv .psess"); if(!t) return;
-  const r=t.getBoundingClientRect(), bot=Math.min(r.bottom,innerHeight-90), g=document.createElement("div"); if(bot<=r.top+40) return;
-  g.style.cssText="position:fixed;left:0;top:0;z-index:40;pointer-events:none"; document.body.appendChild(g);
-  const box=(x,y,w,h,br)=>({left:x+"px",top:y+"px",width:w+"px",height:h+"px",borderRadius:br});
-  g.animate([{backgroundColor:col,opacity:1},{backgroundColor:col,opacity:.9,offset:.6},{backgroundColor:"rgba(20,20,26,1)",opacity:0}],{duration:520,fill:"forwards"});
-  g.animate([box(src.left,src.top,src.width,src.height,rad),box(r.left,r.top,r.width,bot-r.top,"22px")],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
-  t.animate([{opacity:0,transform:"translateY(14px)"},{opacity:0,transform:"translateY(14px)",offset:.45},{opacity:1,transform:"none"}],{duration:560,easing:"ease-out"});
-  setTimeout(()=>g.remove(),560); }
+// circle reveal : le bloc de la séance (ou de la routine) choisie s'ouvre en cercle depuis le doigt
+function revealPick(ev,set){ set(); render(); const t=motionOK()&&$("#pv .psess"); if(!t||!t.animate) return;
+  const r=t.getBoundingClientRect(), x=ev.clientX-r.left, y=ev.clientY-r.top, vis=Math.min(r.height,innerHeight-r.top);
+  const R=Math.ceil(Math.hypot(Math.max(Math.abs(x),Math.abs(r.width-x)),Math.max(Math.abs(y),Math.abs(vis-y))));
+  t.animate([{clipPath:`circle(${Math.max(0,-y)}px at ${x}px ${y}px)`},{clipPath:`circle(${R}px at ${x}px ${y}px)`}],{duration:600,easing:"cubic-bezier(.3,.7,.2,1)"}); }
 // nouvel ordre en attente : affiché tout de suite, enregistré seulement avec Valider
 let PORD=null;
 function ordBtns(){ if(!PORD) return "";
@@ -2318,7 +2324,7 @@ function vStretchProg(){
   const R=S.stretch.routines, keys=Object.keys(R), cur=sub.ropen&&R[sub.ropen]?sub.ropen:keys[0], k=keys.indexOf(cur);
   if(PORD && (PORD.kind!=="etir"||PORD.key!==cur)) PORD=null;
   const L=cur?(PORD?PORD.list:R[cur]):[], a=cur?S.rotation.filter(s=>S.stretch.link[s]===cur):[];
-  $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="morphPick(this,()=>sub.ropen=this.dataset.r)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
+  $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="revealPick(event,()=>sub.ropen=this.dataset.r)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addRoutine()">+ Nouvelle routine</button></div>
     ${cur?`<div class="psess" style="${svars(cur)}">
       <div class="row between" style="padding:18px 2px 6px;align-items:flex-end"><div class="grow" style="min-width:0"><div class="pst ell">${esc(cur)}</div><div class="tiny muted">Routine ${k+1} sur ${keys.length} · ${L.length} étirement${L.length>1?"s":""} · ${Math.round(stretchSecs(cur)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>${ordBtns()}<button class="ib" data-r="${esc(cur)}" onclick="routineMenu(this.dataset.r)" aria-label="Réglages de la routine">${ic("gear")}</button></div>
