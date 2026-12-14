@@ -660,8 +660,8 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 @keyframes skel{from{background-position:100% 0}to{background-position:-50% 0}}
 
 /* Progrès › Muscles : panneau des semaines à gauche, contenu à droite */
-.mp{display:flex;gap:14px;align-items:flex-start}
-.mp-rail{flex:none;width:68px;position:sticky;top:10px;height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:6px;background:#16161E;border:1px solid rgba(255,255,255,.07);border-radius:20px;box-sizing:border-box}
+.mp{display:flex;gap:14px;align-items:stretch}
+.mp-rail{flex:none;width:68px;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:6px;background:#16161E;border:1px solid rgba(255,255,255,.07);border-radius:20px;box-sizing:border-box}
 .mp-rail::-webkit-scrollbar{display:none}
 .mp-rh{font-size:10px;font-weight:800;color:var(--muted);text-align:center;padding:4px 0 6px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px}
 .mp-w{flex:none;border:0;background:none;color:var(--muted);border-radius:14px;padding:8px 0 7px;text-align:center;font:inherit}
@@ -670,7 +670,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .mp-w i{display:block;height:3px;border-radius:3px;margin:5px 12px 0;background:rgba(255,255,255,.12);overflow:hidden}
 .mp-w i em{display:block;height:100%;background:var(--good)}
 .mp-w.on{background:#fff;color:#55556a}.mp-w.on b{color:#0b0b10}.mp-w.on i{background:rgba(0,0,0,.12)}
-.mp-main{flex:1;min-width:0}
+.mp-main{flex:1;min-width:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:20px;box-sizing:border-box}.mp-main::-webkit-scrollbar{display:none}
 .mp-h{font-size:20px;font-weight:800;letter-spacing:-.02em}.mp-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .mp-sum{display:flex;margin-top:8px;text-align:center}.mp-sum>div{flex:1;font-size:11px;font-weight:700}.mp-sum>div+div{border-left:1px solid var(--line)}.mp-sum b{display:block;font-size:20px;font-weight:800;line-height:1.1}
 .mp-open{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:11px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:14px}
@@ -871,7 +871,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.08";
+const APP_VERSION = "3.09";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2200,8 +2200,7 @@ function vMuscles(){
       <div class="mp-sub">${cnt.ok} groupe${cnt.ok>1?"s":""} sur ${tracked.length} dans l'objectif</div>
       <div style="margin-top:6px">${muscleMapSvg(cur,gs)}</div>
       <div class="mp-sum"><div style="color:#EAD98F"><b>${cnt.low}</b>en dessous</div><div style="color:var(--good)"><b>${cnt.ok}</b>objectif</div><div style="color:var(--bad)"><b>${cnt.high}</b>au-dessus</div></div>
-      <div class="tile" id="bmInfo" style="margin-top:10px;min-height:48px"><div class="small muted">Touche un muscle pour voir ses séries.</div></div>
-      <button class="mp-open" onclick="sub.mlist=!sub.mlist;render()">${open?"Masquer le détail":"Détail par muscle"} ${ic(open?"chevR":"chevD")}</button>`;
+      <button class="mp-open" onclick="sub.mlist=!sub.mlist;render();if(sub.mlist)drawIn(document.querySelectorAll('#pv .mp-row .fill'),800)">${open?"Masquer le détail":"Détail par muscle"} ${ic(open?"chevR":"chevD")}</button>`;
   if(open){ const mx=Math.max(24,...groups.map(g=>{ const t=targetOf(g); return Math.max(gs[g]||0,t?t[1]*1.2:0); })), p=v=>100*v/mx;
     h+=`<div style="margin-top:6px">${groups.map(g=>{ const v=gs[g]||0, t=targetOf(g), s_=groupStatus(g,v), mem=groupMembers(g);
       return `<div class="mp-row"><div class="t"><span>${esc(g)}</span><span>${fmt(v)} <small>${t?`/ ${t[0]}–${t[1]}`:"non suivi"} · moy. ${fmt(gavg[g]||0)}</small></span></div>
@@ -2209,13 +2208,13 @@ function vMuscles(){
         ${mem.length>1?`<div class="tiny muted" style="margin-top:5px">${mem.map(m=>`${esc(shortM(m))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
       <div class="tiny muted" style="margin-top:10px;line-height:1.4">Zone en pointillés : objectif · moyenne sur les 4 semaines d'avant</div>`; }
   h+=`<div class="tiny muted" style="margin-top:12px;line-height:1.4">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Social › Réglages</div></div></div>`;
+  const same=PAGE_PREV===PAGE_CUR&&MW_LAST===w, keep=same?$("#pv .mp-main")?.scrollTop||0:0, rk=$("#mpRail")?.scrollTop; MW_LAST=w;
   $("#pv").innerHTML=h;
-  window._mm={cur,gs,avg,gavg};
-  const rail=$("#mpRail"), on=rail.querySelector(".on"); rail.scrollTop=Math.max(0,on.offsetTop-rail.clientHeight/2+on.offsetHeight/2);
-  const svg=$("#mmap"); if(svg) svg.addEventListener("click",e=>{ const el=e.target.closest("[data-m]"); if(!el) return; mapInfo(el.dataset.m); });
-  const mfresh=PAGE_PREV!==PAGE_CUR||MW_LAST!==w; MW_LAST=w;
-  if(motionOK()){ if(mfresh) document.querySelectorAll("#mmap [data-m]").forEach((e,i)=>e.animate([{opacity:0},{opacity:1}],{duration:500,delay:(i%12)*40,fill:"backwards"}));
-    if(open) drawIn(document.querySelectorAll("#pv .mp-row .fill"),800); }
+  // le panneau des semaines et le contenu défilent chacun de leur côté, jusqu'au-dessus de la barre d'onglets
+  const mp=$("#pv .mp"), nav=$("#nav"); mp.style.height=Math.max(320,(nav?nav.getBoundingClientRect().top:innerHeight)-mp.getBoundingClientRect().top-10)+"px";
+  const rail=$("#mpRail"), on=rail.querySelector(".on"); rail.scrollTop=same&&rk!=null?rk:Math.max(0,on.offsetTop-rail.clientHeight/2+on.offsetHeight/2);
+  $("#pv .mp-main").scrollTop=keep;
+  if(open&&motionOK()&&!same) drawIn(document.querySelectorAll("#pv .mp-row .fill"),800);
 }
 
 /* Carte des muscles 2D (face / dos), dessinée pour l'appli */
