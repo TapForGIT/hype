@@ -850,7 +850,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.06";
+const APP_VERSION = "3.07";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1572,14 +1572,7 @@ function showSessionList(){
       ${L.map(x=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}`,{style:svars(r)});
   }
 }
-function startSession(s){ Timer.unlock(); zoomOutTo(()=>{ S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); }); }
-// zoom out : une copie de l'écran actuel recule et s'efface, le nouvel écran se pose par-dessus
-function zoomOutTo(go){ const v=$("#view"); if(!motionOK()||!v.animate){ go(); return; }
-  const r=v.getBoundingClientRect(), g=v.cloneNode(true); g.removeAttribute("id");
-  g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;pointer-events:none;z-index:30;transform-origin:50% ${innerHeight/2-r.top}px`;
-  go(); document.body.appendChild(g);
-  g.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.84)"}],{duration:300,easing:"ease-in",fill:"forwards"}).onfinish=()=>g.remove();
-  $("#view").animate([{opacity:0,transform:"scale(1.12)"},{opacity:0,transform:"scale(1.12)",offset:.3},{opacity:1,transform:"none"}],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)"}); }
+function startSession(s){ Timer.unlock(); S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); }
 
 /* =====================================================================
    11. ÉCRAN SÉANCE : en cours (exercices en carrousel)
@@ -2028,7 +2021,7 @@ function heSave(){
    ===================================================================== */
 function vProgres(){
   const t=sub.progres||"bilan";
-  let h=t==="bilan"?"":`<div class="row" style="gap:6px;margin:2px 0 12px"><button class="ib" onclick="progGo('bilan')" aria-label="Retour au bilan">${ic("chevL")}</button><b style="font-size:22px;letter-spacing:-.02em">${t==="exos"?"Exercices":"Muscles"}</b></div>`;
+  let h=t==="bilan"?"":`<div class="row" style="gap:6px;margin:2px 0 12px"><button class="ib" onclick="progGo('bilan')" aria-label="Retour">${ic("chevL")}</button><b style="font-size:22px;letter-spacing:-.02em">${t==="exos"?"Exercices":"Muscles"}</b></div>`;
   if(!S.log.length){ $("#view").innerHTML=h+(t==="bilan"?bodyCarousel():"")+`<div class="empty">Tes stats d'entraînement apparaîtront après ta première séance.</div>`; bodyWire(); return; }
   $("#view").innerHTML=h+`<div id="pv"></div>`;
   ({bilan:vBilan, exos:vExos, muscles:vMuscles})[t]();
