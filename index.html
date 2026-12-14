@@ -629,7 +629,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .phero .pweek i{display:block;height:8px;border-radius:9px;background:rgba(0,0,0,.13)}.phero .pweek i.on{background:#0E2A07}
 .phero .pweek span{display:block;font-size:11px;font-weight:700;opacity:.55;margin-top:4px}.phero .pweek span.td{opacity:1}
 .pgrid{display:flex;gap:12px;margin-top:18px;align-items:stretch}.pgrid .pleft{flex:1;min-width:0}
-.pmini{flex:none;width:78px;border:0;border-left:1px solid var(--line);background:none;padding:0 0 0 12px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700}.pmini svg{height:128px;width:auto}
+.pmini{flex:none;width:78px;border:0;border-left:1px solid var(--line);background:none;padding:0 0 0 12px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700}
 .pbig{font-size:72px;font-weight:800;letter-spacing:-.06em;line-height:1;color:var(--gold)}
 /* V3 · Historique : barre d'étirement dans la case, chiffres en colonnes, agenda */
 .cal .d{position:relative;overflow:hidden}
@@ -658,6 +658,27 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .skw{padding:4px 0}.skr{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:.5px solid var(--line)}.skr:last-child{border-bottom:0}
 .v3d .ph.skl{background:linear-gradient(90deg,#e2e1dc 25%,#f1f0ec 45%,#e2e1dc 65%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite;height:260px}
 @keyframes skel{from{background-position:100% 0}to{background-position:-50% 0}}
+
+/* Progrès › Muscles : panneau des semaines à gauche, contenu à droite */
+.mp{display:flex;gap:14px;align-items:flex-start}
+.mp-rail{flex:none;width:68px;position:sticky;top:10px;height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px;padding:6px;background:#16161E;border:1px solid rgba(255,255,255,.07);border-radius:20px;box-sizing:border-box}
+.mp-rail::-webkit-scrollbar{display:none}
+.mp-rh{font-size:10px;font-weight:800;color:var(--muted);text-align:center;padding:4px 0 6px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px}
+.mp-w{flex:none;border:0;background:none;color:var(--muted);border-radius:14px;padding:8px 0 7px;text-align:center;font:inherit}
+.mp-w b{display:block;font-size:17px;font-weight:800;color:#fff;letter-spacing:-.03em;line-height:1.1}
+.mp-w span{display:block;font-size:10.5px;font-weight:700}
+.mp-w i{display:block;height:3px;border-radius:3px;margin:5px 12px 0;background:rgba(255,255,255,.12);overflow:hidden}
+.mp-w i em{display:block;height:100%;background:var(--good)}
+.mp-w.on{background:#fff;color:#55556a}.mp-w.on b{color:#0b0b10}.mp-w.on i{background:rgba(0,0,0,.12)}
+.mp-main{flex:1;min-width:0}
+.mp-h{font-size:20px;font-weight:800;letter-spacing:-.02em}.mp-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.mp-sum{display:flex;margin-top:8px;text-align:center}.mp-sum>div{flex:1;font-size:11px;font-weight:700}.mp-sum>div+div{border-left:1px solid var(--line)}.mp-sum b{display:block;font-size:20px;font-weight:800;line-height:1.1}
+.mp-open{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:11px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:14px}
+.mp-row{padding:10px 0;border-bottom:.5px solid var(--line)}
+.mp-row .t{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}.mp-row .t small{color:var(--muted);font-weight:600;font-size:11px}
+.mp-row .bt{position:relative;height:6px;border-radius:6px;background:rgba(255,255,255,.07);margin-top:7px}
+.mp-row .zone{position:absolute;top:-2px;bottom:-2px;border-radius:5px;background:rgba(74,222,128,.18);outline:1px dashed rgba(74,222,128,.5)}
+.mp-row .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 </style>
 </head>
 <body>
@@ -850,7 +871,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.07";
+const APP_VERSION = "3.08";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2046,7 +2067,7 @@ function vBilan(){
       <div class="pweek">${["L","M","M","J","V","S","D"].map((d,i)=>{ const ds=addDays(ws,i); return `<div><i class="${wd.has(ds)?"on":""}"></i><span class="${ds===today?"td":""}">${d}</span></div>`; }).join("")}</div></div>
     <div class="pgrid"><div class="pleft"><div class="row between" style="margin:0 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;padding:7px 10px 7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px" onclick="progGo('exos')">Détail ${ic("chevR")}</button></div>
     <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}${prM?` · dont ${prM} records`:""}</div></div></div></div>
-      <button class="pmini" onclick="progGo('muscles')" aria-label="Muscles travaillés cette semaine">${(()=>{ const c=setsByMuscle(weekStart(today)); return muscleMapSvg(c,groupSets(c)).replace('id="mmap" viewBox="0 0 400 474"','viewBox="8 0 184 474"'); })()}<span>Muscles ›</span></button></div>
+      <button class="pmini" onclick="progGo('muscles')" aria-label="Muscles travaillés cette semaine">${(()=>{ const c=setsByMuscle(weekStart(today)); return muscleMapSvg(c,groupSets(c)).replace('id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos"','viewBox="0 0 200 474" style="height:128px;width:auto;display:block" aria-hidden="true"'); })()}<span>Muscles ›</span></button></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
     <div class="gl" style="padding:12px 0;margin-top:7px">
       <div class="car" id="bcCar" style="margin:0">${[["cB","Tonnage par semaine"],["cS","Séances par semaine"]].map(([id,t])=>`<div class="pg"><b style="font-size:15px">${t}</b><canvas id="${id}" style="margin-top:10px;cursor:pointer"></canvas></div>`).join("")}</div>
@@ -2165,33 +2186,36 @@ function groupStatus(g,v){ const t=targetOf(g); if(!t) return {k:"off",col:"#5E5
 const stCss = k => ({off:"var(--dim)",zero:"var(--dim)",low:"#EAD98F",high:"var(--bad)",ok:"var(--good)"})[k];
 
 let MW_LAST=null; // semaine affichée la dernière fois dans Muscles
+// Muscles : à gauche les semaines (panneau à part), à droite la carte 2D, le résumé, puis la liste avec « Détail par muscle »
 function vMuscles(){
-  const ws=weekStart(todayStr()), w=sub.mweek||0, wsel=addDays(ws,-7*w), cur=setsByMuscle(wsel), st=S.settings, mode=sub.mview==="carte"?"carte":"liste";
+  const ws=weekStart(todayStr()), w=sub.mweek||0, wsel=addDays(ws,-7*w), cur=setsByMuscle(wsel), st=S.settings, groups=groupList(), open=!!sub.mlist;
   const avg={}; S.muscles.forEach(m=>avg[m]=0); for(let k=1;k<=4;k++){ const r=setsByMuscle(addDays(wsel,-7*k)); for(const m in r) avg[m]=(avg[m]||0)+r[m]/4; }
-  const gs=groupSets(cur), gavg=groupSets(avg), groups=groupList();
-  const title=w===0?"Cette semaine":w===1?"Semaine dernière":`Semaine du ${fdate(wsel)}`;
-  let h=`<div class="row between"><button class="ib" onclick="sub.mweek=${w+1};render()" aria-label="Semaine précédente">${ic("chevL")}</button>
-      <div style="text-align:center"><div style="font-weight:800;font-size:17px">${title}</div><div class="tiny muted">objectifs niveau ${LEVELS[st.level||"inter"].toLowerCase()} · moyenne sur 4 semaines</div></div>
-      <button class="ib" style="${w?"":"opacity:.25"}" onclick="${w?`sub.mweek=${w-1};render()`:""}" aria-label="Semaine suivante">${ic("chevR")}</button></div>
-    <div class="pills" style="margin-top:10px"><button class="${mode==="liste"?"on":""}" onclick="sub.mview='liste';render()">Liste</button><button class="${mode==="carte"?"on":""}" onclick="sub.mview='carte';render()">Carte</button></div>`;
-  if(mode==="liste"){
-    const mx=Math.max(24,...groups.map(g=>{ const t=targetOf(g); return Math.max(gs[g]||0,t?t[1]*1.2:0); })), p=v=>100*v/mx;
-    h+=`<div class="gl" style="padding:14px;margin-top:10px">${groups.map(g=>{ const v=gs[g]||0, t=targetOf(g), s_=groupStatus(g,v), mem=groupMembers(g);
-      return `<div class="mb"><div class="row between small"><span style="font-weight:700">${esc(g)}</span><span><b>${fmt(v)}</b> <span class="muted tiny">${t?`· objectif ${t[0]}–${t[1]}`:"· non suivi"} · moy. ${fmt(gavg[g]||0)}</span></span></div>
+  const gs=groupSets(cur), gavg=groupSets(avg), tracked=groups.filter(g=>targetOf(g));
+  const okOf=g_=>tracked.filter(g=>groupStatus(g,g_[g]||0).k==="ok").length;
+  const W=[...Array(12)].map((_,k)=>{ const d=addDays(ws,-7*k), g_=k===w?gs:groupSets(setsByMuscle(d)); return {k,d,ok:okOf(g_)}; });
+  const lab=x=>{ if(x.k===0) return "Cette sem."; const d=toDate(x.d); return d.getDate()+" "+d.toLocaleDateString("fr-FR",{month:"short"}).replace(".",""); };
+  const cnt={low:0,ok:0,high:0}; tracked.forEach(g=>{ const k=groupStatus(g,gs[g]||0).k; if(cnt[k]!==undefined) cnt[k]++; });
+  let h=`<div class="mp"><div class="mp-rail" id="mpRail"><div class="mp-rh">Semaines</div>${W.map(x=>`<button class="mp-w${x.k===w?" on":""}" onclick="sub.mweek=${x.k};render()"><span>${lab(x)}</span><b>${x.ok}/${tracked.length}</b><i><em style="width:${tracked.length?100*x.ok/tracked.length:0}%"></em></i></button>`).join("")}</div>
+    <div class="mp-main"><div class="mp-h">${w===0?"Cette semaine":w===1?"Semaine dernière":"Semaine du "+fdate(wsel)}</div>
+      <div class="mp-sub">${cnt.ok} groupe${cnt.ok>1?"s":""} sur ${tracked.length} dans l'objectif</div>
+      <div style="margin-top:6px">${muscleMapSvg(cur,gs)}</div>
+      <div class="mp-sum"><div style="color:#EAD98F"><b>${cnt.low}</b>en dessous</div><div style="color:var(--good)"><b>${cnt.ok}</b>objectif</div><div style="color:var(--bad)"><b>${cnt.high}</b>au-dessus</div></div>
+      <div class="tile" id="bmInfo" style="margin-top:10px;min-height:48px"><div class="small muted">Touche un muscle pour voir ses séries.</div></div>
+      <button class="mp-open" onclick="sub.mlist=!sub.mlist;render()">${open?"Masquer le détail":"Détail par muscle"} ${ic(open?"chevR":"chevD")}</button>`;
+  if(open){ const mx=Math.max(24,...groups.map(g=>{ const t=targetOf(g); return Math.max(gs[g]||0,t?t[1]*1.2:0); })), p=v=>100*v/mx;
+    h+=`<div style="margin-top:6px">${groups.map(g=>{ const v=gs[g]||0, t=targetOf(g), s_=groupStatus(g,v), mem=groupMembers(g);
+      return `<div class="mp-row"><div class="t"><span>${esc(g)}</span><span>${fmt(v)} <small>${t?`/ ${t[0]}–${t[1]}`:"non suivi"} · moy. ${fmt(gavg[g]||0)}</small></span></div>
         <div class="bt">${t?`<div class="zone" style="left:${p(t[0])}%;width:${Math.max(1,p(t[1])-p(t[0]))}%"></div>`:""}<div class="fill" style="width:${Math.max(v?2:0,p(v))}%;background:${stCss(s_.k)}"></div></div>
-        ${mem.length>1?`<div class="tiny muted" style="margin-top:4px">${mem.map(m=>`${esc(shortM(m))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
-      <div class="legend" style="flex-wrap:wrap"><span><i style="background:rgba(74,222,128,.25);outline:1px dashed rgba(74,222,128,.6)"></i>objectif</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:var(--good)"></i>dans l'objectif</span><span><i style="background:var(--bad)"></i>au-dessus</span></div>`;
-  } else {
-    h+=`<div class="gl" style="margin-top:10px;padding:12px 4px 8px">${muscleMapSvg(cur,gs)}<div class="row" style="justify-content:space-around" ><span class="tiny muted">Face</span><span class="tiny muted">Dos</span></div></div>
-      <div class="tile" id="bmInfo" style="margin-top:7px;min-height:54px"><div class="small muted">Touche un muscle pour voir ses séries.</div></div>
-      <div class="legend" style="flex-wrap:wrap"><span><i style="background:#8A8A98"></i>pas travaillé</span><span><i style="background:#EAD98F"></i>en dessous</span><span><i style="background:#4ADE80"></i>dans l'objectif</span><span><i style="background:#FF6B6B"></i>au-dessus</span><span><i style="background:#5E5E6A"></i>non suivi</span></div>`;
-  }
-  h+=`<div class="tiny muted" style="text-align:center;margin-top:6px">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Social › Réglages</div>`;
+        ${mem.length>1?`<div class="tiny muted" style="margin-top:5px">${mem.map(m=>`${esc(shortM(m))} <b style="color:${cur[m]?"#fff":"var(--dim)"}">${fmt(cur[m]||0)}</b>`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
+      <div class="tiny muted" style="margin-top:10px;line-height:1.4">Zone en pointillés : objectif · moyenne sur les 4 semaines d'avant</div>`; }
+  h+=`<div class="tiny muted" style="margin-top:12px;line-height:1.4">Muscle secondaire compté × ${fmt(st.secW,2)} · objectifs dans Social › Réglages</div></div></div>`;
   $("#pv").innerHTML=h;
   window._mm={cur,gs,avg,gavg};
+  const rail=$("#mpRail"), on=rail.querySelector(".on"); rail.scrollTop=Math.max(0,on.offsetTop-rail.clientHeight/2+on.offsetHeight/2);
   const svg=$("#mmap"); if(svg) svg.addEventListener("click",e=>{ const el=e.target.closest("[data-m]"); if(!el) return; mapInfo(el.dataset.m); });
   const mfresh=PAGE_PREV!==PAGE_CUR||MW_LAST!==w; MW_LAST=w;
-  if(mfresh&&motionOK()){ drawIn(document.querySelectorAll("#pv .bt .fill"),800); document.querySelectorAll("#mmap [data-m]").forEach((e,i)=>e.animate([{opacity:0},{opacity:1}],{duration:500,delay:(i%12)*40,fill:"backwards"})); }
+  if(motionOK()){ if(mfresh) document.querySelectorAll("#mmap [data-m]").forEach((e,i)=>e.animate([{opacity:0},{opacity:1}],{duration:500,delay:(i%12)*40,fill:"backwards"}));
+    if(open) drawIn(document.querySelectorAll("#pv .mp-row .fill"),800); }
 }
 
 /* Carte des muscles 2D (face / dos), dessinée pour l'appli */
