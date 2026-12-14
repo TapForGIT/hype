@@ -651,6 +651,11 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .sgrid .stile[data-s],.sgrid .stile[data-r]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sgrid .stile.dragging{position:relative;z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.6)}
 .sgrid .stile.drop{outline:2px dashed rgba(255,255,255,.55);outline-offset:2px}
+/* squelettes de chargement (à la place des « Chargement… ») */
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,#1C1C24 25%,#2A2A34 45%,#1C1C24 65%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite}
+.skw{padding:4px 0}.skr{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:.5px solid var(--line)}.skr:last-child{border-bottom:0}
+.v3d .ph.skl{background:linear-gradient(90deg,#e2e1dc 25%,#f1f0ec 45%,#e2e1dc 65%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite;height:260px}
+@keyframes skel{from{background-position:100% 0}to{background-position:-50% 0}}
 </style>
 </head>
 <body>
@@ -842,7 +847,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.01";
+const APP_VERSION = "3.02";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1225,18 +1230,22 @@ function lineChart(c, series, labels, h=200, step){
   });
 }
 // hi = barre mise en avant (par défaut la dernière), fv = texte de sa valeur, onPick(i) = toucher une barre
-function barChart(c, values, labels, h=150, hi=null, fv=null, onPick=null){
+function barChart(c, values, labels, h=150, hi=null, fv=null, onPick=null, grow=false){
   const [ctx,w] = prepCanvas(c,h);
   const mx = Math.max(1,...values), n=values.length, bw=Math.min(46,(w-8)/Math.max(1,n)), L=(w-bw*n)/2, R=L,T=fv?20:8,B=20;
   if(hi===null||hi<0||hi>=n) hi=n-1;
-  values.forEach((v,i)=>{ const bh=Math.max(v?3:0,(h-T-B)*v/mx), x=L+i*bw+bw*0.14, y=T+(h-T-B)-bh, ww=bw*0.72, r=Math.min(6,ww/2,bh/2);
+  // grow : les barres montent depuis le bas (l'une après l'autre), la valeur s'affiche à la fin
+  if(grow&&motionOK()){ const t0=performance.now(), f=t=>{ const p=Math.min(1,(t-t0)/900); ctx.clearRect(0,0,w,h); draw(p); if(p<1) requestAnimationFrame(f); }; requestAnimationFrame(f); } else draw(1);
+  if(onPick) c.onclick=e=>{ const r=c.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-L)/bw); if(i>=0&&i<n) onPick(i); };
+  function draw(p){
+  values.forEach((v,i)=>{ const q=Math.max(0,Math.min(1,p*1.6-i*0.6/Math.max(1,n))), k=1-Math.pow(1-q,3); if(!k) return; const bh=k*Math.max(v?3:0,(h-T-B)*v/mx), x=L+i*bw+bw*0.14, y=T+(h-T-B)-bh, ww=bw*0.72, r=Math.min(6,ww/2,bh/2);
     ctx.fillStyle=i===hi?"#fff":"rgba(255,255,255,.14)"; ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill();
-    if(i===hi&&fv){ ctx.font='800 11px "InterD",-apple-system,sans-serif'; ctx.fillStyle="#fff"; const t=fv(v), tw=ctx.measureText(t).width; ctx.fillText(t,Math.max(0,Math.min(w-tw,x+ww/2-tw/2)),y-6); } });
-  if(onPick) c.onclick=e=>{ const r=c.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-L)/bw); if(i>=0&&i<n) onPick(i); };
+    if(i===hi&&fv&&p===1){ ctx.font='800 11px "InterD",-apple-system,sans-serif'; ctx.fillStyle="#fff"; const t=fv(v), tw=ctx.measureText(t).width; ctx.fillText(t,Math.max(0,Math.min(w-tw,x+ww/2-tw/2)),y-6); } });
   ctx.font=CFONT; ctx.fillStyle="#7C7C90";
   // dates sous les barres, en partant de la plus récente, sans jamais se chevaucher
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=L+i*bw+bw/2-tw/2; x=Math.max(0,Math.min(w-tw,x)); if(x+tw<edge-8){ ctx.fillText(t,x,h-5); edge=x; } }
+  }
 }
 function spark(c, values, col){
   const [ctx,w,h] = prepCanvas(c,28);
@@ -1315,8 +1324,29 @@ function openSheet(html,o={}){
   bg.innerHTML=`<div class="modal${lvl?" l2":""}" style="${lvl?"--wbg:var(--sheet2);":""}${o.style||""}">${o.nograb?"":'<div class="grab"></div>'}${html}</div>`;
   const L={bg,o,el:bg.querySelector(".modal")}; LAYERS.push(L);
   if(!o.locked){ bg.addEventListener("click",e=>{ if(e.target===bg) tryClose(L); }); swipeClose(bg,()=>tryClose(L)); }
-  document.body.appendChild(bg); return L;
+  document.body.appendChild(bg); openFx(L); return L;
 }
+// animations d'ouverture d'une fenêtre : OPEN_FX = {morph:élément} (la carte se transforme en fenêtre) ou {x,y} (cercle qui s'ouvre depuis le doigt) ; utilisé par le prochain openSheet
+const motionOK=()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&(typeof animMode!=="function"||animMode()!=="none");
+let OPEN_FX=null;
+function openFx(L){ const fx=OPEN_FX; OPEN_FX=null; if(!fx||!motionOK()||!L.el.animate) return;
+  const sh=L.el, r=sh.getBoundingClientRect(), bgc=getComputedStyle(L.bg).backgroundColor;
+  L.bg.animate([{backgroundColor:"rgba(0,0,0,0)"},{backgroundColor:bgc}],{duration:320,easing:"ease-out"});
+  if(fx.morph&&fx.morph.isConnected){ const s=fx.morph.getBoundingClientRect(), cs=getComputedStyle(fx.morph), g=document.createElement("div");
+    g.style.cssText=`position:fixed;left:0;top:0;z-index:${(+L.bg.style.zIndex||50)+1};pointer-events:none`; document.body.appendChild(g); sh.style.opacity="0";
+    const box=(b,rad)=>({left:b.left+"px",top:b.top+"px",width:b.width+"px",height:b.height+"px",borderRadius:rad});
+    g.animate([{backgroundColor:cs.backgroundColor},{backgroundColor:cs.backgroundColor,offset:.55},{backgroundColor:getComputedStyle(sh).backgroundColor}],{duration:420,fill:"forwards"});
+    g.animate([box(s,cs.borderRadius),box(r,"26px 26px 0 0")],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"}).onfinish=()=>{
+      sh.style.opacity=""; sh.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:220,easing:"ease-out"});
+      g.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"}).onfinish=()=>g.remove(); };
+  } else if(fx.x!==undefined){ const x=fx.x-r.left, y=fx.y-r.top, R=Math.ceil(Math.hypot(Math.max(Math.abs(x),Math.abs(r.width-x)),Math.max(Math.abs(y),Math.abs(r.height-y))));
+    sh.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${R}px at ${x}px ${y}px)`}],{duration:600,easing:"cubic-bezier(.3,.7,.2,1)"}); } }
+// chiffres qui montent de 0 à leur valeur (éléments data-cu="valeur" data-dec="décimales")
+function countUp(root){ if(!motionOK()) return; const els=[...root.querySelectorAll("[data-cu]")], t0=performance.now(), D=900;
+  const f=t=>{ const p=Math.min(1,(t-t0)/D), e=1-Math.pow(1-p,3); els.forEach(el=>{ el.textContent=fmt(+el.dataset.cu*e,+el.dataset.dec||0); }); if(p<1) requestAnimationFrame(f); };
+  requestAnimationFrame(f); }
+// squelette de chargement : lignes grises qui scintillent (n lignes, avec ou sans rond à gauche)
+const skelRows=(n,av)=>`<div class="skw">${Array.from({length:n},(_,i)=>`<div class="skr">${av?'<i class="sk" style="width:40px;height:40px;border-radius:50%"></i>':""}<div style="flex:1"><i class="sk" style="width:${[62,48,70][i%3]}%;height:13px"></i><i class="sk" style="width:${[38,30,44][i%3]}%;height:10px;margin-top:8px"></i></div></div>`).join("")}</div>`;
 function setSheet(L,html){ L.el.innerHTML=(L.o.nograb?"":'<div class="grab"></div>')+html; }
 function tryClose(L){ if(L.o.guard && !L.o.guard()){ L.el.style.transition="transform .2s"; L.el.style.transform=""; L.bg.style.background=""; return; } closeLayer(L); }
 function closeLayer(L){ const k=LAYERS.indexOf(L); if(k<0) return; LAYERS.splice(k,1); L.bg.remove(); if(L.o.onClose) L.o.onClose(); }
@@ -1447,7 +1477,9 @@ function navWire(nav){ let drag=null;
   const end=e=>{ if(!drag) return; const j=drag.j; drag=null; nav.classList.remove("drag"); navHover(-1); const v=VIEWS[j][0]; if(v!==view) goAnim(v); else renderNav(); };
   nav.addEventListener("pointerup",end); nav.addEventListener("pointercancel",()=>{ drag=null; nav.classList.remove("drag"); navHover(-1); renderNav(); }); }
 function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("hv",k===j)); }
+let PAGE_PREV="", PAGE_CUR=""; // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
 function render(){
+  PAGE_PREV=PAGE_CUR; PAGE_CUR=view+"/"+(sub[view]||"");
   if(typeof stopBody==="function") stopBody();
   renderNav();
   document.body.classList.toggle("insess", view==="seance" && !!S.draft); if(!(view==="seance"&&S.draft)) document.body.classList.remove("onex");
@@ -1844,7 +1876,7 @@ function calGrid(month, dayFn){
   const today=todayStr(), [y,m]=month.split("-").map(Number), off=(new Date(y,m-1,1).getDay()+6)%7, nd=new Date(y,m,0).getDate();
   let g=["L","M","M","J","V","S","D"].map(x=>`<div class="dn">${x}</div>`).join("")+"<div></div>".repeat(off);
   for(let d=1; d<=nd; d++){ const ds=`${month}-${pad(d)}`, c=dayFn(ds);
-    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${c?`onclick="${c.on}" style="${c.bg?`background:${c.bg};color:${c.fg}`:""}"`:""}>${d}${c&&c.bar?`<i class="ebar" style="background:${c.bar}"></i>`:""}</button>`; }
+    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${c?`onclick="OPEN_FX={x:event.clientX,y:event.clientY};${c.on}" style="${c.bg?`background:${c.bg};color:${c.fg}`:""}"`:""}>${d}${c&&c.bar?`<i class="ebar" style="background:${c.bar}"></i>`:""}</button>`; }
   return `<div style="font-weight:800;font-size:18px;text-transform:capitalize;text-align:center;height:32px;line-height:32px">${monthName(month)}</div><div class="cal" style="margin-top:8px">${g}</div>`;
 }
 // calendrier en carrousel : on fait glisser d'un mois à l'autre
@@ -2010,12 +2042,13 @@ function vBilan(){
   const bc=sub.bchart||"ton", mname=toDate(today).toLocaleDateString("fr-FR",{month:"long"});
   const pms=monthAdd(ms.slice(0,7),-1)+"-01", pmname=toDate(pms).toLocaleDateString("fr-FR",{month:"long"}); let progP=0; for(const ex in all) progP+=all[ex].filter(x=>isProg(x.rec)&&x.date>=pms&&x.date<ms).length;
   const SLg=S.stretch.log||[], etW=SLg.filter(x=>x.date>=ws).length, etM=SLg.filter(x=>x.date>=ms).length, wd=new Set(S.log.filter(s=>s.date>=ws).map(s=>s.date)), dP=progM-progP;
+  const fresh=PAGE_PREV!==PAGE_CUR, cu=(v,d)=>`<span data-cu="${v}"${d?` data-dec="${d}"`:""}>${fmt(v,d||0)}</span>`; // arrivée sur la page = animations ; un simple rafraîchissement = rien
   $("#pv").innerHTML=`<div class="phero">
-      <div class="pcols"><div><div class="k">Cette semaine</div><div class="big">${sessW}<small>/${S.settings.objWeek}</small></div><div class="m">séances muscu</div><div class="m2">${etW}/3 étirements</div></div>
-        <div><div class="k">Ce mois</div><div class="big">${sessM}</div><div class="m">séances muscu</div><div class="m2">${etM} étirement${etM>1?"s":""}</div></div></div>
+      <div class="pcols"><div><div class="k">Cette semaine</div><div class="big">${cu(sessW)}<small>/${S.settings.objWeek}</small></div><div class="m">séances muscu</div><div class="m2">${cu(etW)}/3 étirements</div></div>
+        <div><div class="k">Ce mois</div><div class="big">${cu(sessM)}</div><div class="m">séances muscu</div><div class="m2">${cu(etM)} étirement${etM>1?"s":""}</div></div></div>
       <div class="pweek">${["L","M","M","J","V","S","D"].map((d,i)=>{ const ds=addDays(ws,i); return `<div><i class="${wd.has(ds)?"on":""}"></i><span class="${ds===today?"td":""}">${d}</span></div>`; }).join("")}</div></div>
     <div class="row between" style="margin:18px 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button class="tiny muted" style="background:none;border:0;padding:4px 0;display:flex;align-items:center;gap:2px" onclick="progGo('exos')">Détail ${ic("chevR")}</button></div>
-    <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${progM}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}${prM?` · dont ${prM} records`:""}</div></div></div>
+    <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}${prM?` · dont ${prM} records`:""}</div></div></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">${bc==="ton"?"Tonnage par semaine":"Séances par semaine"}</b>
@@ -2027,13 +2060,14 @@ function vBilan(){
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
         +`<div class="tiny muted" style="margin-top:8px">Pistes : vérifie sommeil et récup, fais une semaine plus légère (−1 série par exercice) ou passe à l'alternative prévue.</div>`:`<div class="small muted" style="margin-top:6px">Aucune stagnation.</div>`}</div>`;
   let wi=weeks.indexOf(sub.bweek); if(wi<0) wi=weeks.length-1;
-  const pick=i=>{ sub.bweek=weeks[i];
-    barChart($("#cB"), bc==="ton"?ton:nses, weeks.map(w=>fdate(w)), 150, i, bc==="ton"?v=>fmt(v/1000,1)+" t":v=>String(v), pick);
+  const pick=(i,g)=>{ sub.bweek=weeks[i];
+    barChart($("#cB"), bc==="ton"?ton:nses, weeks.map(w=>fdate(w)), 150, i, bc==="ton"?v=>fmt(v/1000,1)+" t":v=>String(v), pick, g);
     $("#bInfo").innerHTML=`<div><div class="tiny muted">${i===weeks.length-1?"Cette semaine":"Semaine du "+fdate(weeks[i])+" au "+fdate(addDays(weeks[i],6))}</div></div>
       <div class="row" style="gap:14px"><div style="text-align:right"><b style="font-size:17px">${fmt(ton[i]/1000,1)}</b><span class="muted small"> t</span><div class="tiny muted">tonnage</div></div>
       <div style="text-align:right"><b style="font-size:17px">${nses[i]}</b><span class="muted small">/${S.settings.objWeek}</span><div class="tiny muted">séances</div></div></div>`; };
-  pick(wi);
+  pick(wi,fresh);
   bodyWire();
+  if(fresh&&motionOK()){ countUp($("#pv")); $("#pv .car svg")?.animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{duration:1000,easing:"cubic-bezier(.3,.7,.2,1)"}); }
 }
 const ST_ORDER=[3,2,1,0], ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
 function vExos(){
@@ -2191,7 +2225,7 @@ function vProgSeances(){
   const cur = sub.prog && S.program[sub.prog] ? sub.prog : S.rotation[0], k=S.rotation.indexOf(cur);
   if(PORD && (PORD.kind!=="prog"||PORD.key!==cur)) PORD=null;
   const L=PORD?PORD.list:(S.program[cur]||[]);
-  $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="sub.prog=this.dataset.s;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
+  $("#pv").innerHTML=`<div class="sgrid">${S.rotation.map((s,i)=>`<button class="stile ${s===cur?"on":""}" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="morphPick(this,()=>sub.prog=this.dataset.s)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addSessionType()">+ Nouvelle séance</button></div>
     <div class="psess" style="${cvars(typeOf(cur))}">
       <div class="row between" style="padding:18px 2px 6px;align-items:flex-end"><div class="grow" style="min-width:0"><div class="pst ell">${esc(cur)}</div><div class="tiny muted">Séance ${k+1} sur ${S.rotation.length} · ${L.length} exercice${L.length>1?"s":""} · env. ${estSession(cur)} min · ${L.reduce((a,l)=>a+(+l.sets||0),0)} séries</div></div>${ordBtns()}<button class="ib" onclick="sessMenuP(${k})" aria-label="Réglages de la séance">${ic("gear")}</button></div>
@@ -2203,6 +2237,16 @@ function vProgSeances(){
   enableDrag($("#plist"),(f,t)=>{ if(!PORD) PORD={kind:"prog",key:cur,list:[...(S.program[cur]||[])]}; moveArr(PORD.list,f,t); render(); });
   enableDrag($("#pv .sgrid"),moveSession,".stile[data-s]",true);
 }
+// morph : le rectangle touché grandit et se transforme en bloc de la séance (ou de la routine), puis son contenu apparaît
+function morphPick(el,set){ const ok=motionOK()&&document.body.animate, src=el.getBoundingClientRect(), rad=getComputedStyle(el).borderRadius, col=getComputedStyle(el).getPropertyValue("--c").trim();
+  set(); render(); const t=ok&&$("#pv .psess"); if(!t) return;
+  const r=t.getBoundingClientRect(), bot=Math.min(r.bottom,innerHeight-90), g=document.createElement("div"); if(bot<=r.top+40) return;
+  g.style.cssText="position:fixed;left:0;top:0;z-index:40;pointer-events:none"; document.body.appendChild(g);
+  const box=(x,y,w,h,br)=>({left:x+"px",top:y+"px",width:w+"px",height:h+"px",borderRadius:br});
+  g.animate([{backgroundColor:col,opacity:1},{backgroundColor:col,opacity:.9,offset:.6},{backgroundColor:"rgba(20,20,26,1)",opacity:0}],{duration:520,fill:"forwards"});
+  g.animate([box(src.left,src.top,src.width,src.height,rad),box(r.left,r.top,r.width,bot-r.top,"22px")],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+  t.animate([{opacity:0,transform:"translateY(14px)"},{opacity:0,transform:"translateY(14px)",offset:.45},{opacity:1,transform:"none"}],{duration:560,easing:"ease-out"});
+  setTimeout(()=>g.remove(),560); }
 // nouvel ordre en attente : affiché tout de suite, enregistré seulement avec Valider
 let PORD=null;
 function ordBtns(){ if(!PORD) return "";
@@ -2274,7 +2318,7 @@ function vStretchProg(){
   const R=S.stretch.routines, keys=Object.keys(R), cur=sub.ropen&&R[sub.ropen]?sub.ropen:keys[0], k=keys.indexOf(cur);
   if(PORD && (PORD.kind!=="etir"||PORD.key!==cur)) PORD=null;
   const L=cur?(PORD?PORD.list:R[cur]):[], a=cur?S.rotation.filter(s=>S.stretch.link[s]===cur):[];
-  $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;render()"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
+  $("#pv").innerHTML=`<div class="sgrid">${keys.map((r,i)=>`<button class="stile ${r===cur?"on":""}" style="${svars(r)}" data-r="${esc(r)}" onclick="morphPick(this,()=>sub.ropen=this.dataset.r)"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}
       <button class="stile" style="grid-column:1/-1;text-align:center;border-style:dashed;color:var(--muted);font-weight:700;font-size:13px;padding:9px" onclick="addRoutine()">+ Nouvelle routine</button></div>
     ${cur?`<div class="psess" style="${svars(cur)}">
       <div class="row between" style="padding:18px 2px 6px;align-items:flex-end"><div class="grow" style="min-width:0"><div class="pst ell">${esc(cur)}</div><div class="tiny muted">Routine ${k+1} sur ${keys.length} · ${L.length} étirement${L.length>1?"s":""} · ${Math.round(stretchSecs(cur)/60)} min${a.length?` · après ${a.map(esc).join(", ")}`:""}</div></div>${ordBtns()}<button class="ib" data-r="${esc(cur)}" onclick="routineMenu(this.dataset.r)" aria-label="Réglages de la routine">${ic("gear")}</button></div>
@@ -2465,7 +2509,7 @@ function bodyCarousel(){
         <span class="btn sm white" style="position:relative;padding:9px 16px;font-size:14px;gap:6px">${ic("plus")} Ajouter ma première mesure</span></div></div>`;
     return `<div class="pg tap" style="padding:0 14px" onclick="bodyDetail('${k}')">
       <div class="row between"><div><div class="tiny muted">${l}${k==="weight"?" · moyenne 7 jours":""}</div>
-        <div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05">${fmt(v)}<small style="font-size:14px;color:var(--muted)"> ${u}</small></div>
+        <div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05"><span data-cu="${v}" data-dec="1">${fmt(v)}</span><small style="font-size:14px;color:var(--muted)"> ${u}</small></div>
         <div class="tiny" style="font-weight:700;color:${d?"var(--push)":"var(--muted)"};min-height:15px">${d?d.txt:""}${g?` <span class="muted" style="font-weight:600">${d?"· ":""}objectif ${fmt(g)} kg</span>`:""}</div></div>
         <button class="ib" style="width:40px;height:40px;background:#fff;color:var(--bg);border:0" onclick="event.stopPropagation();bodyAdd('${k}')" aria-label="Ajouter une mesure">${ic("plus")}</button></div>
       <div style="margin-top:8px">${vals.length>1?sparkSvg(vals,"#5EE6FF").replace('height:34px','height:64px').replace('viewBox="0 0 120 34"','viewBox="0 0 120 34" preserveAspectRatio="none"')
@@ -2670,7 +2714,7 @@ function startStretch(r){
   ST={r,steps,i:-1,left:0,paused:false,iv:null,t0:Date.now()};
   openSheet(`<div class="fiche"><div class="row between"><div class="grow" style="min-width:0"><div class="kick ell">${esc(r)} · <span id="stStep"></span></div><h2 id="stName"></h2></div><button class="ib" id="stInfo" aria-label="Consignes">${ic("info")}</button></div>
     <div class="small" id="stSide" style="color:var(--c);margin:4px 0 8px;min-height:18px;font-weight:700"></div>
-    <div class="v3d" id="v3d"><div class="ph">Chargement…</div></div>
+    <div class="v3d" id="v3d"><div class="ph skl" aria-label="Chargement du visuel"></div></div>
     <div id="stTime" style="text-align:center;font-size:64px;font-weight:800;letter-spacing:-.04em;color:var(--c);font-variant-numeric:tabular-nums;margin:8px 0 4px"></div>
     <button class="btn main block" id="stDone" style="display:none" onclick="stretchNext()">${ic("check")} Fait</button>
     <div class="row" style="margin-top:8px"><button class="btn grow" onclick="stretchPrev()" aria-label="Précédent">${ic("prev")}</button><button class="btn grow" id="stPause" onclick="stretchPause()" aria-label="Pause">${ic("pause")}</button><button class="btn grow" onclick="stretchNext()" aria-label="Suivant">${ic("next")}</button></div>
@@ -2728,7 +2772,7 @@ function showFiche(name){
   const prevBox=document.getElementById("v3d"); if(prevBox) prevBox.id="v3d-old";
   openSheet(`<div class="fiche"><div class="mhead"><div class="grab"></div><h2>${esc(name)}</h2></div>
     <div class="row wrap" style="margin-bottom:8px;gap:6px">${inf.muscle?`<span class="chip c">${esc(inf.muscle)}</span>`:""}${inf.muscle2?`<span class="chip">+ ${esc(inf.muscle2)}</span>`:""}${st&&inf.portion?`<span class="chip">${esc(inf.portion)}</span>`:""}</div>
-    <div class="v3d" id="v3d"><div class="ph">Chargement du visuel…</div></div>
+    <div class="v3d" id="v3d"><div class="ph skl" aria-label="Chargement du visuel"></div></div>
     ${f?`<h3>Exécution</h3><ol>${li(f.exec)}</ol><h3>Points clés</h3><ul>${li(f.cles)}</ul><h3>Erreurs fréquentes</h3><ul>${li(f.err)}</ul>${f.src?`<div class="tiny muted">Source des consignes : ${esc(f.src)}</div>`:""}`
        :`<div class="small muted" style="margin-top:12px">Fiche détaillée à venir pour cet exercice.</div>`}</div>`,
     {nograb:true, style:st?STRETCH_VARS:cvars(exType(name)), onClose:()=>{ stop3D(); const o=document.getElementById("v3d-old"); if(o){ o.id="v3d"; if(ST) start3D(ST.steps[ST.i].name); } }});
@@ -3371,7 +3415,7 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
    (I.length?`<div class="sec">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
      <button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
    `<div class="sec">Amis${F?" · "+F.length:""}</div>`+
-   (F===null?`<div class="gl small muted" style="padding:16px;text-align:center">Chargement…</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
+   (F===null?`<div class="gl" style="padding:6px 14px" aria-label="Chargement">${skelRows(3,true)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
    `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
      return `<button class="mrow" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}${f.prof.lvl?` <span class="tiny" style="color:var(--gold);font-weight:800">Niv. ${+f.prof.lvl}${f.prof.title?" · "+esc(f.prof.title):""}</span>`:""}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
      ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden">${ic("star","font-size:13px;color:var(--gold);flex:none")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
@@ -3417,7 +3461,7 @@ function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\
 
 /* ---------- Fiche d'un ami ---------- */
 function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid);
-  if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div class="small muted" style="text-align:center;margin-top:30px">Chargement…</div>`; socLoadReq(); } else go("plus","amis"); return; }
+  if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div style="margin-top:20px" aria-label="Chargement">${skelRows(4,true)}</div>`; socLoadReq(); } else go("plus","amis"); return; }
   const p=f.prof, s=f.stats||{}, ym=todayStr().slice(0,7), cur=s.ym===ym, mine=socStats().rec, d=f.since?new Date(f.since):null;
   const common=Object.keys(s.rec||{}).filter(ex=>mine[ex]).sort((a,b)=>{ const ha=hist(a), hb=hist(b); return (hb.length?hb[hb.length-1].date:"").localeCompare(ha.length?ha[ha.length-1].date:""); });
   const tile=(a,b)=>`<div class="gl" style="flex:1;padding:10px 6px;text-align:center;min-width:0"><div style="font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</div><div class="tiny muted">${b}</div></div>`;
