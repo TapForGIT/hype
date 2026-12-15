@@ -761,6 +761,28 @@ body.tmr .ecard.exo.x3{padding-bottom:78px}
 .sp-rx{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.sp-rx span,.sp-rx button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:99px;padding:4px 9px;background:#1b1b22;color:#fff;font:inherit;font-size:13px}
 .sp-rx span.on{background:color-mix(in srgb,var(--c) 22%,#1b1b22)}.sp-rx b{font-size:11.5px;color:var(--muted)}.sp-rx button{color:var(--muted);font-weight:800}
 .sp-it.msg .t .q{display:block;margin-top:4px;padding:8px 11px;border-radius:12px 12px 12px 4px;background:#1b1b22;color:#fff;font-weight:700}
+
+/* v3.19 fils séance -> routine d'étirements */
+#view{position:relative}
+svg.lkw{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1;overflow:visible}
+svg.lkw path{fill:none;stroke-linecap:round}
+svg.lkw path.lk{stroke-width:3;opacity:.85}
+svg.lkw path.hit{stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+svg.lkw path.drag{stroke-width:3;stroke-dasharray:6 7}
+#pgS,#pgR{position:relative;z-index:2}
+#pgS:has(.dragging)~svg.lkw,#view:has(.stile.dragging) svg.lkw{opacity:0}
+.stile .plug{position:absolute;left:50%;bottom:-10px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--bg);border:2px solid var(--c);display:grid;place-items:center;z-index:3;touch-action:none}
+.stile .plug:before{content:"";position:absolute;inset:-10px}
+.stile .plug i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.stile .plug.top{top:-10px;bottom:auto;pointer-events:none}
+.stile .plug.on{background:var(--c)}.stile .plug.on i{background:var(--bg)}
+.stile .lkt{font-size:10.5px;font-weight:800;color:var(--c);margin-top:4px}
+.stile .nx{left:auto;right:8px;bottom:auto;top:-8px}
+#pgR .stile{margin-top:4px}
+.stile.lkdim{opacity:.35}
+.stile.lkhot{transform:scale(1.07);box-shadow:0 0 0 2px var(--c),0 12px 30px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
+.lkspark{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:5}
+html,body{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
@@ -953,7 +975,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.18";
+const APP_VERSION = "3.19";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2368,17 +2390,53 @@ function vProgramme(){
   const t=sub.programme||"", R=S.stretch.routines, nx=nextSession(), add=(f,l)=>`<button class="stile padd" onclick="${f}">${l}</button>`;
   $("#view").innerHTML=`<div class="pp-h">Programme</div><div class="pp-sub">${S.rotation.length} séances en rotation · ${Object.keys(R).length} routine${Object.keys(R).length>1?"s":""} d'étirements</div>
     <div class="pp-sec">Séances <small>ordre de la rotation</small></div>
-    <div class="sgrid" id="pgS" style="row-gap:14px">${S.rotation.map((s,i)=>`<button class="stile" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="sub.prog=this.dataset.s;go('programme','seance')"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices · ${estSession(s)} min</div>${s===nx?'<span class="nx">PROCHAINE</span>':""}</button>`).join("")}${add("addSessionType()","+ Nouvelle séance")}</div>
-    <div class="pp-sec">Étirements <small>après les séances</small></div>
-    <div class="sgrid" id="pgR">${Object.keys(R).map((r,i)=>`<button class="stile" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;go('programme','etir')"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}${add("addRoutine()","+ Nouvelle routine")}</div>
+    <div class="sgrid" id="pgS" style="row-gap:14px">${S.rotation.map((s,i)=>`<button class="stile" style="${cvars(typeOf(s))}" data-s="${esc(s)}" onclick="sub.prog=this.dataset.s;go('programme','seance')"><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(s)}</div><div class="s">${(S.program[s]||[]).length} exercices · ${estSession(s)} min</div>${S.stretch.link[s]&&R[S.stretch.link[s]]?`<div class="lkt ell" style="${svars(S.stretch.link[s])}">→ ${esc(S.stretch.link[s])}</div>`:""}${s===nx?'<span class="nx">PROCHAINE</span>':""}${Object.keys(R).length?`<span class="plug${S.stretch.link[s]&&R[S.stretch.link[s]]?" on":""}" data-noswipe aria-label="Lier ${esc(s)} à une routine d'étirements"><i></i></span>`:""}</button>`).join("")}${add("addSessionType()","+ Nouvelle séance")}</div>
+    <div class="pp-sec" style="margin-top:30px">Étirements <small>tire un fil depuis une séance · touche le rond pour le couper</small></div>
+    <div class="sgrid" id="pgR">${Object.keys(R).map((r,i)=>`<button class="stile" style="${svars(r)}" data-r="${esc(r)}" onclick="sub.ropen=this.dataset.r;go('programme','etir')"><span class="plug top${Object.values(S.stretch.link).includes(r)?" on":""}"><i></i></span><div class="bar"></div><span class="o">${i+1}</span><div class="n ell">${esc(r)}</div><div class="s">${R[r].length} étirement${R[r].length>1?"s":""}</div></button>`).join("")}${add("addRoutine()","+ Nouvelle routine")}</div>
     <div class="pp-sec">Bibliothèque</div>
-    <button class="pp-lib" onclick="go('programme','biblio')">${ic("barbell","width:22px;height:22px")}<div class="grow"><b>Tous les exercices</b><span>${S.exercises.length} exercices, rangés par muscle</span></div>${ic("chevR")}</button><div style="height:30px"></div>`;
-  enableDrag($("#pgS"),moveSession,".stile[data-s]",true); enableDrag($("#pgR"),moveRoutine,".stile[data-r]",true);
+    <button class="pp-lib" onclick="go('programme','biblio')">${ic("barbell","width:22px;height:22px")}<div class="grow"><b>Tous les exercices</b><span>${S.exercises.length} exercices, rangés par muscle</span></div>${ic("chevR")}</button>`;
+  enableDrag($("#pgS"),moveSession,".stile[data-s]",true); enableDrag($("#pgR"),moveRoutine,".stile[data-r]",true); linkWire();
   if(!t) return;
   // le panneau : même contenu qu'avant (réglages, exercices, ordre, ajout), par-dessus l'accueil
   subpShow("prog:"+t+(sub.prog||"")+(sub.ropen||""),()=>{ $("#view").innerHTML=`<div class="row" style="align-items:center;gap:8px;margin:6px 0 2px"><button class="ib" onclick="go('programme','')" aria-label="Retour">${ic("chevR","transform:rotate(180deg)")}</button><div style="font-weight:800;font-size:${t==="biblio"?24:15}px;${t==="biblio"?"":"color:var(--muted)"}">${t==="biblio"?"Bibliothèque":"Programme"}</div></div><div id="pv"></div>`;
     ({seance:vProgSeances, etir:vStretchProg, biblio:vBiblio})[t](); });
 }
+// fils séance -> routine d'étirements (S.stretch.link[séance] = routine) : une séance a au plus une routine, une routine peut suivre plusieurs séances
+let LKNEW=null;
+function linkWire(){ const V=$("#view"), gs=$("#pgS"), gr=$("#pgR"); if(!gs||!gr||V.closest("#subp")) return;
+  let W=V.querySelector("svg.lkw"); if(!W){ W=document.createElementNS("http://www.w3.org/2000/svg","svg"); W.setAttribute("class","lkw"); V.appendChild(W); }
+  const vb=()=>V.getBoundingClientRect(), pt=el=>{ const v=vb(), b=el.getBoundingClientRect(); return [b.left+b.width/2-v.left,b.top+b.height/2-v.top]; };
+  const plugS=s=>gs.querySelector(`.stile[data-s="${CSS.escape(s)}"] .plug`), plugR=r=>gr.querySelector(`.stile[data-r="${CSS.escape(r)}"] .plug`);
+  const curve=(a,b)=>{ const dy=Math.max(40,(b[1]-a[1])*.5); return `M${a[0]},${a[1]} C${a[0]},${a[1]+dy} ${b[0]},${b[1]-dy} ${b[0]},${b[1]}`; };
+  const col=r=>scol(r)[0];
+  W.style.height=Math.ceil(gr.getBoundingClientRect().bottom-vb().top+12)+"px";   // pas plus haut que les tuiles : ne crée pas de défilement
+  W.innerHTML=S.rotation.filter(s=>S.stretch.link[s]&&S.stretch.routines[S.stretch.link[s]]&&plugS(s)&&plugR(S.stretch.link[s])).map(s=>{ const r=S.stretch.link[s], d=curve(pt(plugS(s)),pt(plugR(r)));
+    return `<path class="lk" data-s="${esc(s)}" d="${d}" stroke="${col(r)}"/><path class="hit" data-s="${esc(s)}" d="${d}"/>`; }).join("");
+  W.querySelectorAll("path.hit").forEach(h=>h.onclick=()=>{ const s=h.dataset.s, p=W.querySelector(`path.lk[data-s="${CSS.escape(s)}"]`);
+    if(p&&motionOK()){ const L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.transition="stroke-dashoffset .3s ease-in,opacity .3s"; requestAnimationFrame(()=>{ p.style.strokeDashoffset=L; p.style.opacity=0; }); }
+    if(navigator.vibrate) navigator.vibrate(8); setTimeout(()=>{ S.stretch.link[s]=""; save(); render(); toast(`${s} : plus d'étirements liés`); },motionOK()?300:0); });
+  if(LKNEW&&motionOK()){ const p=W.querySelector(`path.lk[data-s="${CSS.escape(LKNEW)}"]`); if(p){ const L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=L; p.getBoundingClientRect(); p.style.transition="stroke-dashoffset .45s cubic-bezier(.2,.8,.3,1)"; p.style.strokeDashoffset=0;
+      const q=plugR(S.stretch.link[LKNEW]); if(q){ const [x,y]=pt(q); setTimeout(()=>linkSparks(V,x,y,col(S.stretch.link[LKNEW])),380); q.closest(".stile").animate([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:420,delay:300}); } } }
+  LKNEW=null;
+  // tirer un fil depuis le rond d'une séance
+  gs.querySelectorAll(".stile[data-s] .plug").forEach(pl=>pl.addEventListener("pointerdown",e=>{ e.preventDefault(); e.stopPropagation(); window._dragEat=true;
+    const t=pl.closest(".stile"), s=t.dataset.s, a=pt(pl); try{ pl.setPointerCapture(e.pointerId); }catch(x){}
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("class","drag"); p.setAttribute("stroke",TCOL[typeOf(s)][0]); W.appendChild(p);
+    gs.querySelectorAll(".stile[data-s]").forEach(x=>x.classList.toggle("lkdim",x!==t)); if(navigator.vibrate) navigator.vibrate(10);
+    let hit=null, far=false; const x0=e.clientX, y0=e.clientY;
+    const mv=ev=>{ const v=vb(), b=[ev.clientX-v.left,ev.clientY-v.top]; let h=null; if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10) far=true;
+      gr.querySelectorAll(".stile[data-r]").forEach(x=>{ const q=x.getBoundingClientRect(), inn=ev.clientX>q.left-14&&ev.clientX<q.right+14&&ev.clientY>q.top-26&&ev.clientY<q.bottom+14; x.classList.toggle("lkhot",inn); if(inn) h=x; });
+      if(h&&h!==hit&&navigator.vibrate) navigator.vibrate(6); hit=h; p.setAttribute("d",curve(a,h?pt(h.querySelector(".plug")):b)); p.setAttribute("stroke",h?col(h.dataset.r):TCOL[typeOf(s)][0]); };
+    const up=()=>{ pl.removeEventListener("pointermove",mv); pl.removeEventListener("pointerup",up); pl.removeEventListener("pointercancel",up); p.remove();
+      document.querySelectorAll(".lkdim,.lkhot").forEach(x=>x.classList.remove("lkdim","lkhot")); setTimeout(()=>{ window._dragEat=false; },300);
+      // toucher le rond d'une séance liée (sans tirer) coupe son fil
+      if(!hit){ if(!far&&S.stretch.link[s]){ const h=W.querySelector(`path.hit[data-s="${CSS.escape(s)}"]`); if(h) h.onclick(); } else if(!S.stretch.link[s]) toast("Tire le fil jusqu'à une routine d'étirements"); return; }
+      const r=hit.dataset.r, was=S.stretch.link[s]; if(was===r) return; S.stretch.link[s]=r; save(); LKNEW=s; if(navigator.vibrate) navigator.vibrate([10,40,18]);
+      render(); toast(was&&S.stretch.routines[was]?`${s} : ${r} remplace ${was}`:`${s} → ${r}`); };
+    pl.addEventListener("pointermove",mv); pl.addEventListener("pointerup",up); pl.addEventListener("pointercancel",up); }));
+}
+function linkSparks(V,x,y,c){ for(let i=0;i<10;i++){ const s=document.createElement("i"); s.className="lkspark"; s.style.cssText=`left:${x-4}px;top:${y-4}px;background:${c}`; V.appendChild(s);
+  const a=Math.random()*Math.PI*2, d=20+Math.random()*30; s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.2)`,opacity:0}],{duration:500+Math.random()*200,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove(); } }
 function vProgSeances(){
   const cur = sub.prog && S.program[sub.prog] ? sub.prog : S.rotation[0], k=S.rotation.indexOf(cur);
   if(PORD && (PORD.kind!=="prog"||PORD.key!==cur)) PORD=null;
@@ -2476,9 +2534,7 @@ function routineMenu(r){ const keys=Object.keys(S.stretch.routines), k=keys.inde
     ${rowBtn("pencil","Renommer",`closeModal();renameRoutineUI(this.dataset.r)`).replace('onclick="',d)}
     ${rowBtn("copy","Dupliquer",`closeModal();dupRoutine(this.dataset.r)`).replace('onclick="',d)}
     ${rowBtn("target","Couleur",`closeModal();stretchColorSheet(this.dataset.r)`,`<span class="dot" style="background:var(--c);width:14px;height:14px"></span>`).replace('onclick="',d)}
-    <div class="lb" style="margin-top:16px"><span>Proposée après ces séances</span></div><div class="pills" id="lkP">${S.rotation.map(s=>`<button class="${S.stretch.link[s]===r?"on":""}" style="flex:0 0 auto;padding:8px 12px" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
     <div style="margin-top:14px">${rowBtn("trash","Supprimer la routine",`delRoutine(this.dataset.r)`,"",true).replace('onclick="',d)}</div></div>`,{style:svars(r), onClose:render});
-  document.querySelectorAll("#lkP button").forEach(b=>b.onclick=()=>{ const s=b.dataset.s; if(S.stretch.link[s]===r){ S.stretch.link[s]=""; b.classList.remove("on"); } else { S.stretch.link[s]=r; b.classList.add("on"); } save(); });
 }
 // couleur d'une routine : palette pâle (dérivée des couleurs des séances)
 function stretchColorSheet(r){ const cur=stretchType(r), chosen=S.stretch.colors&&S.stretch.colors[r];
