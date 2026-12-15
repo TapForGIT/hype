@@ -791,10 +791,9 @@ html,body{overscroll-behavior-y:none}
 .hsub button b{color:#fff}
 .fsecr{background:#22222a;color:#fff;font-weight:700;padding:7px 12px;border-radius:99px;font-size:13px}
 
-/* v3.22 calendrier : les étirements sont une pastille pâle dans le coin de la case (un jour sans séance : contour pâle) */
-.cal .d{overflow:visible}
-.cal .d .ebar{left:auto;right:-3px;top:-3px;bottom:auto;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2.5px var(--bg)}
-.ebar-k{width:11px!important;height:11px!important;border-radius:50%!important}
+/* v3.23 calendrier : les étirements sont un coin pâle en bas à droite de la case (un jour sans séance : case teintée pâle) */
+.cal .d .ebar{left:auto;right:0;bottom:0;top:auto;width:16px;height:16px;border-radius:0;box-shadow:none;background:none!important;background-image:linear-gradient(135deg,transparent 50%,var(--ec) 50%)!important}
+.ebar-k{width:12px!important;height:12px!important;border-radius:3px!important;background:linear-gradient(135deg,rgba(255,255,255,.12) 50%,#DCD2FF 50%)!important}
 </style>
 </head>
 <body>
@@ -987,7 +986,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.22";
+const APP_VERSION = "3.23";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2055,7 +2054,7 @@ function calGrid(month, dayFn){
   const today=todayStr(), [y,m]=month.split("-").map(Number), off=(new Date(y,m-1,1).getDay()+6)%7, nd=new Date(y,m,0).getDate();
   let g=["L","M","M","J","V","S","D"].map(x=>`<div class="dn">${x}</div>`).join("")+"<div></div>".repeat(off);
   for(let d=1; d<=nd; d++){ const ds=`${month}-${pad(d)}`, c=dayFn(ds);
-    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${c?`onclick="${c.on}" style="${c.bg?`background:${c.bg};color:${c.fg}`:c.bar?`box-shadow:inset 0 0 0 1.5px ${c.bar}`:""}"`:""}>${d}${c&&c.bar?`<i class="ebar" style="background:${c.bar}"></i>`:""}</button>`; }
+    g+=`<button class="d ${ds===today?"today":""} ${ds>today?"fut":""}" ${c?`onclick="${c.on}" style="${c.bg?`background:${c.bg};color:${c.fg}`:c.bar?`background:color-mix(in srgb,${c.bar} 28%,transparent)`:""}"`:""}>${d}${c&&c.bar?`<i class="ebar" style="--ec:${c.bar}"></i>`:""}</button>`; }
   return `<div style="font-weight:800;font-size:18px;text-transform:capitalize;text-align:center;height:32px;line-height:32px">${monthName(month)}</div><div class="cal" style="margin-top:8px">${g}</div>`;
 }
 // calendrier en carrousel : on fait glisser d'un mois à l'autre
