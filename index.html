@@ -732,6 +732,35 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .rgsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.rgsug button{border:0;border-radius:99px;padding:7px 12px;background:rgba(255,255,255,.08);color:#ddd;font:inherit;font-size:13px;font-weight:700}
 .pingb{width:38px;height:38px}
 body.tmr .ecard.exo.x3{padding-bottom:78px}
+
+/* v3.18 accueil Social épuré : amis en séance à part (vert), duels en lignes, fil sans cadres groupé par jour */
+.sp-sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 2px 8px;font-size:15px;font-weight:800}
+.sp-sec small,.sp-sec button{font-size:12.5px;color:var(--muted);font-weight:700;background:none;border:0;font-family:inherit}.sp-sec button{color:#fff}
+.sp-fr{display:flex;gap:10px;margin-top:10px}
+.sp-fr button{flex:1;display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:18px;background:var(--tile);border:.5px solid var(--tb);color:#fff;font:inherit;text-align:left;min-width:0}
+.sp-fr b{display:block;font-size:15px}.sp-fr span.s{font-size:12px;color:var(--muted)}.sp-fr svg{color:var(--c);flex:none}
+.sp-fr .bdg{margin-left:auto;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px}
+.sp-live{border-radius:22px;padding:14px;background:linear-gradient(180deg,rgba(74,222,128,.13),rgba(74,222,128,.05));border:1px solid rgba(74,222,128,.28)}
+.sp-live .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--good)}
+.sp-live .h i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px rgba(74,222,128,.2)}
+.sp-lr{display:flex;align-items:center;gap:12px;margin-top:12px}
+.sp-lr .av{position:relative;flex:none;display:block}.sp-lr .av:after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--good)}
+.sp-lr .t{flex:1;min-width:0}.sp-lr .t b{display:block;font-size:15.5px}.sp-lr .t span{font-size:12.5px;color:#cfe9d6}
+.sp-lr .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.sp-lr .bar em{display:block;height:100%;background:var(--good)}
+.sp-lr button{flex:none;border:0;border-radius:99px;padding:9px 13px;background:#fff;color:#0b0b10;font:inherit;font-weight:800;font-size:13px}
+.sp-du{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:.5px solid var(--line)}
+.sp-du .t{flex:1;min-width:0}.sp-du .t b{font-size:15px}.sp-du .t span{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-du .sc{font-size:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}.sp-du .sc small{color:var(--muted);font-size:13px;margin:0 4px}
+.sp-du .vb{display:flex;height:4px;border-radius:4px;overflow:hidden;margin-top:7px;background:rgba(255,255,255,.1)}.sp-du .vb i{display:block;height:100%}.sp-du .vb i:last-child{margin-left:auto}
+.sp-du .ask{display:flex;gap:6px;flex:none}.sp-du .ask button{border:0;border-radius:99px;padding:8px 12px;font:inherit;font-weight:800;font-size:12.5px;background:#22222a;color:#fff}.sp-du .ask button.ok{background:#fff;color:#0b0b10}
+.sp-day{font-size:12px;font-weight:800;color:var(--muted);margin:16px 2px 2px}
+.sp-it{display:flex;gap:12px;padding:11px 2px;border-bottom:.5px solid var(--line)}
+.sp-it .t{flex:1;min-width:0;font-size:14.5px;line-height:1.35}.sp-it .t b{font-weight:800}
+.sp-it .t .m{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}.sp-it .t .g{color:var(--gold);font-weight:700}
+.sp-it .at{font-size:11.5px;color:var(--muted);font-weight:700;flex:none}
+.sp-rx{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.sp-rx span,.sp-rx button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:99px;padding:4px 9px;background:#1b1b22;color:#fff;font:inherit;font-size:13px}
+.sp-rx span.on{background:color-mix(in srgb,var(--c) 22%,#1b1b22)}.sp-rx b{font-size:11.5px;color:var(--muted)}.sp-rx button{color:var(--muted);font-weight:800}
+.sp-it.msg .t .q{display:block;margin-top:4px;padding:8px 11px;border-radius:12px 12px 12px 4px;background:#1b1b22;color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -924,7 +953,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.17";
+const APP_VERSION = "3.18";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1320,10 +1349,13 @@ function barChart(c, values, labels, h=150, hi=null, fv=null, onPick=null, grow=
     if(ctx.roundRect) ctx.roundRect(x,y,ww,bh,r); else ctx.rect(x,y,ww,bh); ctx.fill();
   });
   // valeurs au-dessus des barres : blanche pour la barre choisie, grises pour les autres (sautées si elles se chevauchent)
-  if(fv&&p===1){ const lab=[]; [hi,...values.map((_,i)=>i).filter(i=>i!==hi)].forEach(i=>{ const v=values[i]; if(!v&&i!==hi) return;
-      const on=i===hi; ctx.font=(on?"800 11px":"600 10px")+' "InterD",-apple-system,sans-serif'; const t=fv(v), tw=ctx.measureText(t).width, bh=Math.max(v?3:0,(h-T-B)*v/mx);
+  // pendant la pousse, chaque valeur compte de 0 à son nombre et monte avec sa barre (places choisies sur les valeurs finales)
+  if(fv){ const lab=[]; [hi,...values.map((_,i)=>i).filter(i=>i!==hi)].forEach(i=>{ const v=values[i]; if(!v&&i!==hi) return;
+      const on=i===hi; ctx.font=(on?"800 11px":"600 10px")+' "InterD",-apple-system,sans-serif'; const tw=ctx.measureText(fv(v)).width;
       const x=Math.max(0,Math.min(w-tw,L+i*bw+bw/2-tw/2)); if(lab.some(([a,b])=>x<b+3&&x+tw>a-3)) return; lab.push([x,x+tw]);
-      ctx.fillStyle=on?"#fff":"#7C7C90"; ctx.fillText(t,x,T+(h-T-B)-bh-6); }); }
+      const q=Math.max(0,Math.min(1,p*1.6-i*0.6/Math.max(1,n))), k=p===1?1:1-Math.pow(1-q,3); if(!k&&v) return;
+      const vv=k===1?v:(Number.isInteger(v)?Math.round(v*k):v*k), bh=k*Math.max(v?3:0,(h-T-B)*v/mx), t=fv(vv), tx=Math.max(0,Math.min(w-ctx.measureText(t).width,L+i*bw+bw/2-ctx.measureText(t).width/2));
+      ctx.fillStyle=on?"#fff":"#7C7C90"; ctx.fillText(t,tx,T+(h-T-B)-bh-6); }); }
   ctx.font=CFONT; ctx.fillStyle="#7C7C90";
   // dates sous les barres, en partant de la plus récente, sans jamais se chevaucher
   let edge=Infinity; for(let i=n-1;i>=0;i--){ const t=labels[i]||"", tw=ctx.measureText(t).width; let x=L+i*bw+bw/2-tw/2; x=Math.max(0,Math.min(w-tw,x)); if(x+tw<edge-8){ ctx.fillText(t,x,h-5); edge=x; } }
@@ -1346,9 +1378,13 @@ const Timer = {
   end:0, iv:null, ac:null, beeped:false,
   unlock(){ try{ if(!this.ac){ this.ac = new (window.AudioContext||window.webkitAudioContext)(); } if(this.ac.state==="suspended") this.ac.resume(); }catch(e){} },
   ei:null, sj:null, total:0,
-  start(sec,small){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.total=sec; this.ei=S.draft?S.draft.cur:null; this.sj=null; timerPop(); /* v2.59 : plus de chrono plein écran après une série */ this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
-  add(s){ if(this.end){ const left=(this.end-Date.now())/1000; if(left+s<1) s=1-left; this.end+=s*1000; this.total=Math.max(this.total+s,1); this.beeped=false; $("#timer").classList.remove("done"); this.tick(); } },
-  stop(){ clearInterval(this.iv); this.end=0; document.body.classList.remove("tmr"); $("#timer").style.display="none"; restClose(); },
+  start(sec,small){ this.unlock(); document.body.classList.add("tmr"); this.end = Date.now()+sec*1000; this.total=sec; this.ei=S.draft?S.draft.cur:null; this.sj=null; timerPop(); /* v2.59 : plus de chrono plein écran après une série */ this.beeped=false; $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); this.keep(); },
+  keep(){ if(S.draft){ S.draft.rt={end:this.end,total:this.total,ei:this.ei}; save(); } },
+  // relance de l'appli pendant un repos : le minuteur reprend où il en était
+  restore(){ const r=S.draft&&S.draft.rt; if(!r||!(r.end>Date.now()+500)) return; this.end=r.end; this.total=r.total||0; this.ei=r.ei; this.beeped=false;
+    document.body.classList.add("tmr"); $("#timer").style.display="flex"; $("#timer").classList.remove("done"); clearInterval(this.iv); this.iv=setInterval(()=>this.tick(),250); this.tick(); },
+  add(s){ if(this.end){ const left=(this.end-Date.now())/1000; if(left+s<1) s=1-left; this.end+=s*1000; this.total=Math.max(this.total+s,1); this.beeped=false; $("#timer").classList.remove("done"); this.tick(); this.keep(); } },
+  stop(){ clearInterval(this.iv); this.end=0; if(S.draft&&S.draft.rt){ delete S.draft.rt; save(); } document.body.classList.remove("tmr"); $("#timer").style.display="none"; restClose(); },
   tick(){
     const left=(this.end-Date.now())/1000;
     $("#timerT").textContent = left>0 ? mmss(Math.ceil(left)) : "Go !"; restOv(left);
@@ -3327,12 +3363,10 @@ function vPlus(){
   const p=SOC.prof, nf=SOC.friends?SOC.friends.length:null, nr=SOC.reqIn.length;
   socProfSync();
   v.innerHTML=socHead()+lvlCard(p,SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"")+`
-   <div class="row" style="gap:10px;margin-top:10px">
-    <button class="gl tap" style="flex:1;padding:14px;text-align:left;position:relative;color:#fff" onclick="go('plus','amis')"><span style="font-size:24px;color:var(--c)">${ic("users")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Mes amis</div><div class="tiny muted">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</div>
-     ${nr?`<span style="position:absolute;top:12px;right:12px;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px">${nr} demande${nr>1?"s":""}</span>`:""}</button>
-    <button class="gl tap" style="flex:1;padding:14px;text-align:left;color:#fff" onclick="addFriendSheet()"><span style="font-size:24px;color:var(--c)">${ic("plus")}</span><div style="font-weight:800;font-size:17px;margin-top:6px">Ajouter</div><div class="tiny muted">par son pseudo</div></button></div>
-   ${duelsHtml()}${pushCard()}${feedHtml()}
-   <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div>`;
+   <div class="sp-fr"><button class="tap" onclick="go('plus','amis')">${ic("users")}<div><b>Mes amis</b><span class="s">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</span></div>${nr?`<span class="bdg" aria-label="${nr} demande${nr>1?"s":""}">${nr}</span>`:""}</button>
+    <button class="tap" onclick="addFriendSheet()">${ic("plus")}<div><b>Ajouter</b><span class="s">par pseudo</span></div></button></div>
+   ${liveHtml()}${duelsHtml()}${pushCard()}${feedHtml()}
+   <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div><div style="height:24px"></div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
 function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
@@ -4864,26 +4898,31 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 // ---------- Fil d'activité ----------
 function actSub(a){ return a.t==="up"?`${esc(a.ex)}`:[`${a.n} série${a.n>1?"s":""}`,a.m!=null?`${a.m} min`:"",a.ton?`${fmt(a.ton/1000,1)} t`:""].filter(Boolean).join(" · "); }
+function liveHtml(){ const L=(SOC.friends||[]).map(f=>({f,lv:liveOf(f)})).filter(x=>x.lv).sort((a,b)=>a.lv.start-b.lv.start); if(!L.length) return "";
+  return `<div class="sp-sec">En séance maintenant <small>${L.length} ami${L.length>1?"s":""}</small></div><div class="sp-live"><div class="h"><i></i>En direct</div>${L.map(({f,lv})=>{
+    const since=Math.max(1,Math.round((Date.now()-lv.start)/60000)), pc=lv.end>lv.start?Math.min(100,Math.max(4,100*(Date.now()-lv.start)/(lv.end-lv.start))):50, left=lv.end?Math.round((lv.end-Date.now())/60000):null;
+    return `<div class="sp-lr"><span class="av">${avHtml(f.prof,44)}</span><div class="t"><b>${esc(f.prof.name)}</b><span>${esc(lv.session)} · depuis ${since} min${left>0?` · fini vers ${hhmm(lv.end)}`:""}</span><div class="bar"><em style="width:${pc}%"></em></div></div><button onclick="motivSheet('${esc(f.uid)}')">Motiver</button></div>`; }).join("")}</div>`; }
 function feedHtml(){ const me=SOC.user.uid, I=[];
-  (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); const lv=liveOf(f); if(lv) I.push({at:lv.start,f,live:lv}); });
+  (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); });
   (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
   (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel").forEach(p=>I.push({at:p.at,ping:p}));
   const old=Date.now()-14*864e5, L=I.filter(x=>x.at>old).sort((a,b)=>b.at-a.at).slice(0,10);
-  if(!L.length) return `<div class="sec">Fil d'activité</div><div class="gl small muted" style="padding:16px;text-align:center;line-height:1.45">Rien pour l'instant. Les séances finies et les poids montés de tes amis apparaîtront ici.</div>`;
+  if(!L.length) return `<div class="sp-sec">Activité</div><div class="small muted" style="padding:6px 2px;line-height:1.45">Rien pour l'instant. Les séances finies et les poids montés de tes amis apparaîtront ici.</div>`;
   const rxRow=(a,uid,mine)=>{ const c=mine?rxCount(a):Object.assign({},a.rx||{}), my=!mine&&(SL.myRx||{})[uid+"_"+a.at];
     if(my&&!(a.rx&&a.rx[my])) c[my]=(c[my]||0)+1;
-    return `<div class="row" style="gap:6px;margin:9px 0 0 50px;flex-wrap:wrap">${Object.entries(c).map(([e,n])=>`<span class="rxp${e===my?" on":""}">${e}<b>${n}</b></span>`).join("")}${mine?"":`<button class="rxp add" onclick="reactSheet('${esc(uid)}',${a.at})">${my?"modifier":"+"}</button>`}</div>`; };
-  const head=(p,who,txt,sub,at,extra="")=>`<div class="row" style="gap:12px;align-items:center">${avHtml(p,38)}<span class="grow" style="min-width:0"><span style="display:block;font-size:14.5px;line-height:1.3"><b>${who}</b> ${txt}</span><span class="tiny muted" style="display:block;margin-top:1px">${sub}</span></span><span class="tiny muted" style="font-weight:700;align-self:flex-start;flex:none">${extra||agoTxt(at)}</span></div>`;
-  return `<div class="sec">Fil d'activité</div><div class="gl" style="overflow:hidden">${L.map(x=>{ let h="";
-    if(x.live) h=head(x.f.prof,esc(x.f.prof.name),"",`<span style="color:var(--good)">● en séance</span> · ${esc(x.live.session)} · depuis ${Math.max(1,Math.round((Date.now()-x.live.start)/60000))} min`,x.at,`<button class="btn sm white" style="padding:7px 11px" onclick="motivSheet('${esc(x.f.uid)}')">Motiver</button>`);
-    else if(x.ping){ const p=x.ping, f=friendOf(p.from), nm=esc(f?f.prof.name:p.name);
-      h=p.kind==="motiv"?head(f?f.prof:{name:p.name},nm,"t'a envoyé un message",`<span style="color:#fff;font-weight:700">${esc(p.msg)}</span>`,p.at)
-        :head(f?f.prof:{name:p.name},nm,"t'a pingé",`il lui reste ${p.sets!=null?+p.sets:"?"} série${+p.sets>1?"s":""} · fini vers ${hhmm(p.end)}`,p.at); }
-    else { const a=x.a, p=x.mine?SOC.prof:x.f.prof, who=x.mine?"Toi":esc(x.f.prof.name), uid=x.mine?me:x.f.uid;
-      h=a.t==="up"?head(p,who,x.mine?"as monté le poids":"a monté le poids",esc(a.ex),a.at)+`<div style="margin:7px 0 0 50px;font-weight:800;font-size:15px"><span class="muted" style="font-weight:700">${fmt(a.a,1)} kg</span> → ${fmt(a.b,1)} kg <span style="font-size:12px;color:var(--good);background:rgba(74,222,128,.12);border-radius:99px;padding:2px 7px">+${fmt(a.b-a.a,1)}</span></div>`
-        :head(p,who,`${x.mine?"as fini":"a fini"} <b>${esc(a.s)}</b>`,actSub(a),a.at);
-      h+=rxRow(a,uid,x.mine); }
-    return `<div style="padding:12px 14px;border-top:.5px solid var(--tb)">${h}</div>`; }).join("").replace('<div style="padding:12px 14px;border-top:.5px solid var(--tb)">','<div style="padding:12px 14px">')}</div>`; }
+    return `<div class="sp-rx">${Object.entries(c).map(([e,n])=>`<span class="${e===my?"on":""}">${e}<b>${n}</b></span>`).join("")}${mine?"":`<button onclick="reactSheet('${esc(uid)}',${a.at})" aria-label="Réagir">${my?"modifier":"+"}</button>`}</div>`; };
+  const tm=at=>{ const d=new Date(at); return todayStr(at)===todayStr()?hhmm(at):`${d.getHours()} h`; };
+  const item=(p,txt,sub,at,rx="",cls="")=>`<div class="sp-it ${cls}">${avHtml(p,36)}<div class="t">${txt}${sub?`<span class="m">${sub}</span>`:""}${rx}</div><span class="at">${tm(at)}</span></div>`;
+  const dayL=at=>{ const d=todayStr(at), t=todayStr(); return d===t?"Aujourd'hui":d===addDays(t,-1)?"Hier":fdayL(d); };
+  let lastD="";
+  return `<div class="sp-sec">Activité</div>${L.map(x=>{ let h=""; const dl=dayL(x.at); const sep=dl!==lastD?`<div class="sp-day">${dl}</div>`:""; lastD=dl;
+    if(x.ping){ const p=x.ping, f=friendOf(p.from), nm=esc(f?f.prof.name:p.name), pp=f?f.prof:{name:p.name};
+      h=p.kind==="motiv"?`<div class="sp-it msg">${avHtml(pp,36)}<div class="t"><b>${nm}</b> t'a envoyé un message<span class="q">${esc(p.msg)}</span></div><span class="at">${tm(p.at)}</span></div>`
+        :item(pp,`<b>${nm}</b> t'a pingé`,`il lui reste ${p.sets!=null?+p.sets:"?"} série${+p.sets>1?"s":""} · fini vers ${hhmm(p.end)}`,p.at); }
+    else { const a=x.a, p=x.mine?SOC.prof:x.f.prof, who=x.mine?"Tu":esc(x.f.prof.name), uid=x.mine?me:x.f.uid;
+      h=a.t==="up"?item(p,`<b>${who}</b> ${x.mine?"montes":"monte"} à <b>${fmt(a.b,1)} kg</b> · ${esc(a.ex)}`,`<span class="g">↑ charge</span> · ${fmt(a.a,1)} → ${fmt(a.b,1)} kg`,a.at,rxRow(a,uid,x.mine))
+        :item(p,`<b>${who}</b> ${x.mine?"as fini":"a fini"} <b>${esc(a.s)}</b>`,actSub(a),a.at,rxRow(a,uid,x.mine)); }
+    return sep+h; }).join("")}`; }
 
 // ---------- Duels ----------
 const duelList=()=>Object.values(SL.duels||{});
@@ -4913,24 +4952,20 @@ function duelShowResult(){ const d=duelList().find(x=>x.st==="done"&&x.seen===fa
   openSheet(`<div style="text-align:center"><div class="kick" style="color:#FF8FC0">Duel · ${T.n}</div><h2 style="margin-top:6px">${txt}</h2>
    <div class="row" style="justify-content:center;gap:26px;margin-top:14px;align-items:center"><div>${avHtml(SOC.prof,52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.me)}</div></div><div class="muted" style="font-weight:900">VS</div><div>${avHtml((friendOf(d.op)||{}).prof||{name:d.name},52)}<div style="font-weight:800;font-size:30px;margin-top:4px">${fmtS(d.them)}</div></div></div>
    ${d.stake?`<div class="small muted" style="margin-top:10px">Enjeu : « ${esc(d.stake)} »</div>`:""}
-   <div class="small" style="margin-top:12px;color:var(--good);font-weight:800">${d.res==="win"?"+150 XP":d.res==="tie"?"+50 XP":""}</div></div>
+   <div class="small" style="margin-top:12px;color:var(--good);font-weight:800">${d.res==="win"?"+180 XP":d.res==="tie"?"+60 XP":""}</div></div>
    ${xpCompute().lvl>=(T.lvl||1)?`<button class="btn white block" style="margin-top:14px" onclick="closeModal();duelNew('${esc(d.op)}','${d.type}',${d.days})">Revanche</button>`:""}<button class="btn block" style="margin-top:8px" onclick="closeModal()">Fermer</button>`); }
 function duelXpEvents(){ return duelList().filter(d=>d.st==="done"&&d.res!=="loss").map(d=>({d:todayStr(d.end),xp:d.res==="win"?180:60,k:"duel",t:`Duel ${DUEL_T[d.type].n} contre ${d.name} · ${d.res==="win"?"gagné":"égalité"}`})); }
 const duelWins=()=>duelList().filter(d=>d.st==="done"&&d.res==="win").length;
-function duelCard(d){ const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T[d.type];
-  if(d.st==="in") return `<div class="duelc"><div class="row between"><span class="dk">DÉFI · ${T.n.toUpperCase()} · ${d.days} J</span></div>
-    <div class="row" style="gap:12px;align-items:center;margin-top:10px">${avHtml(p,40)}<span class="grow"><b>${esc(d.name)}</b> te défie<span class="tiny muted" style="display:block">${T.d}${d.stake?` · enjeu : « ${esc(d.stake)} »`:""}</span></span></div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" onclick="duelAnswer('${d.id}',false)">Refuser</button><button class="btn sm white grow" onclick="duelAnswer('${d.id}',true)">Accepter</button></div></div>`;
-  if(d.st==="out") return `<div class="duelc" style="opacity:.8"><div class="row between"><span class="dk">DÉFI ENVOYÉ · ${T.n.toUpperCase()}</span><button class="tiny muted" style="background:none;border:0;font-weight:700;font-family:inherit" onclick="duelCancel('${d.id}')">Annuler</button></div><div class="small" style="margin-top:8px">En attente de la réponse de <b>${esc(d.name)}</b>…</div></div>`;
-  const me=duelMine(d), th=duelThem(d), tot=(+me)+(+th)||1, left=Math.max(0,d.end-Date.now()), lt=left>864e5?`encore ${Math.ceil(left/864e5)} j`:left>0?`encore ${Math.ceil(left/3600e3)} h`:"résultat bientôt";
-  return `<div class="duelc tap" onclick="go('plus','duel:${d.id}')"><div class="row between"><span class="dk">Duel · ${T.n}</span><span class="tiny muted" style="font-weight:700">${lt}</span></div>
-   <div class="row" style="align-items:center;margin-top:8px"><div style="flex:1;text-align:center">${avHtml(SOC.prof,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(me)}</div></div><div class="muted" style="font-weight:900;font-size:13px">VS</div><div style="flex:1;text-align:center">${avHtml(p,40)}<div style="font-weight:800;font-size:28px;letter-spacing:-.03em">${fmtS(th)}</div></div></div>
-   <div class="vbar"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:#B8A4FF"></i></div></div>`; }
 const duelLvl=()=>Math.min(...Object.values(DUEL_T).map(t=>t.lvl||1));
+function duelRow(d){ const f=friendOf(d.op), p=f?f.prof:{name:d.name}, T=DUEL_T[d.type];
+  if(d.st==="in") return `<div class="sp-du">${avHtml(p,36)}<div class="t"><b>${esc(d.name)}</b> te défie<span>${T.n} · ${d.days} jours${d.stake?` · enjeu : ${esc(d.stake)}`:""}</span></div><div class="ask"><button onclick="duelAnswer('${d.id}',false)">Refuser</button><button class="ok" onclick="duelAnswer('${d.id}',true)">Accepter</button></div></div>`;
+  if(d.st==="out") return `<div class="sp-du">${avHtml(p,36)}<div class="t"><b>${esc(d.name)}</b> · ${T.n}<span>défi envoyé, en attente de sa réponse</span></div><div class="ask"><button onclick="duelCancel('${d.id}')">Annuler</button></div></div>`;
+  const me=duelMine(d), th=duelThem(d), tot=(+me)+(+th)||1, left=Math.max(0,d.end-Date.now()), lt=left>864e5?`encore ${Math.ceil(left/864e5)} j`:left>0?`encore ${Math.ceil(left/3600e3)} h`:"résultat bientôt";
+  return `<div class="sp-du tap" role="button" onclick="go('plus','duel:${d.id}')">${avHtml(p,36)}<div class="t"><b>${esc(d.name)}</b> · ${T.n}<span>${lt}${d.stake?` · enjeu : ${esc(d.stake)}`:""}</span><div class="vb"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:${AV_COLS.includes(p.color)?p.color:"#B8A4FF"}"></i></div></div><div class="sc">${fmtS(me)}<small>–</small>${fmtS(th)}</div></div>`; }
 function duelsHtml(){ const L=duelList().filter(d=>d.st==="in"||d.st==="out"||d.st==="on"), X=xpCompute();
-  if(X.lvl<duelLvl()) return L.length?`<div class="sec">Duel en cours</div>${L.map(duelCard).join("")}`:`<div class="sec">Duels</div><div class="gl" style="padding:14px;display:flex;gap:12px;align-items:center;opacity:.7"><span style="font-size:22px;color:var(--muted)">${ic("lock")}</span><span class="grow"><b>Duels entre amis</b><span class="tiny muted" style="display:block">Débloqués au niveau ${duelLvl()} · encore ${duelLvl()-X.lvl} niveau${duelLvl()-X.lvl>1?"x":""}</span></span></div>`;
-  return `<div class="row between" style="align-items:baseline"><div class="sec">${L.length>1?"Duels":"Duel en cours"}</div><button class="tiny" style="background:none;border:0;color:var(--c);font-weight:800;font-family:inherit;margin-top:16px" onclick="duelNew()">+ Nouveau duel</button></div>
-   ${L.length?L.map(duelCard).join(""):`<button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center" onclick="duelNew()"><span style="font-size:22px;color:#FF8FC0">${ic("flame")}</span><span class="grow"><b>Défie un ami</b><span class="tiny muted" style="display:block">Régularité, progression, volume… sur 3 à 14 jours</span></span>${ic("chevR","color:var(--muted)")}</button>`}`; }
+  if(X.lvl<duelLvl()) return L.length?`<div class="sp-sec">Duels</div>${L.map(duelRow).join("")}`:`<div class="sp-sec">Duels</div><div class="sp-du" style="opacity:.7"><span style="font-size:20px;color:var(--muted);width:36px;text-align:center">${ic("lock")}</span><div class="t"><b>Duels entre amis</b><span>débloqués au niveau ${duelLvl()} · encore ${duelLvl()-X.lvl} niveau${duelLvl()-X.lvl>1?"x":""}</span></div></div>`;
+  return `<div class="sp-sec">Duels <button onclick="duelNew()">+ Défier</button></div>
+   ${L.length?L.map(duelRow).join(""):`<button class="sp-du tap" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;color:#fff;font:inherit;text-align:left" onclick="duelNew()"><span style="font-size:20px;color:var(--c);width:36px;text-align:center">${ic("flame")}</span><div class="t"><b>Défie un ami</b><span>régularité, progression, volume… sur 3 à 14 jours</span></div>${ic("chevR","color:var(--muted)")}</button>`}`; }
 let _dn={};
 function duelNew(uid,type,days){ const F=SOC.friends||[], X=xpCompute(); if(!socOn()||!F.length){ toast(F.length?"Connecte-toi d'abord":"Ajoute d'abord un ami"); return; }
   if(X.lvl<duelLvl()){ toast(`Les duels se débloquent au niveau ${duelLvl()}`); return; }
@@ -5788,6 +5823,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){ naviga
   document.addEventListener("touchend",end,{capture:true}); document.addEventListener("touchcancel",end,{capture:true});
 })();
 
+
+// minuteur de repos en cours avant la fermeture de l'appli
+try{ Timer.restore(); }catch(e){}
 </script>
 </body>
 </html>
