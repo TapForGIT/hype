@@ -924,7 +924,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.16";
+const APP_VERSION = "3.17";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1100,9 +1100,9 @@ function workW(sets, rmin){ const c={}, br={}; sets.filter(s=>num(s.r)>0).forEac
 const workSets = (sets, rmin) => { const w=workW(sets, rmin); return sets.filter(s=>num(s.r)>0 && (num(s.w)||0)===w).map(s=>num(s.r)); };
 // reps moyennes sur les séries faites à la charge de travail
 function avgTop(sets, rmin){ const a=workSets(sets, rmin); return a.length ? a.reduce((x,r)=>x+r,0)/a.length : 0; }
-// Types de progrès : ref = 1ère fois · pr = record de perf (1RM est.) · rp = plus de reps à charge égale ou supérieure · wp = nouvelle charge de travail max
-const isProg = r => r==="pr"||r==="rp"||r==="wp";
-const REC_LABEL = {pr:"★ record", rp:"↑ reps", wp:"↑ charge", ref:"réf."};
+// Types de progrès : ref = 1ère fois · wp = ↑ charge · rp = ↑ reps (depuis v3.17, plus de type « record » : un meilleur 1RM devient ↑ charge si la charge a monté, sinon ↑ reps)
+const isProg = r => r==="rp"||r==="wp";
+const REC_LABEL = {rp:"↑ reps", wp:"↑ charge", ref:"réf."};
 function summary(sets){
   const v = sets.filter(s=>num(s.r)>0);
   if(!v.length) return "";
@@ -1130,8 +1130,8 @@ function allHist(){
       const before = h.slice(0,i);   // toutes les séances enregistrées avant (ordre : date puis heure d'enregistrement)
       const best = before.length ? Math.max(...before.map(y=>y.perf)) : null;
       if(best===null){ x.rec="ref"; return; }
-      if(x.perf>best){ x.rec="pr"; return; }
       const maxTop = Math.max(...before.map(y=>y.top));
+      if(x.perf>best){ x.rec = x.top>maxTop ? "wp" : "rp"; return; }      // meilleur 1RM : rangé en charge ou en reps (même nombre de progrès, même XP)
       if(x.top>0 && x.top>maxTop && x.minr>=x.rm){ x.rec="wp"; return; } // nouvelle charge jamais utilisée, en tenant la fourchette
       const comp = before.filter(y=>y.top>=x.top);                        // séances à charge égale ou plus lourde
       const bestAvg = comp.length ? Math.max(...comp.map(y=>y.avg)) : null;
@@ -1762,7 +1762,7 @@ function advTile(a){ if(/^1ère fois/.test(a.txt)) return `<div class="advt"><sp
 function draftRec(e){ const d=S.draft, sets=e.sets.filter(s=>s.done&&num(s.r)>0); if(!sets.length) return null;
   const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=hist(e.ex).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
   const x={perf:p,top:workW(sets,rm),minr:Math.min(...workSets(sets,rm)),avg:avgTop(sets,rm)}, best=Math.max(...before.map(y=>y.perf));
-  if(x.perf>best) return {rec:"pr",x,sets}; const maxTop=Math.max(...before.map(y=>y.top)); if(x.top>0&&x.top>maxTop&&x.minr>=rm) return {rec:"wp",x,sets};
+  const maxTop=Math.max(...before.map(y=>y.top)); if(x.perf>best) return {rec:x.top>maxTop?"wp":"rp",x,sets}; if(x.top>0&&x.top>maxTop&&x.minr>=rm) return {rec:"wp",x,sets};
   const comp=before.filter(y=>y.top>=x.top), bestAvg=comp.length?Math.max(...comp.map(y=>y.avg)):null;
   return bestAvg!==null&&x.avg>bestAvg+1e-9&&x.top>=before[before.length-1].top?{rec:"rp",x,sets}:null; }
 // bilan de fin de séance (page de fin et fenêtre « Terminer »)
@@ -1771,7 +1771,7 @@ function bilanHtml(inSheet){
   const ton=d.entries.reduce((t,e)=>t+volOf(e.sets.filter(s=>s.done)),0), dur=d.start&&!d.id?(Date.now()-d.start)/60000:null;
   const prog=d.entries.map(e=>({e,r:draftRec(e)})).filter(x=>x.r);
   const prevS=sortedLog().filter(s=>s.session===d.session&&s.id!==d.id&&s.date<=d.date).pop(), prevT=prevS?prevS.entries.reduce((t,e)=>t+volOf(e.sets),0):null;
-  const lbl=x=>{ const s=x.r.sets, w=x.r.x.top, r=Math.max(0,...s.filter(z=>(num(z.w)||0)===w).map(z=>num(z.r)||0)); return x.r.rec==="pr"?`★ ${w?fmt(w,2)+" × ":""}${r}`:x.r.rec==="wp"?`↑ ${fmt(w,2)} kg`:"↑ reps"; };
+  const lbl=x=>{ const s=x.r.sets, w=x.r.x.top, r=Math.max(0,...s.filter(z=>(num(z.w)||0)===w).map(z=>num(z.r)||0)); return x.r.rec==="wp"?`↑ ${fmt(w,2)} kg`:"↑ reps"; };
   const hm_=m=>{ const h=Math.floor(m/60), mm=Math.round(m%60); return h?`${h} h ${String(mm).padStart(2,"0")}`:`${mm} min`; };
   return `<div style="text-align:center;margin-top:${inSheet?0:6}px"><div class="tiny muted">${esc(d.session==="Libre"?"Séance libre":d.session)} · ${fdayL(d.date)}</div>
       <div style="font-weight:800;font-size:26px;letter-spacing:-.03em">${left?"Presque fini":"Séance terminée"}</div></div>
@@ -2134,7 +2134,7 @@ function progGo(v){ sub.progres=v; render(); window.scrollTo(0,0); }
 function vBilan(){
   const today=todayStr(), ws=weekStart(today), ms=today.slice(0,8)+"01";
   const sessW=new Set(S.log.filter(s=>s.date>=ws).map(s=>s.date)).size, sessM=new Set(S.log.filter(s=>s.date>=ms).map(s=>s.date)).size;
-  const all=allHist(); let prM=0, progM=0; for(const ex in all){ prM+=all[ex].filter(x=>x.rec==="pr"&&x.date>=ms).length; progM+=all[ex].filter(x=>isProg(x.rec)&&x.date>=ms).length; }
+  const all=allHist(); let progM=0; for(const ex in all){ progM+=all[ex].filter(x=>isProg(x.rec)&&x.date>=ms).length; }
   const exList=[...new Set(Object.values(S.program).flat().map(l=>l.ex))], stag=exList.map(ex=>({ex,st:statusOf(ex)})).filter(x=>x.st.code===3);
   const weeks=[...Array(12)].map((_,k)=>addDays(ws,-7*(11-k)));
   const ton=weeks.map(w=>S.log.filter(s=>s.date>=w&&s.date<addDays(w,7)).reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0));
@@ -2149,7 +2149,7 @@ function vBilan(){
         <div><div class="k">Ce mois</div><div class="big">${cu(sessM)}</div><div class="m">séances muscu</div><div class="m2">${cu(etM)} étirement${etM>1?"s":""}</div></div></div>
       <div class="pweek">${["L","M","M","J","V","S","D"].map((d,i)=>{ const ds=addDays(ws,i); return `<div><i class="${wd.has(ds)?"on":""}"></i><span class="${ds===today?"td":""}">${d}</span></div>`; }).join("")}</div></div>
     <div class="pgrid"><div class="pleft"><div class="row between" style="margin:0 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;padding:7px 10px 7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px" onclick="progGo('exos')">Détail ${ic("chevR")}</button></div>
-    <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}${prM?` · dont ${prM} records`:""}</div></div></div></div>
+    <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}</div></div></div></div>
       <button class="pmini" onclick="progGo('muscles')" aria-label="Muscles travaillés cette semaine">${(()=>{ const c=setsByMuscle(weekStart(today)); return muscleMapSvg(c,groupSets(c)).replace('id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos"','viewBox="0 0 200 474" style="height:128px;width:auto;display:block" aria-hidden="true"'); })()}<span>Muscles ›</span></button></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
     <div class="gl" style="padding:12px 0;margin-top:7px">
@@ -2158,7 +2158,7 @@ function vBilan(){
       <div style="padding:0 14px"><div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div></div></div>
     <div class="gl" style="padding:12px 14px;margin-top:7px">
       <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
-      ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · record ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
+      ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · meilleur 1RM ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
         +`<div class="tiny muted" style="margin-top:8px">Pistes : vérifie sommeil et récup, fais une semaine plus légère (−1 série par exercice) ou passe à l'alternative prévue.</div>`:`<div class="small muted" style="margin-top:6px">Aucune stagnation.</div>`}</div>`;
   let wi=weeks.indexOf(sub.bweek); if(wi<0) wi=weeks.length-1;
   const pick=(i,g)=>{ sub.bweek=weeks[i];
@@ -2197,7 +2197,7 @@ function vExos(){
   const lg=(sym,col,t)=>`<div class="row" style="gap:8px;padding:3px 0"><span style="width:84px;flex:none;color:${col};font-weight:700;white-space:nowrap">${sym}</span><span>${t}</span></div>`;
   $("#pv").innerHTML=h+`<div class="tiny muted" style="margin:18px 4px 6px;line-height:1.35">
     <div style="font-weight:700;margin-bottom:4px">Ce qui compte comme un progrès</div>
-    ${lg("★ record","var(--gold)","meilleure perf (1RM estimé)")}${lg("↑ charge","var(--gold)","charge jamais utilisée, minimum de reps tenu")}${lg("↑ reps","var(--gold)","plus de reps à charge égale ou plus lourde")}
+    ${lg("↑ charge","var(--gold)","charge jamais utilisée, minimum de reps tenu")}${lg("↑ reps","var(--gold)","plus de reps à charge égale ou plus lourde")}
     <div style="font-weight:700;margin:10px 0 4px">Statut, selon les séances sans progrès</div>
     ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séance${S.settings.stable>1?"s":""}`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séance${S.settings.stag>1?"s":""}`)}</div>`;
   exWire();
@@ -2215,7 +2215,7 @@ function showEx(ex){
   const h=hist(ex), st=statusOf(ex), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
   window._exS=ex;
   openSheet(`<div class="row between" style="align-items:flex-start"><div class="grow"><div class="kick">${esc(inf.muscle||"")}${inf.muscle2?" · + "+esc(inf.muscle2):""}</div><h2>${esc(ex)}</h2></div>${infoBtn(ex,"")}</div>
-    <div class="tiles t3" style="margin-top:12px"><div class="tile"><div class="v" style="color:var(--gold);font-size:21px">${st.best?fmt(st.best):(last?fmt(last.perf):"–")}</div><div class="l">record (1RM est.)</div></div>
+    <div class="tiles t3" style="margin-top:12px"><div class="tile"><div class="v" style="color:var(--gold);font-size:21px">${st.best?fmt(st.best):(last?fmt(last.perf):"–")}</div><div class="l">meilleur 1RM est.</div></div>
       <div class="tile"><div class="v" style="font-size:21px">${last&&last.top?fmt(last.top,2):"–"}</div><div class="l">charge de travail</div></div>
       <div class="tile"><div class="v" style="font-size:15px;padding-top:4px;color:${ST_HEAD[st.code][0]}">● ${STATUS[st.code][1]}</div><div class="l">${h.length} séance${h.length>1?"s":""}</div></div></div>
     <div id="exc"></div>
@@ -2371,7 +2371,7 @@ function colorSheet(k){ const s=S.rotation[k], cur=typeOf(s);
   openSheet(`<div class="kick" style="color:var(--muted)">${esc(s)}</div><h2>Couleur de la séance</h2>
     <div class="tiles t3" style="margin-top:14px">${Object.keys(TCOL).map(c=>`<button class="tile" style="text-align:left;${cur===c?`border:2px solid ${TCOL[c][0]}`:""}" onclick="S.scolors=S.scolors||{};S.scolors[S.rotation[${k}]]='${c}';save();closeModal();render()">
       <span style="display:block;width:100%;height:26px;border-radius:9px;background:${TCOL[c][0]}"></span><span style="display:block;margin-top:6px;font-weight:700;font-size:13px;color:#fff">${TNAME[c]}</span></button>`).join("")}</div>
-    <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la séance. Le jaune (records) et le rose (repos) sont réservés.</div>`);
+    <div class="tiny muted" style="margin-top:12px">Utilisée dans le calendrier, la frise de la semaine et pendant la séance. Le jaune (progrès) et le rose (repos) sont réservés.</div>`);
 }
 function moveSession(f,t){ if(!sub.prog||!S.program[sub.prog]) sub.prog=S.rotation[0]; moveArr(S.rotation,f,t); save(); render(); toast("Ordre des séances enregistré"); }
 function nameSheet(title, val, ph, cb){ window._nameCb=cb;
@@ -2794,7 +2794,7 @@ function aideSheet(){
     <p>Tant que toutes tes séries ne sont pas en haut de la fourchette, garde la charge et ajoute des reps. Quand c'est le cas, l'appli te propose de monter du pas de l'exercice. Une série sous le minimum : elle te propose de baisser (sauf si seule la dernière série rate d'1 rep).</p>
     <h3>Perf, progrès et statuts</h3>
     <p><b>Perf</b> = 1RM estimé de ta meilleure série : charge × (1 + reps/30).</p>
-    <p>Un <b>progrès</b> : <b>★ record</b> (meilleure perf jamais faite), <b>↑ charge</b> (charge de travail jamais utilisée, en tenant le minimum de reps) ou <b>↑ reps</b> (plus de reps en moyenne à charge égale ou plus lourde, pas si la charge a baissé).</p>
+    <p>Un <b>progrès</b> : <b>↑ charge</b> (charge de travail jamais utilisée, en tenant le minimum de reps) ou <b>↑ reps</b> (plus de reps en moyenne à charge égale ou plus lourde, pas si la charge a baissé).</p>
     <p><span style="color:var(--good)">●</span> progression · <span style="color:var(--stable)">●</span> stable après ${S.settings.stable} séances sans progrès · <span style="color:var(--bad)">●</span> stagnation après ${S.settings.stag}.</p>
     <h3>Séries par muscle</h3>
     <p>Réglages › Objectifs : choisis ton niveau (débutant, intermédiaire, avancé), puis ajuste la fourchette de séries par semaine de chaque groupe si besoin. Les portions (pec haut, milieu, bas ; grand dorsal, milieu du dos, lombaires) s'additionnent dans leur groupe. Progrès › Muscles les montre en liste ou sur la carte du corps.</p>
@@ -2929,7 +2929,7 @@ function tutoSteps(){
    {tag:"Progrès", c:"push", t:"Vois tes progrès", d:"Records, charges et reps en hausse : chaque exercice a sa courbe et son statut.",
     i:`<div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center"><div><div class="tiny muted">Progrès ce mois</div><div style="font-weight:800;font-size:46px;letter-spacing:-.05em;line-height:1;color:var(--gold)">22</div><div class="tiny muted">dont 9 ★ records</div></div>
       <div class="grow" style="display:flex;align-items:flex-end;gap:4px;height:64px">${[30,42,38,55,61,70,92].map((h,k)=>`<div style="flex:1;height:${h}%;border-radius:4px;background:${k===6?"#fff":"rgba(255,255,255,.14)"}"></div>`).join("")}</div></div>
-      <div class="gl" style="margin-top:8px;overflow:hidden">${[["Squat barre","legs","★ record","gold","good","2,22 10,18 20,19 30,13 40,11 52,6 62,3"],["Développé incliné haltères","push","↑ charge","gold","good","2,21 12,20 22,15 32,14 42,10 52,9 62,5"],["Curl pupitre","pull","4 sans progrès","bad","bad","2,18 12,12 22,9 32,10 42,9 52,10 62,9"]].map(([n,t,ch,cc,st,pts])=>`<div class="lrow" style="${cs(t)}"><span class="dot" style="background:var(--${st})"></span><div class="grow"><div class="t" style="font-size:14px">${n}</div><span class="chip ${cc}" style="margin-top:3px">${ch}</span></div>${spark(pts)}</div>`).join("")}</div>`},
+      <div class="gl" style="margin-top:8px;overflow:hidden">${[["Squat barre","legs","↑ reps","gold","good","2,22 10,18 20,19 30,13 40,11 52,6 62,3"],["Développé incliné haltères","push","↑ charge","gold","good","2,21 12,20 22,15 32,14 42,10 52,9 62,5"],["Curl pupitre","pull","4 sans progrès","bad","bad","2,18 12,12 22,9 32,10 42,9 52,10 62,9"]].map(([n,t,ch,cc,st,pts])=>`<div class="lrow" style="${cs(t)}"><span class="dot" style="background:var(--${st})"></span><div class="grow"><div class="t" style="font-size:14px">${n}</div><span class="chip ${cc}" style="margin-top:3px">${ch}</span></div>${spark(pts)}</div>`).join("")}</div>`},
    {tag:"Progrès", c:"push", t:"Équilibre tes muscles", d:"Tes séries de la semaine par muscle, en liste ou sur la carte.",
     i:`<div class="row" style="gap:8px;align-items:stretch"><div class="gl" style="flex:1.05;padding:12px 10px"><div class="tiny muted" style="margin-bottom:8px">Liste</div>${bar("Poitrine",17,24,80,"var(--good)")}${bar("Dos",15,40,88,"var(--good)")}${bar("Deltoïde lat.",5,32,88,"#EAD98F")}${bar("Triceps",16,24,56,"var(--bad)")}${bar("Biceps",12,32,80,"var(--good)")}</div>
       <div class="gl" style="flex:1;padding:12px 4px 4px"><div class="tiny muted" style="margin:0 0 4px 8px">Carte</div>${map}</div></div>
@@ -3012,7 +3012,7 @@ function wrapCalc(a,b,pa,plabel){
   const hrs=L.filter(s=>s.start).map(s=>{ const d=new Date(s.start); return d.getHours()+d.getMinutes()/60; }).sort((x,y)=>x-y); D.hour=hrs.length?Math.round(hrs[Math.floor(hrs.length/2)]):null;
   D.dayCol={}; L.forEach(s=>{ if(!D.dayCol[s.date]) D.dayCol[s.date]=tcol(s.session); });
   // progrès
-  const H=allHist(), ids=new Set(L.map(s=>s.id)); D.rec={pr:0,wp:0,rp:0}; let best=null, big=null; const setsEx={}, exStat={};
+  const H=allHist(), ids=new Set(L.map(s=>s.id)); D.rec={wp:0,rp:0}; let best=null, big=null; const setsEx={}, exStat={};
   for(const ex in H){ const h=H[ex], hm_=h.filter(x=>ids.has(x.sid)); if(!hm_.length) continue;
     hm_.forEach(x=>{ if(isProg(x.rec)) D.rec[x.rec]++; setsEx[ex]=(setsEx[ex]||0)+x.sets.filter(s=>num(s.r)>0).length; });
     const before=h.filter(x=>x.date<a), ref=before.length?before[before.length-1].perf:hm_[0].perf, mx=Math.max(...hm_.map(x=>x.perf));
@@ -3020,7 +3020,7 @@ function wrapCalc(a,b,pa,plabel){
     exStat[ex]={pct,n:hm_.length,top:Math.max(0,...hm_.map(x=>x.top||0)),vals:[...(before.length?[ref]:[]),...hm_.map(x=>x.perf)],rec:hm_.filter(x=>isProg(x.rec)).length};
     hm_.filter(x=>isProg(x.rec)&&x.top).forEach(x=>{ if(!big||x.top>big.top){ const r=Math.max(0,...x.sets.filter(s=>(num(s.w)||0)===x.top).map(s=>num(s.r)||0));
       const prevTop=before.length?before[before.length-1].top:null; big={ex,top:x.top,r,date:x.date,session:x.session,delta:prevTop?x.top-prevTop:null}; } }); }
-  D.recN=D.rec.pr+D.rec.wp+D.rec.rp; D.best=best; D.big=big;
+  D.recN=D.rec.wp+D.rec.rp; D.best=best; D.big=big;
   const fav=Object.entries(setsEx).sort((x,y)=>y[1]-x[1])[0]; D.fav=fav?{ex:fav[0],sets:fav[1],...exStat[fav[0]]}:null;
   // muscles : séries par semaine en moyenne sur le mois
   const cur={}; S.muscles.forEach(m=>cur[m]=0);
@@ -3042,7 +3042,7 @@ function wrapCalc(a,b,pa,plabel){
     D.prev={m:plabel,n:PL.length,ton:PL.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0),rec:pr,dur:pd.length?pd.reduce((x,y)=>x+y,0)/pd.length:null,str:(S.stretch.log||[]).filter(x=>x.date>=pa&&x.date<a).length}; }
   // mot de la fin et cap
   const better=D.prev&&D.recN>D.prev.rec;
-  D.verdict=D.pct>=90&&better?"Un mois record":D.pct>=90?"Régulier comme une horloge":better?"En pleine progression":D.pct>=60?"Un mois solide":"Un mois plus calme, on repart";
+  D.verdict=D.pct>=90&&better?"Un mois au top":D.pct>=90?"Régulier comme une horloge":better?"En pleine progression":D.pct>=60?"Un mois solide":"Un mois plus calme, on repart";
   D.cap=[]; const stag=[...new Set(Object.values(S.program).flat().map(l=>l.ex))].map(ex=>({ex,st:statusOf(ex)})).filter(x=>x.st.code===3).sort((x,y)=>y.st.since-x.st.since);
   stag.slice(0,2).forEach(x=>D.cap.push(["trend",`Relancer <b>${esc(x.ex)}</b> · ${x.st.since} séances sans progrès`]));
   if(D.low) D.cap.push(["plus",`Remonter <b>${esc(D.low.g.toLowerCase())}</b> · ${fmt(Math.round(D.low.v*10)/10)} série${D.low.v>=2?"s":""}/sem. sur ${D.low.t[0]} minimum`]);
@@ -3078,20 +3078,20 @@ function wrapPages(D){
       <div class="wcal">${"LMMJVSD".split("").map(x=>`<span>${x}</span>`).join("")}${cells}</div>
       <div class="row" style="gap:7px;margin-top:12px">${wtile(`${D.weeksOk}/${D.weeksTot}`,"semaines tenues")}${D.durAvg?wtile(hm(D.durAvg),"par séance"):""}</div>`});
   // 3. progrès
-  if(D.recN){ const parts=[D.rec.pr?`${D.rec.pr} record${D.rec.pr>1?"s":""}`:"",D.rec.wp?`${D.rec.wp} nouvelle${D.rec.wp>1?"s":""} charge${D.rec.wp>1?"s":""}`:"",D.rec.rp?`${D.rec.rp} fois plus de reps`:""].filter(Boolean);
+  if(D.recN){ const parts=[D.rec.wp?`${D.rec.wp} nouvelle${D.rec.wp>1?"s":""} charge${D.rec.wp>1?"s":""}`:"",D.rec.rp?`${D.rec.rp} fois plus de reps`:""].filter(Boolean);
     P.push({c:WC.gold,tag:"Progrès",t:`${D.recN} progrès`,d:D.best?`Le plus fort : ${D.best.ex}.`:"Records, charges et reps en plus.",
     i:`<div class="row" style="align-items:flex-end;gap:10px"><div class="wbig" style="color:var(--c);font-size:120px">${cnt(D.recN)}</div><div class="wl" style="padding-bottom:14px">progrès<br>ce mois-ci</div></div>
-      <div class="row wrap" style="gap:6px;margin-top:12px">${D.rec.pr?`<span class="wchip">★ ${D.rec.pr} record${D.rec.pr>1?"s":""}</span>`:""}${D.rec.wp?`<span class="wchip">↑ ${D.rec.wp} charge</span>`:""}${D.rec.rp?`<span class="wchip">↑ ${D.rec.rp} reps</span>`:""}</div>
+      <div class="row wrap" style="gap:6px;margin-top:12px">${D.rec.wp?`<span class="wchip">↑ ${D.rec.wp} charge</span>`:""}${D.rec.rp?`<span class="wchip">↑ ${D.rec.rp} reps</span>`:""}</div>
       ${D.best?`<div class="wcard" style="margin-top:16px"><div class="wl">Plus forte progression</div><div style="font-weight:800;font-size:17px;margin-top:2px">${esc(D.best.ex)}</div>
         <div class="row between" style="gap:14px;margin-top:6px"><div class="wmid" style="color:var(--c)">+${cnt(D.best.pct,1)} %</div><div style="flex:1;max-width:140px">${wspark(D.best.vals,WC.gold,36,140)}</div></div></div>`:""}`}); }
-  // 4. plus gros record
+  // 4. plus grosse charge en progrès
   // exercice phare
   if(D.fav) P.push({c:WC.push,tag:"Exercice phare",t:"Ton exercice phare",d:"Celui que tu as le plus travaillé.",
     i:`<div style="text-align:center"><div style="font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1.05">${esc(D.fav.ex)}</div>
       <div class="wbig" style="color:var(--c);font-size:120px;margin-top:14px">${cnt(D.fav.sets)}</div><div class="wmid" style="opacity:.6">séries</div></div>
       <div class="wgrid" style="grid-template-columns:repeat(3,1fr);margin-top:20px">${wtile(D.fav.n,`séance${D.fav.n>1?"s":""}`)}${D.fav.top?wtile(`${fmt(D.fav.top,2)} kg`,"charge max"):""}${wtile(`${D.fav.pct>=0?"+":""}${r1(D.fav.pct)} %`,"de force")}</div>
       ${D.fav.vals&&D.fav.vals.length>1?`<div style="margin-top:14px">${wspark(D.fav.vals,WC.push,46)}</div>`:""}`});
-  if(D.big) P.push({c:WC.legs,tag:"Record",t:"Ton plus gros record",d:`${D.big.session}, ${fdayL(D.big.date)}`.replace(/\.?$/,"."),
+  if(D.big) P.push({c:WC.legs,tag:"Charge",t:"Ta plus grosse charge",d:`${D.big.session}, ${fdayL(D.big.date)}`.replace(/\.?$/,"."),
     i:`<div style="text-align:center"><div class="wl" style="font-size:16px">${esc(D.big.ex)}</div><div class="wbig" style="font-size:100px;color:var(--c);margin-top:4px">${cnt(D.big.top,D.big.top%1?1:0)}<span style="font-size:30px;margin-left:8px;letter-spacing:0">kg</span></div>
       <div class="wmid">× ${D.big.r} reps</div>${D.big.delta>0?`<span class="wchip" style="display:inline-block;margin-top:16px">+${fmt(D.big.delta,2)} kg</span>`:""}</div>`});
   // 5. muscles
@@ -3141,7 +3141,7 @@ function wrapYearPages(D){
   // progrès
   if(D.recN) P.push({c:WC.gold,tag:"Progrès",t:`${D.recN} progrès`,d:D.best?`Le plus fort : ${D.best.ex}.`:"Records, charges et reps en plus.",
     i:`<div class="row" style="align-items:flex-end;gap:10px"><div class="wbig" style="color:var(--c);font-size:120px">${cnt(D.recN)}</div><div class="wl" style="padding-bottom:14px">progrès<br>en ${Y}</div></div>
-      <div class="row wrap" style="gap:6px;margin-top:12px">${D.rec.pr?`<span class="wchip">★ ${D.rec.pr} record${D.rec.pr>1?"s":""}</span>`:""}${D.rec.wp?`<span class="wchip">↑ ${D.rec.wp} charge</span>`:""}${D.rec.rp?`<span class="wchip">↑ ${D.rec.rp} reps</span>`:""}</div>
+      <div class="row wrap" style="gap:6px;margin-top:12px">${D.rec.wp?`<span class="wchip">↑ ${D.rec.wp} charge</span>`:""}${D.rec.rp?`<span class="wchip">↑ ${D.rec.rp} reps</span>`:""}</div>
       ${D.best?`<div class="wcard" style="margin-top:16px"><div class="wl">Plus forte progression de l'année</div><div style="font-weight:800;font-size:17px;margin-top:2px">${esc(D.best.ex)}</div>
         <div class="row between" style="gap:14px;margin-top:6px"><div class="wmid" style="color:var(--c)">+${cnt(D.best.pct,1)} %</div><div style="flex:1;max-width:140px">${wspark(D.best.vals,WC.gold,36,140)}</div></div></div>`:""}`});
   // exercice phare
@@ -3338,7 +3338,7 @@ function vPlus(){
 function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
   <div style="display:flex;justify-content:center;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;font-size:30px">${ic("users")}</span></div>
   <div style="font-weight:800;font-size:20px;letter-spacing:-.02em">Entraîne-toi avec tes amis</div>
-  <div class="small muted" style="margin:6px 4px 16px;line-height:1.4">Compare tes records avec tes potes.<br>Tes séances sont sauvegardées automatiquement.</div>
+  <div class="small muted" style="margin:6px 4px 16px;line-height:1.4">Compare tes perfs avec tes potes.<br>Tes séances sont sauvegardées automatiquement.</div>
   <button class="btn white" style="width:100%;justify-content:center;gap:9px;padding:13px" onclick="loginGoogle()"><b style="font-size:17px;color:#4285F4">G</b> Continuer avec Google</button>
   <button class="btn" style="width:100%;justify-content:center;gap:9px;padding:13px;margin-top:8px;background:var(--tile);border:.5px solid var(--tb)" onclick="emailSheet()">${ic("mail")} Continuer avec un email</button>
   <div class="tiny muted" style="margin-top:12px">${SOC.st==="offline"?"Pas de connexion internet pour l'instant":SOC.st==="loading"?"Chargement…":"Optionnel · l'appli marche toujours sans compte"}</div></div>`; }
@@ -3447,7 +3447,7 @@ function privSet(k){ const p=SOC.prof; if(!p) return; p[k]=p[k]===false; SL.prof
 function privSheet(){ if(!socOn()){ toast("Connecte-toi d'abord dans Social"); return; } const L=openSheet("",{onClose:render}); const draw=()=>{ const p=SOC.prof, sh=p.share!==false, lv=p.showLive!==false;
   const row=(k,on,t,d,dis)=>`<div class="gl" style="padding:14px;margin-top:10px;${dis?"opacity:.45":""}"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div><button class="tg ${on?"on":""}" ${dis?"disabled":""} onclick="privSet('${k}');this.closest('.modal').dispatchEvent(new Event('redraw'))"></button></div></div>`;
   setSheet(L,`<h2 style="margin-bottom:8px">Confidentialité</h2>
-   ${row("share",sh,"Montrer mes performances","Séances du mois, records, dernière séance")}
+   ${row("share",sh,"Montrer mes performances","Séances du mois, progrès, dernière séance")}
    ${row("showLive",sh&&lv,"Montrer quand je suis en séance","Tes amis te voient « en séance » et peuvent te motiver",!sh)}
    <div class="small muted" style="margin-top:14px;line-height:1.5">Seuls tes amis voient ces informations. Ton poids et tes mensurations ne sont jamais partagés.</div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
@@ -3456,7 +3456,7 @@ function socPrivRow(){ return SL.uid?plusRow("lock","#4ADE80","Confidentialité"
 function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(), rec={}; let mRec=0, lastRec=null;
   const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
   for(const ex in H){ let top=null; for(const x of H[ex]){ if(x.date.startsWith(ym)&&isProg(x.rec)) mRec++;
-      if(!top||x.perf>top.perf) top=x; if(x.rec==="pr"&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w),r:b.r,date:x.date}; } }
+      if(!top||x.perf>top.perf) top=x; if(isProg(x.rec)&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w),r:b.r,date:x.date}; } }
     const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10]; } }
   const l=log[log.length-1];
   const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
@@ -3527,7 +3527,7 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
    (F===null?`<div class="gl" style="padding:6px 14px" aria-label="Chargement">${skelRows(3,true)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
    `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
      return `<button class="mrow" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}${f.prof.lvl?` <span class="tiny" style="color:var(--gold);font-weight:800">Niv. ${+f.prof.lvl}${f.prof.title?" · "+esc(f.prof.title):""}</span>`:""}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
-     ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden">${ic("star","font-size:13px;color:var(--gold);flex:none")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
+     ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden"><span style="flex:none">↑</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
    (O.length?`<div class="sec">En attente</div><div class="gl" style="overflow:hidden">${O.map(r=>`<div class="mrow" style="padding:10px 12px;gap:11px"><span class="grow small">@${esc(r.toHandle||"")} <span class="muted">n'a pas encore répondu</span></span><button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="reqCancel('${esc(r.to)}')">Annuler</button></div>`).join("")}</div>`:"")+
    ((SOC.blocked||[]).length?`<div class="sec">Bloqués</div><div class="gl" style="overflow:hidden">${SOC.blocked.map(b=>`<div class="mrow" style="padding:10px 12px;gap:11px">${avHtml(b.prof||{name:"?"},32)}<span class="grow small">${b.prof?`${esc(b.prof.name)} <span class="muted">@${esc(b.prof.handle)}</span>`:`<span class="muted">Compte supprimé</span>`}</span><button class="btn sm" style="padding:7px 12px" onclick="unblock('${esc(b.uid)}')">Débloquer</button></div>`).join("")}</div>
     <div class="tiny muted" style="margin-top:8px;line-height:1.45">Un compte bloqué ne peut pas t'envoyer de demande d'ami. Après déblocage, il faudra vous rajouter.</div>`:"");
@@ -4551,9 +4551,9 @@ function xpCompute(){
   const plan=s=>{ const p=S.program[s.session]; return p&&p.length?p.reduce((a,l)=>a+(+l.sets||0),0):0; };
   const counted=new Set();
   log.forEach(s=>{ const n=s.entries.reduce((a,e)=>a+e.sets.length,0), pl=plan(s); if(n>0&&(!pl||n>=.7*pl)){ counted.add(s.id); ev.push({d:s.date,xp:120,k:"sess",t:sessName(s),sid:s.id}); } });
-  // progrès : chaque flèche de l'historique (record, nouvelle charge tenue, plus de reps) = +6 XP, sans autre règle
+  // progrès : chaque flèche de l'historique (↑ charge ou ↑ reps) = +6 XP, sans autre règle
   const H=allHist(), pw={}; let progs=0;
-  for(const ex in H) H[ex].forEach(x=>{ if(x.rec!=="pr"&&x.rec!=="wp"&&x.rec!=="rp") return; const w=wkOf(x.date); pw[w]=(pw[w]||0)+1; progs++; ev.push({d:x.date,xp:6,k:"prog",t:ex,sid:x.sid}); });
+  for(const ex in H) H[ex].forEach(x=>{ if(!isProg(x.rec)) return; const w=wkOf(x.date); pw[w]=(pw[w]||0)+1; progs++; ev.push({d:x.date,xp:6,k:"prog",t:ex,sid:x.sid}); });
   const sw={}; [...SL_].sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{ const w=wkOf(r.date); sw[w]=(sw[w]||0)+1; if(sw[w]<=3) ev.push({d:r.date,xp:25,k:"etir",t:"Étirements · "+r.routine}); });
   // semaines régulières (objectif de séances atteint) + bonus semaines d'affilée
   const wc={}; log.forEach(s=>{ if(counted.has(s.id)){ const w=wkOf(s.date); wc[w]=(wc[w]||0)+1; } });
