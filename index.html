@@ -508,6 +508,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 /* sous-pages de Social dans un panneau (v2.66), même comportement que Réglages */
 #subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
 #subp.on{transform:none}
+body:has(#subp[data-s^="ami:"]:not(.out)) #dock{visibility:hidden}   /* derrière une fiche, « Mes amis » n'a pas la barre */
 #subp.out{transform:translateX(100%);transition:transform .24s ease-in}
 #subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
 
@@ -610,15 +611,13 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .sla{display:flex;gap:6px;padding-left:6px;flex:none;align-items:center;scroll-snap-align:end}
 .sla button{width:48px;height:44px;border:0;border-radius:14px;background:var(--tile);color:var(--text);font-size:19px;display:flex;align-items:center;justify-content:center}
 .sla .del{background:rgba(255,107,107,.16);color:var(--bad)}
-.fname{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:44px;padding:8px 16px;margin-bottom:4px;background:var(--tile);border:0;border-radius:14px;color:var(--text);font-size:19px;font-weight:800;line-height:1.2}
-.fname .i{flex:none;font-size:17px;color:var(--muted)}
 .fres{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:.5px solid var(--line);background:none;color:var(--text);text-align:left}
 .fres b{font-size:15px;font-weight:700}.fres small{font-size:12px;color:var(--muted);margin-top:2px}
 .fp{width:30px;height:30px;border-radius:50%;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
 .fhl{color:var(--legs,#FF8A5C)}
 .fempty{text-align:center;color:var(--muted);font-size:14px;line-height:1.5;padding:26px 10px 6px}.fempty.sm{padding:10px;font-size:13px}
 .fquick{display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.fam{display:flex;flex-direction:column;padding-bottom:0!important;position:relative}.fam>.grab{flex:none}
+.fam.l2{--sheet:var(--sheet2)}.fam{display:flex;flex-direction:column;padding-bottom:0!important;position:relative}.fam>.grab{flex:none}
 #faBody{flex:1 0 auto;display:flex;flex-direction:column}
 #faTop{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px}.fatb{display:flex;justify-content:space-between;align-items:center;position:relative}
 .fam .fwhen{min-height:38px;padding:8px 14px}.fcam{display:flex;align-items:center;gap:7px}.fcam .i{font-size:16px}
@@ -629,15 +628,23 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .hasph>.grab{position:absolute;top:16px;left:50%;margin-left:-20px;z-index:2;background:rgba(255,255,255,.6)}
 .hasph #faTop{margin:-16px -16px 0;padding:28px 16px 4px;height:214px;box-sizing:border-box}.hasph #faTop .fwhen{background:rgba(0,0,0,.62)}.hasph .fcam{width:40px;height:40px;padding:0!important;justify-content:center}.hasph #faTot{color:#d5d5de}.hasph .fanw .i{color:#d5d5de}
 .fapi{position:absolute;inset:0;overflow:hidden;border-radius:26px 26px 0 0}.fapi:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(20,20,27,.25) 40%,rgba(20,20,27,.86) 74%,var(--sheet))}
-.fapi img,.fth img,.feph img{display:block;width:100%;height:100%;object-fit:cover}
+.fapi img,.fth img{display:block;width:100%;height:100%;object-fit:cover}
 #faRes{margin-top:8px;padding-bottom:14px}.slr>.fal{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start}.slr:has(>.fal){margin:0;border-radius:0}
 .fal{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:.5px solid var(--line);font-size:15px;font-weight:700}.fal small{flex:none;min-width:66px;text-align:right;font-size:13px;font-weight:500;color:var(--muted)}
-.fal .q{flex:none;display:flex;align-items:center;background:var(--tile);border-radius:11px;padding-right:11px;font-size:14px}.fal .q input{width:50px;padding:9px 3px 9px 6px;background:none;border:0;text-align:right;font-weight:700;border-radius:11px}
+.fal .q{flex:none;display:flex;align-items:center;background:var(--tile);border-radius:11px;padding-right:11px;font-size:14px}.fal .q:focus-within{outline:2px solid var(--c)}.fal .q input{outline:none;width:50px;padding:9px 3px 9px 6px;background:none;border:0;text-align:right;font-weight:700;border-radius:11px}
 .fabar{position:sticky;bottom:0;z-index:3;margin:auto -16px 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--sheet)}.fabar #faSv{margin-top:10px}#faSv[hidden]{display:none}
 .fsx{display:none;background:none;border:0;color:var(--text);font-size:14px;font-weight:700;padding:10px 8px;flex:none}
 .srch #faTop,.srch #faSv{display:none}.srch .fabar{order:-1;top:0;bottom:auto;margin:0 -16px;padding:4px 16px 8px}.srch .fsx{display:block}.srch #faRes{padding-bottom:50vh}
+.fmc .fsearch{display:none}
 .srch.hasph>.grab{position:static;margin:0 auto 10px;background:rgba(255,255,255,.25)}
-.fth{flex:none;width:42px;height:42px;border-radius:11px;overflow:hidden}.feph{height:170px;margin:0 0 14px;border-radius:20px;overflow:hidden}
+#mlBody{flex:1 0 auto;padding-bottom:14px}.mcat{margin:0 -16px 6px;padding:0 16px}.mcat .fchip{flex:none}.fchip .i{font-size:13px;vertical-align:-2px;margin-left:3px}
+.slr>.mlr{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start}.slr:has(>.mlr){margin:0;border-radius:0}
+.mlr{display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--line)}.mlo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:9px 0;background:none;border:0;color:var(--text);text-align:left}
+.mlo b,.mlo small{display:block}.mlo b{font-size:15.5px;font-weight:700}.mlo small{font-size:12.5px;color:var(--muted);margin-top:2px}
+.mli{position:relative;width:50px;height:50px;border-radius:14px;flex:none;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:var(--muted)}.mli .fth{position:absolute;inset:0;width:auto;height:auto;border-radius:14px}
+.mlp{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid transparent;background:var(--tile) padding-box;color:var(--text);font-size:21px;flex:none;line-height:1}.mlp.n{background-color:#7CE38B;color:#06210C;font-size:14px;font-weight:800}
+.mlq{flex:1;display:flex;align-items:center;gap:8px;background:none;border:0;padding:11px 0;color:var(--muted);font-size:16px;text-align:left}.mlq .i{font-size:18px}
+.fth{flex:none;width:42px;height:42px;border-radius:11px;overflow:hidden}
 .fqn{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:8px 0 4px}
 .fqn b,.fqn input{font-size:52px;font-weight:800;letter-spacing:-.05em;color:var(--text)}
 .fqn input{width:150px;text-align:center;background:none;border:0;border-bottom:2px solid rgba(255,255,255,.15);border-radius:0;padding:0;font-size:52px!important}
@@ -1069,7 +1076,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.37";
+const APP_VERSION = "3.38";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -5347,8 +5354,12 @@ function subpSwipe(P){ let g=null;
     if(!g.on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*0.8){ g=null; return; } if(dx<12||dx<Math.abs(dy)*1.4) return; g.on=true; P.style.transition="none"; }
     e.preventDefault(); P.style.transform=`translateX(${Math.max(0,dx)}px)`; },{passive:false});
   const end=e=>{ if(!g) return; const G=g; g=null; if(!G.on) return; const dx=(e.changedTouches[0]||{}).clientX-G.x0, fast=dx>35&&dx/(Date.now()-G.t0)>0.45;
-    P.style.transition=""; P.style.transform="";
-    if(dx>100||fast){ window._swBack=Date.now(); if(view==="plus") go("plus",subParent(sub.plus)||""); else { PORD=null; sub.plk=false; sub[view]=""; render(); } } };
+    P.style.transition=""; const ok=dx>100||fast, par=view==="plus"&&subParent(sub.plus), s0=sub.plus;
+    // la page parente est aussi un panneau (fiche d'un ami -> Mes amis) : la fiche finit de sortir, et le contenu change seulement après
+    if(ok&&par){ window._swBack=Date.now(); P.style.transform="translateX(100%)";
+      setTimeout(()=>{ if(!P.isConnected) return; P.style.transition="none"; P.style.transform=""; if(view==="plus"&&sub.plus===s0) go("plus",par); P.offsetWidth; P.style.transition=""; },300); return; }
+    P.style.transform="";
+    if(ok){ window._swBack=Date.now(); if(view==="plus") go("plus",subParent(sub.plus)||""); else { PORD=null; sub.plk=false; sub[view]=""; render(); } } };
   P.addEventListener("touchend",end); P.addEventListener("touchcancel",end); }
 
 /* =====================================================================
@@ -5663,7 +5674,7 @@ const SUPCAT=[["Créatine","Forme","5 g","matin"],["Whey","Forme","30 g","apres"
 
 function F_(){ const f=S.food=S.food||{};
   f.goals=f.goals||{list:[{k:"p",on:true,v:150},{k:"kcal",on:true,v:2500},{k:"g",on:false,v:300},{k:"l",on:false,v:80},{k:"f",on:false,v:30},{k:"eau",on:false,v:2.5}],obj:"masse",hub:true};
-  f.days=f.days||{}; f.meals=f.meals||[]; f.foods=f.foods||{}; f.freq=f.freq||{}; f.supps=f.supps||[]; f.taken=f.taken||{}; f.water=f.water||{}; f.prof=f.prof||{};
+  f.days=f.days||{}; f.meals=f.meals||[]; f.cats=f.cats||[{id:"c1",n:"Petit-déj"},{id:"c2",n:"Plats"},{id:"c3",n:"Collations"}]; f.foods=f.foods||{}; f.freq=f.freq||{}; f.supps=f.supps||[]; f.taken=f.taken||{}; f.water=f.water||{}; f.prof=f.prof||{};
   return f; }
 const fGoals=()=>F_().goals.list.filter(g=>g.on);
 const fr1=v=>Math.round((+v||0)*10)/10;
@@ -5691,7 +5702,7 @@ function foodHub(){ const f=F_(); if(f.goals.hub===false) return "";
   else h+=`<div class="grow" style="min-width:0"><div class="tiny muted">${MAC[main.k].n}</div>
     <div class="fbig num">${fC(main.k,t[main.k])} <small>/ ${fN(main.k,main.v)} ${MAC[main.k].u}</small></div>${bar(main.k,t[main.k],main.v)}
     ${rest.length?`<div class="fsmall num">${rest.map(g=>`<div><b>${fC(g.k,t[g.k])}</b>/ ${fN(g.k,g.v)} ${g.k==="kcal"?"kcal":g.k==="eau"?"L eau":"g "+MAC[g.k].s}${bar(g.k,t[g.k],g.v,4)}</div>`).join("")}</div>`:""}</div>`;
-  h+=`<button class="ffab" aria-label="Ajouter un repas" onclick="foodAdd()">${ic("plus")}</button></div>`;
+  h+=`<button class="ffab" aria-label="Ajouter un repas" onclick="mealList()">${ic("plus")}</button></div>`;
   // compléments
   const sp=suppsToday(d), tk=f.taken[d]||{}, nOk=sp.filter(s=>tk[s.id]).length;
   if(!f.supps.length) h+=`<div class="fsec"><h3>Compléments</h3></div><button class="gl fchoose" onclick="suppCat()">${ic("plus")}<span><b>Choisir mes compléments</b><small>Coche ceux que tu prends : ils apparaîtront ici chaque jour, avec un rappel si tu veux</small></span></button>`;
@@ -5726,33 +5737,51 @@ function foodDayHtml(){ const f=F_(), d=FD.d, t=dayTot(d), G=fGoals(), today=d==
   for(const [m] of MOM){ const L=E.filter(e=>e.m===m), tm={kcal:0,p:0}; L.forEach(e=>{ const x=enMac(e); tm.kcal+=x.kcal; tm.p+=x.p; });
     h+=`<div class="fmom"><div class="fmh"><b>${MOMN[m]}</b><span class="num">${L.length?macLine(tm):"rien pour l'instant"}</span></div>
       ${L.map(e=>slideRow(`<button class="fit" onclick="foodEdit('${d}','${e.id}')">${phTh(e)}<span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(e.n)}</span>${e.items&&e.items.length>1?`<small class="ell">${esc(e.items.map(i=>i.n).join(", "))}</small>`:e.items&&e.items[0]?`<small>${fmt(e.items[0].q,0)} g</small>`:""}</span><span class="fm num"><b>${Math.round(enMac(e).kcal)}</b> kcal${K.includes("p")?`<br>${fmt(enMac(e).p,0)} g prot.`:""}</span></button>`,`foodDel('${d}','${e.id}')`,`foodRename('${d}','${e.id}')`)).join("")}
-      <button class="fadd" onclick="foodAdd('${m}','${d}')">+ Ajouter</button></div>`; }
+      <button class="fadd" onclick="mealList('${m}','${d}')">+ Ajouter</button></div>`; }
   const tk=f.taken[d]||{}, sk=f.supps.filter(s=>tk[s.id]);
   if(sk.length) h+=`<div class="fmom"><div class="fmh"><b>Compléments pris</b><span class="num">${sk.length}</span></div>${sk.map(s=>`<div class="fit"><span class="grow">${esc(s.n)}<small>${esc(s.dose||"")}</small></span><span class="fm num">${+s.prot?`<b>${s.prot}</b> g prot.`:""}</span></div>`).join("")}</div>`;
   return h; }
 function waterAdd(v,d){ const f=F_(); d=d||todayStr(); f.water[d]=Math.max(0,fr1((f.water[d]||0)+v)); save(); foodRefresh(); }
 
 /* ---------- Modifier / supprimer une entrée ---------- */
-let FE=null;
-function foodEdit(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; FE={d,id,k:1,m:e.m}; FE.L=openSheet(foodEditHtml()); }
-function foodEditHtml(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id), m=enMac(e); Object.keys(m).forEach(k=>m[k]*=FE.k);
-  return `${e.ph?`<div class="feph">${phImg(e.ph)}</div>`:""}<div style="text-align:center"><button class="fname" aria-label="Renommer ${esc(e.n)}" onclick="foodRename('${FE.d}','${FE.id}')"><span>${esc(e.n)}</span>${ic("pencil")}</button><div class="tiny muted">${MOMN[FE.m]} · ${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>
-    <div class="fqn num"><b>${String(FE.k).replace(".",",")}</b><span>${e.items&&e.items.length===1?`× ${fmt(e.items[0].q,0)} g`:"portion"}</span></div></div>
-    <div class="fchips" style="justify-content:center">${[.5,1,1.5,2].map(k=>`<button class="fchip${FE.k===k?" on":""}" onclick="FE.k=${k};setSheet(FE.L,foodEditHtml())">${String(k).replace(".",",").replace("0,5","½").replace("1,5","1 ½")}</button>`).join("")}</div>
-    ${macGrid(m)}
-    <div class="fchips" style="justify-content:center;margin-top:14px">${MOM.map(([k,l])=>`<button class="fchip${FE.m===k?" on":""}" onclick="FE.m='${k}';setSheet(FE.L,foodEditHtml())">${l}</button>`).join("")}</div>
-    <button class="btn white block" style="margin-top:16px" onclick="foodEditSave()">Enregistrer</button>
-    <button class="btn block" style="margin-top:8px" onclick="phMenu(${e.ph?1:0},foodPh)">${ic("camera")} ${e.ph?"Changer la photo":"Ajouter une photo"}</button>
-    <button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--bad)" onclick="foodEditDel()">Supprimer</button>`; }
+// même écran que la création ; saisie rapide (chiffres sans aliments) : FA.mac à la place de la liste
+function foodEdit(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; foodAdd(e.m,d);
+  Object.assign(FA,{ed:id,name:e.n,ph:e.ph||null,items:(e.items||[]).map(i=>({...i})),mac:e.mac?{...e.mac}:null}); if(e.n===faAuto()) FA.name=""; faDraw(); }
 function macGrid(m){ return `<div class="fmac num">${MKEYS.slice(0,4).map(k=>`<div${k==="p"?` style="color:${MAC.p.c}"`:""}>${k==="kcal"?Math.round(m.kcal):fmt(m[k],m[k]<10?1:0)}<small>${k==="kcal"?"kcal":MAC[k].s+" g"}</small></div>`).join("")}</div>`; }
-function foodEditSave(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id); if(!e) return;
-  if(FE.k!==1){ if(e.mac) MKEYS.forEach(k=>{ if(e.mac[k]!=null) e.mac[k]=fr1(e.mac[k]*FE.k); }); else e.items.forEach(it=>it.q=Math.round(it.q*FE.k)); }
-  e.m=FE.m; save(); closeLayer(FE.L); foodRefresh(); toast("Repas modifié"); }
 function foodDel(d,id){ const f=F_(); f.days[d]=(f.days[d]||[]).filter(x=>x.id!==id); if(!f.days[d].length) delete f.days[d]; save(); foodRefresh(); toast("Repas supprimé"); }
-function foodPh(id){ const e=FE&&(F_().days[FE.d]||[]).find(x=>x.id===FE.id); if(!e) return; if(id) e.ph=id; else delete e.ph; save(); if(LAYERS.includes(FE.L)) setSheet(FE.L,foodEditHtml()); foodRefresh(); }
-function foodEditDel(){ closeLayer(FE.L); foodDel(FE.d,FE.id); }
 async function foodRename(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; const n=await askVal("Nom du repas",e.n); if(!n) return;
-  e.n=n; save(); if(FE&&LAYERS.includes(FE.L)) setSheet(FE.L,foodEditHtml()); foodRefresh(); }
+  e.n=n; save(); foodRefresh(); }
+
+/* ---------- « + Ajouter » : repas déjà faits, rangés par catégorie (S.food.cats, meal.cat) ---------- */
+let ML=null;   // m moment, d jour, c catégorie affichée, ord ordre figé à l'ouverture, add {repas:[entrées ajoutées depuis l'ouverture]}
+function mealList(m,d){ const M=F_().meals; ML={m:m||((d&&d!==todayStr())?"midi":momNow()),d:d||todayStr(),c:null,add:{},ord:M.slice().sort((a,b)=>(b.n2||0)-(a.n2||0)).map(x=>x.id)};
+  ML.L=openSheet(`<div id="mlBody"></div><div class="fabar"><div class="fsearch"><button class="mlq" onclick="mlNew();$('#faQ').focus()">${ic("search")} Repas, aliment ou produit</button><button class="fbc" aria-label="Scanner un code-barres" onclick="mlNew();scanOpen()">${BCI}</button></div>
+    <button class="btn white block" style="margin-top:10px" onclick="mlNew()">${ic("plus")} Créer un repas</button></div>`,{cls:"fam",style:"height:92vh",onClose:()=>{ ML=null; }}); mlDraw(); }
+function mlDraw(){ if(!ML) return; const f=F_(), box=ML.L.el.querySelector("#mlBody"), sl=(box.querySelector(".mcat")||{}).scrollLeft||0, E=f.days[ML.d]||[];
+  const L=f.meals.filter(m=>!ML.c||m.cat===ML.c).sort((a,b)=>ML.ord.indexOf(a.id)-ML.ord.indexOf(b.id));
+  box.innerHTML=`<div class="fhd"><h2>Ajouter</h2><button class="fwhen" onclick="faWhen()">${MOMN[ML.m]} ▾</button></div>
+    <div class="hscroll mcat"><button class="fchip${ML.c?"":" on"}" onclick="ML.c=null;mlDraw()">Tous</button>${catChips(ML.c,"mlCat",true)}</div>
+    ${L.map(m=>{ const n=E.filter(e=>e.ml?e.ml===m.id:e.n===m.n).length, my=(ML.add[m.id]||[]).length;
+      return slideRow(`<div class="mlr"><button class="mlo" aria-label="Voir et ajuster ${esc(m.n)}" onclick="mealUse('${m.id}')"><span class="mli">${esc((m.n||"?")[0].toUpperCase())}${phTh(m)}</span><span class="grow" style="min-width:0"><b class="ell">${esc(m.n)}</b><small class="num ell">${macLine(enMac(m))}</small></span></button>${my?`<button class="mlp" aria-label="Enlever un ${esc(m.n)}" onclick="mlLess('${m.id}')">−</button>`:""}<button class="mlp num${n?" n":""}" aria-label="Ajouter ${esc(m.n)}${n?`, déjà ${n} fois`:""}" onclick="mlMore('${m.id}')">${n?"×"+n:"+"}</button></div>`,`mealDel('${m.id}')`,`mealEdit('${m.id}')`); }).join("")
+    ||`<div class="fempty">${ML.c?"Aucun repas dans cette catégorie.<br>Glisse un repas vers la gauche, puis touche le crayon pour le classer.":"Tes repas apparaîtront ici.<br>Crée le premier : tu pourras le reprendre en un toucher."}</div>`}`;
+  const c=box.querySelector(".mcat"); const o=c.querySelector(".on"); c.scrollLeft=sl; if(o){ const a=o.offsetLeft-c.offsetLeft-16, z=a+o.offsetWidth+32-c.clientWidth; c.scrollLeft=Math.min(a,Math.max(z,sl)); } }
+function mlNew(){ const c=ML.c; foodAdd(ML.m,ML.d); FA.cat=c; }
+// toucher un repas : on ajuste les grammes avant de l'ajouter ; toucher + : ajouté tel quel, autant de fois qu'on veut
+function mealUse(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; foodAdd(ML.m,ML.d); Object.assign(FA,{src:id,name:m.n,ph:m.ph||null,cat:m.cat||null,items:(m.items||[]).map(i=>({...i})),mac:m.mac?{...m.mac}:null}); faDraw(); }
+function mlMore(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; (ML.add[id]=ML.add[id]||[]).push(mealPush(m,ML.d,ML.m)); if(navigator.vibrate) navigator.vibrate(8); mlDraw(); foodRefresh(); }
+function mlLess(id){ const f=F_(), m=f.meals.find(x=>x.id===id), e=(ML.add[id]||[]).pop(); if(!e) return; f.days[ML.d]=(f.days[ML.d]||[]).filter(x=>x.id!==e); if(!f.days[ML.d].length) delete f.days[ML.d]; m.n2=Math.max(0,(m.n2||1)-1); save(); mlDraw(); foodRefresh(); }
+// catégories : fn(id) au toucher ; menu=vrai : un crayon sur celle qui est choisie
+const catChips=(cur,fn,menu)=>F_().cats.map(k=>`<button class="fchip${cur===k.id?" on":""}" onclick="${fn}('${k.id}')">${esc(k.n)}${menu&&cur===k.id?" "+ic("pencil"):""}</button>`).join("")+`<button class="fchip" onclick="catNew(${fn})">+ Catégorie</button>`;
+async function catNew(fn){ const n=await askVal("Nouvelle catégorie",""); if(!n) return; const C=F_().cats, o=C.find(k=>fold(k.n)===fold(n)), k=o||{id:uid(),n}; if(!o) C.push(k); save(); fn(k.id,true); }
+function mlCat(id,neuf){ if(!ML) return; if(ML.c!==id||neuf){ ML.c=id; return mlDraw(); } const f=F_(), k=f.cats.find(x=>x.id===id);
+  choose(k.n,"",[["Renommer","main",async()=>{ const n=await askVal("Nom de la catégorie",k.n); if(!n) return; k.n=n; save(); mlDraw(); }],
+    ["Supprimer la catégorie","",()=>{ f.cats=f.cats.filter(x=>x!==k); f.meals.forEach(m=>{ if(m.cat===id) delete m.cat; }); ML.c=null; save(); mlDraw(); toast("Catégorie supprimée, repas gardés"); }],["Annuler",""]]); }
+// nom et catégorie d'un repas gardé
+let ME=null;
+function mealEdit(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; ME={id,cat:m.cat||null};
+  ME.L=openSheet(`<label class="flab">Nom du repas</label><input id="meN" maxlength="80" value="${esc(m.n)}"><div class="flab" style="margin-top:16px">Catégorie</div><div class="fchips" id="meC"></div><button class="btn white block" style="margin-top:14px" onclick="meSave()">Enregistrer</button>`); meCat(); }
+function meCat(id,neuf){ if(id) ME.cat=ME.cat===id&&!neuf?null:id; $("#meC").innerHTML=catChips(ME.cat,"meCat"); }
+function meSave(){ const m=F_().meals.find(x=>x.id===ME.id), n=$("#meN").value.trim(); if(n) m.n=n; if(ME.cat) m.cat=ME.cat; else delete m.cat; save(); closeLayer(ME.L); mlDraw(); faDraw(true); }
 
 /* ---------- Ajouter : le repas en cours (photo, nom, aliments) et la recherche sur un seul écran ---------- */
 let FA=null;
@@ -5760,20 +5789,23 @@ function foodAdd(m,d){ alimLoad(); FA={m:m||((d&&d!==todayStr())?"midi":momNow()
   FA.L=openSheet(`<div id="faBody"></div>`,{cls:"fam",style:"height:92vh",onClose:()=>{ FA=null; }}); faDraw(); }
 // faDraw() : tout l'écran (repas en cours) ; faDraw(true) : seulement la liste, sans toucher au champ de recherche
 function faDraw(keepInput){ if(!FA) return; const el=FA.L.el, box=el.querySelector("#faBody"); if(!box) return;
-  if(!keepInput){ FA.srch=false; el.classList.remove("srch"); el.classList.toggle("hasph",!!FA.ph);
+  if(!keepInput){ FA.srch=false; el.classList.remove("srch"); el.classList.toggle("hasph",!!FA.ph); el.classList.toggle("fmc",!!FA.mac);
     box.innerHTML=faTop()+`<div id="faRes"></div><div class="fabar"><div class="fsearch">${ic("search")}<input id="faQ" placeholder="${FA.items.length?"Ajouter un aliment":"Aliment, produit ou repas"}" autocomplete="off" value="${esc(FA.q)}" onfocus="faSrch(true)" oninput="faInput(this.value)"><button class="fbc" aria-label="Scanner un code-barres" onclick="scanOpen()">${BCI}</button><button class="fsx" onclick="faSrch(false)">Fermer</button></div>
       <button class="btn white block" id="faSv" onclick="faSave()"></button></div>`; faNums(); }
-  box.querySelector("#faRes").innerHTML=FA.items.length&&!FA.srch&&!FA.q.trim()?faItems():faResHtml(); }
-const faAuto=()=>FA.items.map(i=>i.n.split(/[,(]/)[0].trim()).join(", "), faName=()=>FA.name.trim()||faAuto(), faKeep=()=>FA.keep??FA.items.length>1;
+  box.querySelector("#faRes").innerHTML=FA.mac?faMac():FA.items.length&&!FA.srch&&!FA.q.trim()?faItems():faResHtml(); }
+const faAuto=()=>FA.items.map(i=>i.n.split(/[,(]/)[0].trim()).join(", "), faName=()=>FA.name.trim()||faAuto(), faKeep=()=>FA.keep??(!FA.ed&&!FA.src&&FA.items.length>1);
 function faTop(){ const pen=ic("pencil");
   return `<div id="faTop">${FA.ph?`<div class="fapi">${phImg(FA.ph)}</div>`:""}<div class="fatb"><button class="fwhen" onclick="faWhen()">${MOMN[FA.m]} ▾</button><button class="fwhen fcam" aria-label="${FA.ph?"Changer ou retirer la photo":"Prendre une photo"}" onclick="phMenu(FA.ph,id=>{ if(FA){ FA.ph=id; faDraw(); } })">${ic("camera")}${FA.ph?"":" Photo"}</button></div>
     <div><div class="fanw"><input id="faN" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Nom du plat" placeholder="Nom du plat" value="${esc(faName())}" oninput="FA.name=this.value" onkeydown="if(event.key==='Enter')this.blur()">${pen}</div><div id="faTot" class="num"></div></div></div>`; }
 function faItems(){ return FA.items.map((it,i)=>slideRow(`<div class="fal"><span class="grow ell">${esc(it.n)}</span><span class="q"><input class="num" inputmode="decimal" value="${fmt(it.q,0).replace(/\s/g,"")}" aria-label="Grammes, ${esc(it.n)}" onfocus="this.select()" oninput="faQty(${i},this.value)" onblur="this.value=Math.round(FA?FA.items[${i}].q:0)">g</span><small class="num" id="faK${i}">${Math.round(itMac(it).kcal)} kcal</small></div>`,`faDel(${i})`)).join("")
-  +`<label class="fkeep"><input type="checkbox" ${faKeep()?"checked":""} onchange="FA.keep=this.checked"> Garder dans « Mes repas »</label>`; }
+  +`<label class="fkeep"><input type="checkbox" ${faKeep()?"checked":""} onchange="FA.keep=this.checked;faDraw(true)"> ${FA.src?"Mettre à jour dans":"Garder dans"} « Mes repas »</label>`+(faKeep()?`<div class="fchips">${catChips(FA.cat,"faCat")}</div>`:"")+faDelBtn(); }
+function faCat(id,neuf){ if(!FA) return; FA.cat=FA.cat===id&&!neuf?null:id; faDraw(true); }
+const faDelBtn=()=>FA.ed?`<button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--bad)" onclick="const{d,ed}=FA;closeLayer(FA.L);foodDel(d,ed)">Supprimer</button>`:"";
+const faMac=()=>MKEYS.filter(k=>FA.mac[k]!=null||k!=="f").map(k=>`<div class="ffield"><span class="fdot" style="background:${MAC[k].c}"></span><span class="grow">${MAC[k].n}</span><input inputmode="decimal" aria-label="${MAC[k].n}" value="${FA.mac[k]!=null?fmt(FA.mac[k],1).replace(/\s/g,""):""}" oninput="const v=num(this.value);if(v>=0&&v!==null)FA.mac['${k}']=v;else delete FA.mac['${k}'];faNums()"><span class="u">${MAC[k].u}</span></div>`).join("")+faDelBtn();
 function faQty(i,v){ const q=num(v); if(!(q>0)) return; FA.items[i].q=q; $("#faK"+i).textContent=Math.round(itMac(FA.items[i]).kcal)+" kcal"; faNums(); }
 function faDel(i){ FA.items.splice(i,1); faDraw(); }
 // totaux et bouton Enregistrer
-function faNums(){ const m={kcal:0,p:0,g:0,l:0,f:0}, n=FA.items.length; FA.items.forEach(it=>{ const x=itMac(it); MKEYS.forEach(k=>m[k]+=x[k]); });
+function faNums(){ const m={kcal:0,p:0,g:0,l:0,f:0}, n=FA.items.length||(FA.mac&&(FA.mac.kcal!=null||FA.mac.p!=null)); Object.assign(m,FA.mac); FA.items.forEach(it=>{ const x=itMac(it); MKEYS.forEach(k=>m[k]+=x[k]); });
   $("#faTot").innerHTML=n?`<span><b>${Math.round(m.kcal)}</b> kcal</span>`+["p","g","l"].map(k=>`<span><b>${fmt(m[k],0)} g</b> ${MAC[k].s}</span>`).join(""):"";
   const b=$("#faSv"); b.hidden=!n; b.textContent=`Enregistrer${m.p>=1?` · +${fmt(m.p,0)} g de protéines`:""}`; }
 // recherche : elle monte en haut et prend l'écran, sinon le clavier cacherait les résultats
@@ -5801,14 +5833,12 @@ async function phClean(){ if(FA) return; const f=F_(), lim=addDays(todayStr(),-3
   try{ const K=await phTx("readonly",s=>s.getAllKeys()), old=K.filter(k=>!keep.has(k)); if(old.length) await phTx("readwrite",s=>{ old.forEach(k=>s.delete(k)); }); }catch(e){} }
 if(window.indexedDB) setTimeout(phClean,6000);
 const BCI=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6V3h3M17 3h3v3M20 16v3h-3M5 19H2v-3M6 7v8M9 7v8M12 7v8M15 7v8"/></svg>`;
-function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="FA.m='${k}';closeTop();faDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${FA.m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
+function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="(FA||ML).m='${k}';closeTop();FA?faDraw():mlDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${FA.m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
 let _faT=null;
 function faInput(v){ FA.q=v; clearTimeout(_faT); FA.res=foodLocal(v); faDraw(true);
   if(v.trim().length>=3) _faT=setTimeout(()=>offSearch(v.trim()),450); }
 function faResHtml(){ const f=F_(), q=FA.q.trim();
   if(!q){ let h="";
-    const ml=f.meals.slice().sort((a,b)=>(b.n2||0)-(a.n2||0));
-    if(ml.length) h+=`<div class="flbl">Mes repas</div>`+(FA.all?ml:ml.slice(0,5)).map(mealRow).join("")+(ml.length>5&&!FA.all?`<button class="fquick" style="margin-top:12px" onclick="FA.all=1;faDraw(true)">Voir mes ${ml.length} repas</button>`:"");
     const fr=Object.entries(f.freq).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,v])=>({...foodGet(k),q:v.q})).filter(x=>x.n);
     if(fr.length) h+=`<div class="flbl">Souvent ajoutés</div>`+fr.map(x=>slideRow(resRow(x,true),`freqDel('${foodKey(x)}')`)).join("");
     if(!h) h=`<div class="fempty">Tape le nom d'un aliment ou d'un produit,<br>ou scanne son code-barres.</div>`;
@@ -5825,10 +5855,9 @@ function faResHtml(){ const f=F_(), q=FA.q.trim();
   return h+`<button class="fquick" onclick="foodQuick()">Je connais les chiffres : saisie rapide</button>`; }
 const fold=s=>String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"");
 function hl(n,q){ const i=fold(n).indexOf(fold(q)); if(i<0) return esc(n); return esc(n.slice(0,i))+`<span class="fhl">${esc(n.slice(i,i+q.length))}</span>`+esc(n.slice(i+q.length)); }
-function mealRow(m){ return slideRow(`<button class="fres" onclick="mealAdd('${m.id}')">${phTh(m)}<span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(m.n,FA.q.trim()):esc(m.n)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`,`mealDel('${m.id}')`,`mealRename('${m.id}')`); }
+function mealRow(m){ return slideRow(`<button class="fres" onclick="mealAdd('${m.id}')">${phTh(m)}<span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(m.n,FA.q.trim()):esc(m.n)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`,`mealDel('${m.id}')`,`mealEdit('${m.id}')`); }
 // repas enregistrés et « souvent ajoutés » : les journées déjà notées ne bougent pas
-function mealDel(id){ const f=F_(); f.meals=f.meals.filter(m=>m.id!==id); save(); faDraw(true); toast("Retiré de « Mes repas »"); }
-async function mealRename(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; const n=await askVal("Nom du repas",m.n); if(!n) return; m.n=n; save(); faDraw(true); }
+function mealDel(id){ const f=F_(); f.meals=f.meals.filter(m=>m.id!==id); save(); mlDraw(); faDraw(true); toast("Retiré de « Mes repas »"); }
 function freqDel(k){ delete F_().freq[k]; save(); faDraw(true); toast("Retiré de « Souvent ajoutés »"); }
 function resRow(x,withQ){ const k=foodKey(x); FA._c=FA._c||{}; FA._c[k]=x;
   const q=withQ&&x.q?x.q:100, m=itMac({per:x.per,q});
@@ -5886,15 +5915,17 @@ function qtyAdd(){ if(!(FQ.q>0)){ toast("Indique une quantité"); return; } cons
   f.freq[FQ.k]={n:((f.freq[FQ.k]||{}).n||0)+1,q:FQ.q,t:Date.now()};
   FA.items.push({k:FQ.k,n:x.n,q:FQ.q,per:{...x.per}}); closeLayer(FQ.L); FQ=null;
   FA.q=""; FA.off=null; FA.res=[]; faDraw(); }
-function faSave(){ const f=F_(), name=faName(), ph=FA.ph?{ph:FA.ph}:{};
-  const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:name,items:FA.items.map(i=>({...i})),...ph};
-  (f.days[FA.d]=f.days[FA.d]||[]).push(e);
-  if(faKeep()&&!f.meals.some(x=>x.n===name)) f.meals.push({id:uid(),n:name,items:FA.items.map(i=>({...i})),n2:1,...ph});
-  save(); closeLayer(FA.L); foodRefresh(); toast("Repas enregistré"); }
-// un repas en cours n'est jamais perdu : « Mes repas » s'y ajoute, la saisie rapide s'enregistre à côté
-function mealAdd(id){ const f=F_(), m=f.meals.find(x=>x.id===id); if(!m) return; if(FA.items.length&&m.items){ FA.items.push(...m.items.map(i=>({...i}))); FA.q=""; faDraw(); return; }
-  const e={id:uid(),...(m.ph?{ph:m.ph}:{}),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:m.n}; if(m.mac) e.mac={...m.mac}; else e.items=m.items.map(i=>({...i}));
-  (f.days[FA.d]=f.days[FA.d]||[]).push(e); m.n2=(m.n2||0)+1; save(); faEnd(); foodRefresh(); toast(`${m.n} ajouté`); }
+function faSave(){ const f=F_(), name=faName(), ph=FA.ph?{ph:FA.ph}:{}, old=FA.ed&&(f.days[FA.d]||[]).find(x=>x.id===FA.ed), items=()=>FA.items.map(i=>({...i})); let ml=f.meals.find(x=>FA.src?x.id===FA.src:x.n===name);
+  if(ml&&FA.keep&&FA.items.length){ if(FA.src){ ml.n=name; delete ml.ph; } ml.items=items(); delete ml.mac; Object.assign(ml,ph); if(FA.cat) ml.cat=FA.cat; else if(FA.src) delete ml.cat; }   // coché exprès : le repas gardé est mis à jour
+  if(FA.items.length&&faKeep()&&!ml) f.meals.push(ml={id:uid(),n:name,items:items(),n2:0,...ph,...(FA.cat?{cat:FA.cat}:{})});
+  const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:name,...ph,...(FA.mac?{mac:{...FA.mac}}:{items:items()}),...(ml?{ml:ml.id}:{})};
+  if(old){ delete old.ph; delete old.ml; Object.assign(old,e,{id:old.id,t:old.t,n:name||old.n}); } else { (f.days[FA.d]=f.days[FA.d]||[]).push(e); if(ml) ml.n2=(ml.n2||0)+1; }
+  save(); faClose(); foodRefresh(); toast(old?"Repas modifié":"Repas enregistré"); }
+function mealPush(m,d,mom){ const f=F_(), e={id:uid(),ml:m.id,...(m.ph?{ph:m.ph}:{}),t:d===todayStr()?Date.now():new Date(d+"T12:00").getTime(),m:mom,n:m.n}; if(m.mac) e.mac={...m.mac}; else e.items=m.items.map(i=>({...i}));
+  (f.days[d]=f.days[d]||[]).push(e); m.n2=(m.n2||0)+1; save(); return e.id; }
+// depuis la recherche. Un repas en cours n'est jamais perdu : « Mes repas » s'y ajoute, la saisie rapide s'enregistre à côté
+function mealAdd(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; if((FA.items.length||FA.ed)&&m.items){ FA.items.push(...m.items.map(i=>({...i}))); FA.q=""; faDraw(); return; }
+  mealPush(m,FA.d,FA.m); faEnd(); foodRefresh(); toast(`${m.n} ajouté`); }
 
 /* ---------- Saisie rapide ---------- */
 function foodQuick(){ const G=fGoals().map(g=>g.k).filter(k=>k!=="eau"), K=[...new Set(["kcal","p",...G])];
@@ -5907,9 +5938,10 @@ function quickSave(){ const f=F_(), mac={}; MKEYS.forEach(k=>{ const el=$("#fq_"
   if(mac.kcal==null&&mac.p==null){ toast("Indique au moins les calories ou les protéines"); return; }
   const n=($("#fqN").value||"").trim()||"Saisie rapide";
   (f.days[FA.d]=f.days[FA.d]||[]).push({id:uid(),...(FA.ph&&!FA.items.length?{ph:FA.ph}:{}),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n,mac});
-  if($("#fqKeep").checked&&!f.meals.some(x=>x.n===n)) f.meals.push({id:uid(),n,mac:{...mac},n2:1});
+  if($("#fqKeep").checked&&!f.meals.some(x=>x.n===n)) f.meals.push({id:uid(),n,mac:{...mac},n2:1,...(FA.cat?{cat:FA.cat}:{})});
   save(); closeTop(); faEnd(); foodRefresh(); toast("Ajouté"); }
-function faEnd(){ if(FA.items.length){ FA.q=""; faDraw(); } else closeLayer(FA.L); }
+function faEnd(){ if(FA.items.length){ FA.q=""; faDraw(); } else faClose(); }
+function faClose(){ closeLayer(FA.L); if(ML) closeLayer(ML.L); }   // repas noté : la liste se ferme aussi
 
 /* ---------- Code-barres ---------- */
 let SC=null;
