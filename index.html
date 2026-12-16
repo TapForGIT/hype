@@ -189,7 +189,7 @@ nav.drag .npill{transition:none;background:rgba(255,255,255,.14)} /* suit le doi
 .modal{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));border-top:.5px solid var(--gb);overscroll-behavior:contain}
 .modal.l2{background:var(--sheet2)}
 /* carte flottante (confirmations, petits réglages) et petit menu sous un bouton ⋯ */
-.modal.card{width:calc(100% - 24px);max-width:420px;margin-bottom:calc(12px + env(safe-area-inset-bottom));border:.5px solid var(--gb);border-radius:28px;padding:20px}
+.modal.card{width:calc(100% - 24px);max-width:420px;margin-bottom:var(--nb);border:.5px solid var(--gb);border-radius:28px;padding:20px}
 .modal.card h2{font-size:20px;line-height:1.15;overflow-wrap:anywhere}
 .modal.pop{position:absolute;width:224px;padding:4px 16px;background:var(--sheet2);border:.5px solid var(--gb);border-radius:20px;box-shadow:0 18px 50px #000a}
 .pop .mrow{min-height:50px;padding:0}.pop .mrow:not(.red) svg.i{color:var(--muted)}
@@ -1039,7 +1039,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.33";
+const APP_VERSION = "3.34";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
