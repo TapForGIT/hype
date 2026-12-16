@@ -1076,7 +1076,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.38";
+const APP_VERSION = "3.39";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -5803,7 +5803,9 @@ function faCat(id,neuf){ if(!FA) return; FA.cat=FA.cat===id&&!neuf?null:id; faDr
 const faDelBtn=()=>FA.ed?`<button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--bad)" onclick="const{d,ed}=FA;closeLayer(FA.L);foodDel(d,ed)">Supprimer</button>`:"";
 const faMac=()=>MKEYS.filter(k=>FA.mac[k]!=null||k!=="f").map(k=>`<div class="ffield"><span class="fdot" style="background:${MAC[k].c}"></span><span class="grow">${MAC[k].n}</span><input inputmode="decimal" aria-label="${MAC[k].n}" value="${FA.mac[k]!=null?fmt(FA.mac[k],1).replace(/\s/g,""):""}" oninput="const v=num(this.value);if(v>=0&&v!==null)FA.mac['${k}']=v;else delete FA.mac['${k}'];faNums()"><span class="u">${MAC[k].u}</span></div>`).join("")+faDelBtn();
 function faQty(i,v){ const q=num(v); if(!(q>0)) return; FA.items[i].q=q; $("#faK"+i).textContent=Math.round(itMac(FA.items[i]).kcal)+" kcal"; faNums(); }
-function faDel(i){ FA.items.splice(i,1); faDraw(); }
+// plus aucun aliment : en création on repart de zéro, nom compris ; sur un repas existant on propose de le supprimer (faVide)
+function faDel(i){ FA.items.splice(i,1); if(!FA.items.length&&!FA.ed&&!FA.src) FA.name=""; faDraw(); }
+const faVide=()=>FA.ed||FA.src?`<div class="fempty">Plus aucun aliment dans ce repas.<br>Ajoutes-en un, ou supprime-le.</div><button class="btn block" style="background:none;border:0;color:var(--bad)" onclick="const{d,ed,src}=FA;closeLayer(FA.L);ed?foodDel(d,ed):mealDel(src)">${FA.ed?"Supprimer ce repas":"Retirer de « Mes repas »"}</button>`:"";
 // totaux et bouton Enregistrer
 function faNums(){ const m={kcal:0,p:0,g:0,l:0,f:0}, n=FA.items.length||(FA.mac&&(FA.mac.kcal!=null||FA.mac.p!=null)); Object.assign(m,FA.mac); FA.items.forEach(it=>{ const x=itMac(it); MKEYS.forEach(k=>m[k]+=x[k]); });
   $("#faTot").innerHTML=n?`<span><b>${Math.round(m.kcal)}</b> kcal</span>`+["p","g","l"].map(k=>`<span><b>${fmt(m[k],0)} g</b> ${MAC[k].s}</span>`).join(""):"";
@@ -5825,9 +5827,11 @@ async function phSave(file){ const u=URL.createObjectURL(file), im=new Image(); 
   const W=640, H=344, k=Math.max(W/im.naturalWidth,H/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; cv.getContext("2d").drawImage(im,(W-w)/2,(H-h)/2,w,h);
   let b; for(const q of [.65,.5,.35,.2]){ b=await new Promise(r=>cv.toBlob(r,"image/jpeg",q)); if(b.size<=30000) break; }
   const id=uid(), buf=await b.arrayBuffer(); await phTx("readwrite",s=>s.put(buf,id)); PH.set(id,URL.createObjectURL(b)); return id; }
-function phPick(cb){ const o=$("#phIn"); if(o) o.remove(); const i=document.createElement("input"); i.type="file"; i.id="phIn"; i.accept="image/*"; i.setAttribute("capture","environment"); i.style.display="none"; document.body.appendChild(i);
+function phPick(cb,cam){ const o=$("#phIn"); if(o) o.remove(); const i=document.createElement("input"); i.type="file"; i.id="phIn"; i.accept="image/*"; if(cam) i.setAttribute("capture","environment"); i.style.display="none"; document.body.appendChild(i);
   i.onchange=async()=>{ const f=i.files[0]; i.remove(); if(!f) return; let id; try{ id=await phSave(f); }catch(e){ toast("Impossible de garder cette photo"); return; } cb(id); }; i.click(); }
-function phMenu(has,cb){ if(!has) return phPick(cb); choose("Photo du plat","",[["Reprendre","main",()=>phPick(cb)],["Retirer la photo","",()=>cb(null)],["Annuler",""]]); }
+// iPhone : son propre menu propose déjà l'appareil photo et la photothèque ; Android ouvre soit l'un, soit l'autre, donc on demande
+function phMenu(has,cb){ if(isIOS&&!has) return phPick(cb);
+  choose("Photo du plat","",[...(isIOS?[["Changer la photo","main",()=>phPick(cb)]]:[["Prendre une photo","main",()=>phPick(cb,true)],["Choisir dans la galerie","",()=>phPick(cb)]]),...(has?[["Retirer la photo","",()=>cb(null)]]:[]),["Annuler",""]]); }
 async function phClean(){ if(FA) return; const f=F_(), lim=addDays(todayStr(),-30), keep=new Set(f.meals.map(m=>m.ph).filter(Boolean));
   for(const d in f.days) if(d>=lim) f.days[d].forEach(e=>e.ph&&keep.add(e.ph));
   try{ const K=await phTx("readonly",s=>s.getAllKeys()), old=K.filter(k=>!keep.has(k)); if(old.length) await phTx("readwrite",s=>{ old.forEach(k=>s.delete(k)); }); }catch(e){} }
@@ -5838,8 +5842,8 @@ let _faT=null;
 function faInput(v){ FA.q=v; clearTimeout(_faT); FA.res=foodLocal(v); faDraw(true);
   if(v.trim().length>=3) _faT=setTimeout(()=>offSearch(v.trim()),450); }
 function faResHtml(){ const f=F_(), q=FA.q.trim();
-  if(!q){ let h="";
-    const fr=Object.entries(f.freq).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,v])=>({...foodGet(k),q:v.q})).filter(x=>x.n);
+  if(!q){ let h=FA.srch?"":faVide();
+    const fr=Object.entries(f.freq).filter(x=>x[1].n>1).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,v])=>({...foodGet(k),q:v.q})).filter(x=>x.n);
     if(fr.length) h+=`<div class="flbl">Souvent ajoutés</div>`+fr.map(x=>slideRow(resRow(x,true),`freqDel('${foodKey(x)}')`)).join("");
     if(!h) h=`<div class="fempty">Tape le nom d'un aliment ou d'un produit,<br>ou scanne son code-barres.</div>`;
     return h+`<button class="fquick" onclick="foodQuick()">Je connais les chiffres : saisie rapide</button>`; }
@@ -5912,10 +5916,10 @@ function qtyHtml(){ const x=FQ.x, opts=[{l:"100 g",g:100},...(x.por||[])];
 function qtyMac(){ const el=$("#fqMac"); if(el) el.innerHTML=macGrid(itMac({per:FQ.x.per,q:FQ.q})); }
 function qtyAdd(){ if(!(FQ.q>0)){ toast("Indique une quantité"); return; } const x=FQ.x, f=F_();
   if(x.code&&!f.foods[FQ.k]) f.foods[FQ.k]={...x};                       // produit du commerce gardé : retrouvé sans réseau
-  f.freq[FQ.k]={n:((f.freq[FQ.k]||{}).n||0)+1,q:FQ.q,t:Date.now()};
-  FA.items.push({k:FQ.k,n:x.n,q:FQ.q,per:{...x.per}}); closeLayer(FQ.L); FQ=null;
+  FA.items.push({k:FQ.k,n:x.n,q:FQ.q,per:{...x.per},nw:1}); closeLayer(FQ.L); FQ=null;
   FA.q=""; FA.off=null; FA.res=[]; faDraw(); }
-function faSave(){ const f=F_(), name=faName(), ph=FA.ph?{ph:FA.ph}:{}, old=FA.ed&&(f.days[FA.d]||[]).find(x=>x.id===FA.ed), items=()=>FA.items.map(i=>({...i})); let ml=f.meals.find(x=>FA.src?x.id===FA.src:x.n===name);
+function faSave(){ const f=F_(), name=faName(), ph=FA.ph?{ph:FA.ph}:{}, old=FA.ed&&(f.days[FA.d]||[]).find(x=>x.id===FA.ed), items=()=>FA.items.map(({nw,...i})=>i); let ml=f.meals.find(x=>FA.src?x.id===FA.src:x.n===name);
+  FA.items.forEach(i=>{ if(i.nw) f.freq[i.k]={n:((f.freq[i.k]||{}).n||0)+1,q:i.q,t:Date.now()}; });   // « Souvent ajoutés » : compté seulement si le repas est enregistré
   if(ml&&FA.keep&&FA.items.length){ if(FA.src){ ml.n=name; delete ml.ph; } ml.items=items(); delete ml.mac; Object.assign(ml,ph); if(FA.cat) ml.cat=FA.cat; else if(FA.src) delete ml.cat; }   // coché exprès : le repas gardé est mis à jour
   if(FA.items.length&&faKeep()&&!ml) f.meals.push(ml={id:uid(),n:name,items:items(),n2:0,...ph,...(FA.cat?{cat:FA.cat}:{})});
   const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:name,...ph,...(FA.mac?{mac:{...FA.mac}}:{items:items()}),...(ml?{ml:ml.id}:{})};
