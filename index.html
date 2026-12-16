@@ -596,9 +596,13 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .fsearch input{background:none;border:0;padding:10px 0;outline:none!important;min-width:0}
 .fbc{width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.1);border:0;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .flbl{font-size:13px;color:var(--muted);margin:18px 4px 6px;font-weight:700}
-.fmeals{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.fmeals::-webkit-scrollbar{display:none}
-.fmeal{flex:none;width:150px;background:var(--tile);border:0;border-radius:18px;padding:12px;text-align:left;color:var(--text)}
-.fmeal b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.2;height:36px}.fmeal span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.slr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin-top:4px;border-radius:14px}.slr::-webkit-scrollbar{display:none}
+.slr>.fit,.slr>.fres{flex:0 0 100%;margin:0;scroll-snap-align:start}.slr:has(>.fres){margin:0;border-radius:0}
+.sla{display:flex;gap:6px;padding-left:6px;flex:none;align-items:center;scroll-snap-align:end}
+.sla button{width:48px;height:44px;border:0;border-radius:14px;background:var(--tile);color:var(--text);font-size:19px;display:flex;align-items:center;justify-content:center}
+.sla .del{background:rgba(255,107,107,.16);color:var(--bad)}
+.fname{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:44px;padding:8px 16px;margin-bottom:4px;background:var(--tile);border:0;border-radius:14px;color:var(--text);font-size:19px;font-weight:800;line-height:1.2}
+.fname .i{flex:none;font-size:17px;color:var(--muted)}
 .fres{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:.5px solid var(--line);background:none;color:var(--text);text-align:left}
 .fres b{font-size:15px;font-weight:700}.fres small{font-size:12px;color:var(--muted);margin-top:2px}
 .fp{width:30px;height:30px;border-radius:50%;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
@@ -1039,7 +1043,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.34";
+const APP_VERSION = "3.35";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1834,7 +1838,8 @@ function showSessionList(){
       ${L.map(x=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}`,{style:svars(r)});
   }
 }
-function startSession(s){ Timer.unlock(); S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); }
+// le son (lent à créer la première fois) attend que la séance soit affichée ; chaque série touchée le déverrouille de toute façon (setTap)
+function startSession(s){ S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); setTimeout(()=>Timer.unlock(),400); }
 
 /* =====================================================================
    11. ÉCRAN SÉANCE : en cours (exercices en carrousel)
@@ -5626,6 +5631,9 @@ function foodRefresh(){ if(LAYERS.length&&FD.L&&LAYERS.includes(FD.L)) setSheet(
 function suppStreak(id){ const f=F_(); let n=0, d=todayStr(); if(!(f.taken[d]||{})[id]) d=addDays(d,-1);
   while((f.taken[d]||{})[id]){ n++; d=addDays(d,-1); } return n; }
 
+// ligne à glisser vers la gauche : découvre la poubelle (et le crayon si on peut renommer). Défilement natif, pas de geste codé à la main
+const slideRow=(row,del,ren)=>`<div class="slr">${row}<span class="sla">${ren?`<button aria-label="Renommer" onclick="${ren}">${ic("pencil")}</button>`:""}<button class="del" aria-label="Supprimer" onclick="${del}">${ic("trash")}</button></span></div>`;
+
 /* ---------- Page de la journée ---------- */
 const FD={d:null,L:null};
 function foodDay(d){ FD.d=d||todayStr(); FD.L=openSheet(foodDayHtml(),{style:"height:92vh",onClose:()=>{ FD.L=null; }}); }
@@ -5639,7 +5647,7 @@ function foodDayHtml(){ const f=F_(), d=FD.d, t=dayTot(d), G=fGoals(), today=d==
   const E=f.days[d]||[], K=G.filter(g=>g.k!=="eau").map(g=>g.k).slice(0,2);
   for(const [m] of MOM){ const L=E.filter(e=>e.m===m), tm={kcal:0,p:0}; L.forEach(e=>{ const x=enMac(e); tm.kcal+=x.kcal; tm.p+=x.p; });
     h+=`<div class="fmom"><div class="fmh"><b>${MOMN[m]}</b><span class="num">${L.length?macLine(tm):"rien pour l'instant"}</span></div>
-      ${L.map(e=>`<button class="fit" onclick="foodEdit('${d}','${e.id}')"><span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(e.n)}</span>${e.items&&e.items.length>1?`<small class="ell">${esc(e.items.map(i=>i.n).join(", "))}</small>`:e.items&&e.items[0]?`<small>${fmt(e.items[0].q,0)} g</small>`:""}</span><span class="fm num"><b>${Math.round(enMac(e).kcal)}</b> kcal${K.includes("p")?`<br>${fmt(enMac(e).p,0)} g prot.`:""}</span></button>`).join("")}
+      ${L.map(e=>slideRow(`<button class="fit" onclick="foodEdit('${d}','${e.id}')"><span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(e.n)}</span>${e.items&&e.items.length>1?`<small class="ell">${esc(e.items.map(i=>i.n).join(", "))}</small>`:e.items&&e.items[0]?`<small>${fmt(e.items[0].q,0)} g</small>`:""}</span><span class="fm num"><b>${Math.round(enMac(e).kcal)}</b> kcal${K.includes("p")?`<br>${fmt(enMac(e).p,0)} g prot.`:""}</span></button>`,`foodDel('${d}','${e.id}')`,`foodRename('${d}','${e.id}')`)).join("")}
       <button class="fadd" onclick="foodAdd('${m}','${d}')">+ Ajouter</button></div>`; }
   const tk=f.taken[d]||{}, sk=f.supps.filter(s=>tk[s.id]);
   if(sk.length) h+=`<div class="fmom"><div class="fmh"><b>Compléments pris</b><span class="num">${sk.length}</span></div>${sk.map(s=>`<div class="fit"><span class="grow">${esc(s.n)}<small>${esc(s.dose||"")}</small></span><span class="fm num">${+s.prot?`<b>${s.prot}</b> g prot.`:""}</span></div>`).join("")}</div>`;
@@ -5650,7 +5658,7 @@ function waterAdd(v,d){ const f=F_(); d=d||todayStr(); f.water[d]=Math.max(0,fr1
 let FE=null;
 function foodEdit(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; FE={d,id,k:1,m:e.m}; FE.L=openSheet(foodEditHtml()); }
 function foodEditHtml(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id), m=enMac(e); Object.keys(m).forEach(k=>m[k]*=FE.k);
-  return `<div style="text-align:center"><div style="font-size:19px;font-weight:800">${esc(e.n)}</div><div class="tiny muted">${MOMN[FE.m]} · ${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>
+  return `<div style="text-align:center"><button class="fname" aria-label="Renommer ${esc(e.n)}" onclick="foodRename('${FE.d}','${FE.id}')"><span>${esc(e.n)}</span>${ic("pencil")}</button><div class="tiny muted">${MOMN[FE.m]} · ${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>
     <div class="fqn num"><b>${String(FE.k).replace(".",",")}</b><span>${e.items&&e.items.length===1?`× ${fmt(e.items[0].q,0)} g`:"portion"}</span></div></div>
     <div class="fchips" style="justify-content:center">${[.5,1,1.5,2].map(k=>`<button class="fchip${FE.k===k?" on":""}" onclick="FE.k=${k};setSheet(FE.L,foodEditHtml())">${String(k).replace(".",",").replace("0,5","½").replace("1,5","1 ½")}</button>`).join("")}</div>
     ${macGrid(m)}
@@ -5661,7 +5669,10 @@ function macGrid(m){ return `<div class="fmac num">${MKEYS.slice(0,4).map(k=>`<d
 function foodEditSave(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id); if(!e) return;
   if(FE.k!==1){ if(e.mac) MKEYS.forEach(k=>{ if(e.mac[k]!=null) e.mac[k]=fr1(e.mac[k]*FE.k); }); else e.items.forEach(it=>it.q=Math.round(it.q*FE.k)); }
   e.m=FE.m; save(); closeLayer(FE.L); foodRefresh(); toast("Repas modifié"); }
-function foodEditDel(){ const f=F_(); f.days[FE.d]=(f.days[FE.d]||[]).filter(x=>x.id!==FE.id); if(!f.days[FE.d].length) delete f.days[FE.d]; save(); closeLayer(FE.L); foodRefresh(); toast("Repas supprimé"); }
+function foodDel(d,id){ const f=F_(); f.days[d]=(f.days[d]||[]).filter(x=>x.id!==id); if(!f.days[d].length) delete f.days[d]; save(); foodRefresh(); toast("Repas supprimé"); }
+function foodEditDel(){ closeLayer(FE.L); foodDel(FE.d,FE.id); }
+async function foodRename(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; const n=await askVal("Nom du repas",e.n); if(!n) return;
+  e.n=n; save(); if(FE&&LAYERS.includes(FE.L)) setSheet(FE.L,foodEditHtml()); foodRefresh(); }
 
 /* ---------- Ajouter : une seule recherche, un panier, valider ---------- */
 let FA=null;
@@ -5679,14 +5690,15 @@ function faInput(v){ FA.q=v; clearTimeout(_faT); FA.res=foodLocal(v); faDraw(tru
   if(v.trim().length>=3) _faT=setTimeout(()=>offSearch(v.trim()),450); }
 function faResHtml(){ const f=F_(), q=FA.q.trim();
   if(!q){ let h="";
-    if(f.meals.length) h+=`<div class="flbl">Mes repas</div><div class="fmeals hscroll">${f.meals.slice().sort((a,b)=>(b.n2||0)-(a.n2||0)).map(m=>`<button class="fmeal" onclick="mealAdd('${m.id}')"><b>${esc(m.n)}</b><span class="num">${macLine(enMac(m))}</span></button>`).join("")}</div>`;
+    const ml=f.meals.slice().sort((a,b)=>(b.n2||0)-(a.n2||0));
+    if(ml.length) h+=`<div class="flbl">Mes repas</div>`+(FA.all?ml:ml.slice(0,5)).map(mealRow).join("")+(ml.length>5&&!FA.all?`<button class="fquick" style="margin-top:12px" onclick="FA.all=1;faDraw(true)">Voir mes ${ml.length} repas</button>`:"");
     const fr=Object.entries(f.freq).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,v])=>({...foodGet(k),q:v.q})).filter(x=>x.n);
-    if(fr.length) h+=`<div class="flbl">Souvent ajoutés</div>`+fr.map(x=>resRow(x,true)).join("");
+    if(fr.length) h+=`<div class="flbl">Souvent ajoutés</div>`+fr.map(x=>slideRow(resRow(x,true),`freqDel('${foodKey(x)}')`)).join("");
     if(!h) h=`<div class="fempty">Tape le nom d'un aliment ou d'un produit,<br>ou scanne son code-barres.</div>`;
     return h+`<button class="fquick" onclick="foodQuick()">Je connais les chiffres : saisie rapide</button>`; }
   const loc=FA.res; let h="";
   const ml=f.meals.filter(m=>fold(m.n).includes(fold(q)));
-  if(ml.length) h+=`<div class="flbl">Mes repas</div>`+ml.map(m=>`<button class="fres" onclick="mealAdd('${m.id}')"><span class="grow"><b>${hl(m.n,q)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`).join("");
+  if(ml.length) h+=`<div class="flbl">Mes repas</div>`+ml.map(mealRow).join("");
   if(loc.length) h+=`<div class="flbl">Aliments <span style="font-weight:500;opacity:.7">· table Ciqual (Anses)</span></div>`+loc.map(x=>resRow(x)).join("");
   h+=`<div class="flbl">Produits du commerce</div>`;
   if(FA.off===null) h+=q.length<3?`<div class="fempty sm">Tape au moins 3 lettres</div>`:`<div class="fempty sm">Recherche…</div>`;
@@ -5696,6 +5708,11 @@ function faResHtml(){ const f=F_(), q=FA.q.trim();
   return h+`<button class="fquick" onclick="foodQuick()">Je connais les chiffres : saisie rapide</button>`; }
 const fold=s=>String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"");
 function hl(n,q){ const i=fold(n).indexOf(fold(q)); if(i<0) return esc(n); return esc(n.slice(0,i))+`<span class="fhl">${esc(n.slice(i,i+q.length))}</span>`+esc(n.slice(i+q.length)); }
+function mealRow(m){ return slideRow(`<button class="fres" onclick="mealAdd('${m.id}')"><span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(m.n,FA.q.trim()):esc(m.n)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`,`mealDel('${m.id}')`,`mealRename('${m.id}')`); }
+// repas enregistrés et « souvent ajoutés » : les journées déjà notées ne bougent pas
+function mealDel(id){ const f=F_(); f.meals=f.meals.filter(m=>m.id!==id); save(); faDraw(true); toast("Retiré de « Mes repas »"); }
+async function mealRename(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; const n=await askVal("Nom du repas",m.n); if(!n) return; m.n=n; save(); faDraw(true); }
+function freqDel(k){ delete F_().freq[k]; save(); faDraw(true); toast("Retiré de « Souvent ajoutés »"); }
 function resRow(x,withQ){ const k=foodKey(x); FA._c=FA._c||{}; FA._c[k]=x;
   const q=withQ&&x.q?x.q:100, m=itMac({per:x.per,q});
   return `<button class="fres" onclick="qtyOpen('${k}')"><span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(x.n,FA.q.trim()):esc(x.n)}</b><small class="num ell" style="display:block">${x.b?esc(x.b)+" · ":""}${withQ&&x.q?fmt(q,0)+" g":"pour 100 g"} · ${macLine(m)}</small></span><span class="fp">+</span></button>`; }
@@ -5711,7 +5728,7 @@ function foodLocal(q){ q=fold(q.trim()); if(!q) return []; const f=F_(), out=[],
     L.sort((a,b)=>fold(a.n).indexOf(words[0])-fold(b.n).indexOf(words[0])||a.n.length-b.n.length); out.push(...L.slice(0,12)); }
   return out.slice(0,15); }
 // table Ciqual (appli/aliments.js, ~230 Ko) chargée à la première ouverture de « Ajouter », puis gardée en cache par sw.js
-let _alimL=null; const alimLoad=()=>{ if(!_alimL&&!window.ALIMENTS) _alimL=loadScript("aliments.js").catch(()=>{}); };
+let _alimL=null; const alimLoad=()=>{ if(!_alimL&&!window.ALIMENTS) _alimL=loadScript("aliments.js").then(()=>{ if(FA){ FA.res=foodLocal(FA.q); faDraw(true); } }).catch(()=>{}); };   // table arrivée : la liste ouverte se complète
 
 /* ---------- Open Food Facts (gratuit, demande le réseau) ---------- */
 const OFF_F="code,product_name,product_name_fr,brands,nutriments,serving_size,serving_quantity,product_quantity";
