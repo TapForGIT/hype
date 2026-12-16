@@ -169,6 +169,18 @@ nav.drag .npill{transition:none;background:rgba(255,255,255,.14)} /* suit le doi
 .modal-bg{overflow:hidden;overscroll-behavior:contain;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .modal{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));border-top:.5px solid var(--gb);overscroll-behavior:contain}
 .modal.l2{background:var(--sheet2)}
+/* carte flottante (confirmations, petits réglages) et petit menu sous un bouton ⋯ */
+.modal.card{width:calc(100% - 24px);max-width:420px;margin-bottom:calc(12px + env(safe-area-inset-bottom));border:.5px solid var(--gb);border-radius:28px;padding:20px}
+.modal.card h2{font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.modal.pop{position:absolute;width:224px;padding:4px 16px;background:var(--sheet2);border:.5px solid var(--gb);border-radius:20px;box-shadow:0 18px 50px #000a}
+.pop .mrow{min-height:50px;padding:0}.pop .mrow:not(.red) svg.i{color:var(--muted)}
+.askt{margin:8px 0 0;font-size:15px;line-height:1.4;font-weight:500;color:var(--muted)}
+.aski{margin-top:14px}
+.askb{display:flex;gap:8px;margin-top:18px}.askb .btn{flex:1;padding:14px 10px;font-size:15px}
+.btn.dng{background:var(--bad);border-color:var(--bad);color:#2B0606;font-weight:800}
+.stp{display:flex;align-items:center;gap:4px;min-height:56px;font-size:16px;font-weight:600}.stp span{flex:1}.stp b{min-width:64px;text-align:center;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.stp button{width:44px;height:44px;border-radius:50%;border:0;padding:0;background:var(--glass);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:18px}.stp button:disabled{opacity:.3}
+.eepr,.eego{display:inline-flex;align-items:center;gap:3px;background:none;border:0;padding:6px 0;color:var(--muted);font-size:13px;font-weight:600}.eego{margin:0 auto 0 12px;color:var(--c);gap:4px;padding:8px}
 .modal h2{text-wrap:balance;margin:0;font-size:22px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .mhead{position:sticky;top:-16px;z-index:5;background:inherit;margin:-16px -16px 8px;padding:10px 16px 10px;border-radius:26px 26px 0 0}
 .grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 10px}
@@ -1006,7 +1018,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.28";
+const APP_VERSION = "3.29";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1535,7 +1547,7 @@ const LAYERS=[];
 function openSheet(html,o={}){
   const lvl=LAYERS.length, bg=document.createElement("div"); bg.className="modal-bg"; bg.style.zIndex=50+lvl*10;
   if(lvl) bg.style.background="rgba(0,0,0,.45)";
-  bg.innerHTML=`<div class="modal${lvl?" l2":""}" style="${lvl?"--wbg:var(--sheet2);":""}${o.style||""}">${o.nograb?"":'<div class="grab"></div>'}${html}</div>`;
+  bg.innerHTML=`<div class="modal${lvl?" l2":""}${o.cls?" "+o.cls:""}" style="${lvl?"--wbg:var(--sheet2);":""}${o.style||""}">${o.nograb?"":'<div class="grab"></div>'}${html}</div>`;
   const L={bg,o,el:bg.querySelector(".modal")}; LAYERS.push(L);
   if(!o.locked){ bg.addEventListener("click",e=>{ if(e.target===bg) tryClose(L); }); swipeClose(bg,()=>tryClose(L)); }
   document.body.appendChild(bg); return L;
@@ -1570,10 +1582,19 @@ function swipeClose(bg,onClose){ const sh=bg.querySelector(".modal"); if(!sh) re
   sh.addEventListener("touchend",end); sh.addEventListener("touchcancel",end); }
 // petite fenêtre de choix (remplace confirm quand il faut 3 réponses)
 function choose(title, text, buttons, style){
-  const L=openSheet(`<h2>${esc(title)}</h2>${text?`<div class="small muted" style="margin:6px 0 4px">${esc(text)}</div>`:""}<div id="chs" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"></div>`,{style:style||""});
+  const L=openSheet(`<h2>${esc(title)}</h2>${text?`<div class="small muted" style="margin:6px 0 4px">${esc(text)}</div>`:""}<div id="chs" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"></div>`,{style:style||"",cls:"card",nograb:true});
   const box=L.el.querySelector("#chs");
   buttons.forEach(([label,cls,fn])=>{ const b=document.createElement("button"); b.className="btn block "+(cls||""); b.textContent=label; b.onclick=()=>{ closeLayer(L); fn&&fn(); }; box.appendChild(b); });
 }
+// carte en bas, à la place de confirm : await ask(titre, texte, action, {no, soft, input}) -> true / false (ou le texte saisi / null avec input)
+function ask(title, text, ok, o={}){ return new Promise(res=>{ let out=o.input?null:false; const inp=o.input;
+  const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
+    <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,onClose:()=>{ if(inp&&vv){ vv.removeEventListener("resize",lift); vv.removeEventListener("scroll",lift); } res(out); }});
+  const [n,y]=L.el.querySelectorAll(".askb button"), i=L.el.querySelector(".aski"), vv=window.visualViewport;
+  const lift=()=>{ L.bg.style.paddingBottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px"; };   // la carte reste au-dessus du clavier
+  n.onclick=()=>closeLayer(L); y.onclick=()=>{ out=i?i.value.trim():true; closeLayer(L); };
+  if(i){ i.onkeydown=e=>{ if(e.key==="Enter") y.click(); }; if(vv){ vv.addEventListener("resize",lift); vv.addEventListener("scroll",lift); } i.focus(); i.select(); } }); }
+const askVal=(title,value,o={})=>ask(title,o.text,"Valider",{input:{value,...o}});
 function rowBtn(icon,label,fn,extra="",red){ return `<button class="mrow${red?" red":""}" onclick="${fn}">${ic(icon)}<span class="grow">${label}</span>${extra}</button>`; }
 
 /* =====================================================================
@@ -1838,7 +1859,7 @@ function pageHtml(e,i){
   const RG=reglOf(e.ex,l);
   return `<div class="pg"><div class="ecard exo x3" style="position:relative">
     ${typeof ledsHtml==="function"?ledsHtml(e):""}
-    <div class="xhd"><div class="extitle">${esc(e.ex)}</div>${infoBtn(e.ex)}<button class="ib sm" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></div>
+    <div class="xhd"><div class="extitle">${esc(e.ex)}</div>${infoBtn(e.ex)}<button class="ib sm" id="xm${i}" aria-label="Plus d'actions" onclick="exMenu(${i})">${ic("dots")}</button></div>
     ${alt?`<button class="xalt" onclick="swapAlt(${i})">${ic("swap","width:15px;height:15px")}<span>${e.ex===l.alt?"Revenir à ":""}${esc(alt)}</span></button>`:""}
     <div class="xrg">${RG.map(r=>`<span>${esc(r[0])} <b>${esc(r[1])}</b></span>`).join("")}<button data-ex="${esc(e.ex)}" onclick="reglSheet(this.dataset.ex)">${ic("gear","width:14px;height:14px")} ${RG.length?"Réglages":"Ajouter les réglages"}</button></div>
     <div class="xgoal"><div class="big">${big}</div><div class="xr"><b>× ${l.rmin}–${l.rmax}</b><span>${l.sets} séries · repos ${mmss(l.rest||S.settings.rest)}</span></div></div>
@@ -1957,14 +1978,14 @@ function setWheelSheet(o){
     const k=el.querySelector("#mW"), ref=o.ref; if(ref!==null&&ref!==undefined&&w<ref-1e-9){ k.style.color="var(--gold)"; k.textContent=`Baissée de ${fmt(ref-w,2)} kg pour cette série`; } else if(ref!==null&&ref!==undefined&&w>ref+1e-9){ k.style.color="var(--good)"; k.textContent=`+${fmt(w-ref,2)} kg par rapport au conseil`; } else k.textContent=""; };
   const reps=[...Array(Math.max(51,r+11)).keys()];
   const WR=wheel(el.querySelector("#wR"), reps, 58, {cls:v=>(v>=o.rmin&&v<=o.rmax?"in":"")+(o.prevR!=null&&v===o.prevR?" pv":""), onChange:v=>{ r=v; lab(); },
-    onTapCenter:()=>{ const v=num(prompt("Nombre de reps",r)); if(v!==null&&v>=0){ r=Math.round(v); if(r>=reps.length){ reps.push(...[...Array(r-reps.length+5)].map((_,k)=>reps.length+k)); } WR.to(r); } }});
+    onTapCenter:async()=>{ const v=num(await askVal("Nombre de reps",r,{mode:"numeric"})); if(v!==null&&v>=0){ r=Math.round(v); if(r>=reps.length){ reps.push(...[...Array(r-reps.length+5)].map((_,k)=>reps.length+k)); } WR.to(r); } }});
   let WW;
   const buildW=()=>{ const set=new Set(), base=o.ref!==null&&o.ref!==undefined?Math.min(w,o.ref):w, top=o.ref!==null&&o.ref!==undefined?Math.max(w,o.ref):w;
     for(let v=Math.max(0,Math.floor((base-60)/step)*step); v<=top+80+1e-9; v+=step) set.add(Math.round(v*100)/100); set.add(Math.round(w*100)/100); if(o.ref!==null&&o.ref!==undefined) set.add(Math.round(o.ref*100)/100);
     const vals=[...set].sort((a,b)=>a-b);
     WW=wheel(el.querySelector("#wW"), vals, 84, {fmt:v=>fmt(v,2), cls:v=>(o.ref!==null&&o.ref!==undefined&&Math.abs(v-o.ref)<1e-9?"in":"")+(o.prevW!=null&&o.prevW>0&&Math.abs(v-o.prevW)<1e-9?" pv":""),
       onChange:(v,it)=>{ w=v; const ref=o.ref; if(ref!==null&&ref!==undefined){ it.classList.toggle("lo",v<ref-1e-9); it.classList.toggle("hi",v>ref+1e-9); } lab(); },
-      onTapCenter:()=>{ const v=num(prompt("Charge (kg)",fmt(w,2))); if(v!==null&&v>=0){ w=Math.round(v*100)/100; buildW(); } }});
+      onTapCenter:async()=>{ const v=num(await askVal("Charge (kg)",fmt(w,2),{mode:"decimal"})); if(v!==null&&v>=0){ w=Math.round(v*100)/100; buildW(); } }});
     requestAnimationFrame(()=>WW.to(w)); };
   const pills=()=>{ el.querySelector("#stp").innerHTML=STEPS.map(s=>`<button class="${s===step?"on":""}" data-s="${s}">${fmt(s,2)}</button>`).join("");
     el.querySelectorAll("#stp button").forEach(b=>b.onclick=()=>{ step=+b.dataset.s; const ex=S.exercises.find(x=>x.name===o.ex);
@@ -1995,64 +2016,57 @@ function setTap(i,j){
       if(!was) fxSet(i,j);
       if(!was && all) fxExo(i); }});
 }
+// petit menu sous le bouton ⋯ ; l'alternative et les réglages machine ont leur bouton sur la page
 function exMenu(i){
-  const e=S.draft.entries[i], l=e.line, st=statusOf(e.ex), target = l.alt ? (e.ex===l.alt ? l.ex : l.alt) : "";
-  openSheet(`<div class="kick">Exercice ${i+1}</div><h2>${esc(e.ex)}</h2><div style="margin-top:8px">
-    ${target?rowBtn("swap",`Alternative · ${esc(target)}`,`closeModal();swapAlt(${i})`):""}
-    ${rowBtn("pencil","Modifier (remplacer, fourchette, repos, ordre)",`closeModal();editEntry(${i})`)}
-    ${rowBtn("plus","Ajouter une série",`closeModal();addSet(${i})`)}
-    ${rowBtn("minus","Retirer une série",`closeModal();delSet(${i})`)}
-    ${rowBtn("clock",`Repos · ${mmss(l.rest||S.settings.rest)}`,`closeModal();restSheet(${i})`)}
-    ${rowBtn("notes","RIR et notes",`closeModal();rirSheet(${i})`)}
-    ${rowBtn("trend",`Statut · ${STATUS[st.code][1].toLowerCase()}`,`closeModal();showEx(this.dataset.ex)`).replace('onclick="',`data-ex="${esc(e.ex)}" onclick="`)}
-    ${rowBtn("trash","Retirer de la séance",`closeModal();removeEntry(${i})`,"",true)}</div>`);
+  const b=$("#xm"+i).getBoundingClientRect();
+  openSheet(`${rowBtn("pencil","Modifier",`closeModal();editEntry(${i})`)}${rowBtn("swap","Remplacer",`closeModal();replaceEntry(${i})`)}
+    ${rowBtn("notes","RIR et note",`closeModal();rirSheet(${i})`)}${rowBtn("trash","Retirer",`closeModal();removeEntry(${i})`,"",true)}`,
+    {cls:"pop",nograb:true,style:`top:${b.bottom+8}px;right:${innerWidth-b.right}px`});
 }
-function restSheet(i){
-  const e=S.draft.entries[i], r=e.line.rest||S.settings.rest;
-  openSheet(`<div class="kick">${esc(e.ex)}</div><h2>Repos</h2>
-    <div class="lb"><span>Pour cet exercice, dans cette séance</span><b id="rsV">${mmss(r)}</b></div><div class="wheel" id="rsW"></div>
-    <div class="tiny muted" style="text-align:center;margin-top:4px">● 2:00 isolation · 3:00 gros exercice</div>
-    <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" onclick="restSave(${i},true)">${ic("play")} Lancer</button><button class="btn main" style="flex:1.4;font-size:16px" onclick="restSave(${i},false)">Enregistrer</button></div>`);
-  window._rs=r; mountWheel("rsW",REST_VALS,r,mmss,v=>{ window._rs=v; $("#rsV").textContent=mmss(v); },72,restCls);
-}
-function restSave(i,go){ const e=S.draft.entries[i], v=window._rs; if(v!==(e.line.rest||S.settings.rest)){ e.line={...e.line, rest:v}; e.edited=true; save(); } closeModal(); render(); if(go) Timer.start(v); }
 function rirSheet(i){
   const e=S.draft.entries[i];
-  openSheet(`<div class="kick">${esc(e.ex)}</div><h2>RIR et notes</h2>
+  openSheet(`<div class="kick">${esc(e.ex)}</div><h2>RIR et note</h2>
     <div class="lb"><span>RIR de la dernière série (facultatif)</span></div><div class="small muted" style="margin:-2px 0 8px">Reps que tu aurais encore pu faire.</div>
     <div class="pills" id="rirP">${["",0,1,2,3,4,5].map(n=>`<button class="${String(e.rir)===String(n)?"on":""}" data-v="${n}">${n===""?"–":n}</button>`).join("")}</div>
     <label>Note</label><input id="rirN" value="${esc(e.notes)}" placeholder="Sensations, réglage…">
-    <button class="btn main block" style="margin-top:16px" onclick="const b=document.querySelector('#rirP .on');S.draft.entries[${i}].rir=b?b.dataset.v:'';S.draft.entries[${i}].notes=$('#rirN').value.trim();save();closeModal();render()">Enregistrer</button>`);
+    <button class="btn main block" style="margin-top:16px" onclick="const b=document.querySelector('#rirP .on');S.draft.entries[${i}].rir=b?b.dataset.v:'';S.draft.entries[${i}].notes=$('#rirN').value.trim();save();closeModal();render()">Enregistrer</button>`,{cls:"card",nograb:true});
   document.querySelectorAll("#rirP button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#rirP button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); });
 }
-function addSet(i){ const e=S.draft.entries[i], l=e.sets[e.sets.length-1]; e.sets.push({w:l?l.w:"",r:"",done:false}); save(); render(); }
-function delSet(i){ const e=S.draft.entries[i]; if(e.sets.length>1){ e.sets.pop(); save(); render(); } else toast("Il reste une seule série"); }
 function swapAlt(i){
   const e=S.draft.entries[i], l=e.line, target = e.ex===l.alt ? l.ex : l.alt;
   const a = advice({...l, ex:target}); e.ex=target; e.sets.forEach(s=>{ if(!s.done) s.w=wstr(a.w); }); save(); render();
 }
+function replaceEntry(i){ const e=S.draft.entries[i];
+  pickExercise("Remplacer par",e.ex,ex=>{ if(!ex||ex===e.ex) return;
+    const p=(S.program[S.draft.session]||[]).find(l=>l.ex===ex||l.alt===ex);
+    e.line = p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}; e.ex=ex; e.edited=true;
+    const a=advice({...e.line, ex}); e.sets.forEach(x=>{ if(!x.done) x.w=wstr(a.w); }); save(); render(); });
+}
+// carte « Modifier » : chaque réglage s'applique tout de suite, à la séance en cours seulement ; la page se redessine à la fermeture
 let EE=null;
 function editEntry(i){
-  const e=S.draft.entries[i], l=e.line, n=S.draft.entries.length; EE={i, ex:e.ex};
-  const L=openSheet(`<div class="kick">Pour cette séance seulement</div><div class="row between"><h2 class="grow ell" id="eeN">${esc(e.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Remplacer par',EE.ex,n=>{EE.ex=n;$('#eeN').textContent=n;})">Changer ${ic("chevR")}</button></div>
-    <div class="lb"><span>Fourchette de reps</span><b id="eeRv">${l.rmin} – ${l.rmax}</b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeRcb")}
-    <div class="lb"><span>Repos</span><b id="eeTv">${mmss(l.rest||S.settings.rest)}</b></div><div class="wheel" id="eeW"></div>
-    <div class="lb"><span>Ordre dans la séance</span></div>
-    <div class="row"><button class="btn grow" ${i?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},-1)">${ic("up")} Monter</button><button class="btn grow" ${i<n-1?"":"disabled style='opacity:.35'"} onclick="moveEntry(${i},1)">${ic("down")} Descendre</button></div>
-    <div class="small muted" style="margin-top:10px">Ton programme ne change pas. Séries : « Ajouter / Retirer une série » dans le menu •••.</div>
-    <button class="btn main block" style="margin-top:16px" onclick="saveEntry(${i})">Valider</button>`);
-  EE.rest=l.rest||S.settings.rest; mountWheel("eeW",REST_VALS,EE.rest,mmss,v=>{ EE.rest=v; $("#eeTv").textContent=mmss(v); },72,restCls);
+  const e=S.draft.entries[i], l=e.line, rest=l.rest||S.settings.rest; EE={i, ch:false};
+  const stp=(lab,id,f,a,b,la,lb)=>`<div class="stp"><span>${lab}</span><button aria-label="${la}" onclick="${f}(-1)">${ic(a)}</button><b id="${id}"></b><button aria-label="${lb}" onclick="${f}(1)">${ic(b)}</button></div>`;
+  openSheet(`<h2>${esc(e.ex)}</h2><button class="eepr" data-ex="${esc(e.ex)}" onclick="closeModal();showEx(this.dataset.ex)">${STATUS[statusOf(e.ex).code][1]} ${ic("chevR")}</button>
+    ${stp("Séries","eeS","eeSets","minus","plus","Retirer une série","Ajouter une série")}
+    <div class="lb"><span>Reps</span><b id="eeR_"></b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeReps")}
+    <div class="lb" style="align-items:center"><span>Repos</span><button class="eego" onclick="const v=S.draft.entries[EE.i].line.rest||S.settings.rest;closeModal();Timer.start(v)">${ic("play")} Lancer</button><b id="eeT"></b></div><div class="wheel" id="eeW"></div>
+    ${stp("Ordre","eeO","eeMove","up","down","Monter","Descendre")}`,
+    {cls:"card",nograb:true,style:"padding-bottom:10px",onClose:()=>{ const ch=EE&&EE.ch; EE=null; if(ch&&S.draft&&view==="seance") render(); }});
+  mountWheel("eeW",REST_VALS,rest,mmss,v=>{ if(EE&&v!==(S.draft.entries[EE.i].line.rest||S.settings.rest)) eeLine({rest:v}); },72,restCls); eeUp();
 }
-function eeRcb(a,b){ $("#eeRv").textContent=`${a} – ${b}`; }
-function saveEntry(i){
-  const e=S.draft.entries[i], ex=EE.ex||e.ex, [rmin,rmax]=dualVal("eeR"), rest=EE.rest;
-  if(ex!==e.ex){ const p=(S.program[S.draft.session]||[]).find(l=>l.ex===ex||l.alt===ex);
-    e.line = p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}; e.ex=ex;
-    const a=advice({...e.line, ex}); e.sets.forEach(x=>{ if(!x.done) x.w=wstr(a.w); }); }
-  e.line={...e.line, rmin, rmax, rest}; e.edited=true;
-  save(); closeModal(); render();
-}
-function moveEntry(i,d){ const a=S.draft.entries, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; S.draft.cur=j; save(); closeModal(); render(); }
+function eeUp(){ const a=S.draft.entries, e=a[EE.i], l=e.line, o=$("#eeO");
+  $("#eeS").textContent=e.sets.length; $("#eeR_").textContent=`${l.rmin} – ${l.rmax}`; $("#eeT").textContent=mmss(l.rest||S.settings.rest); o.textContent=`${EE.i+1} / ${a.length}`;
+  $("#eeS").previousElementSibling.disabled=e.sets.length<2; o.previousElementSibling.disabled=!EE.i; o.nextElementSibling.disabled=EE.i>=a.length-1; }
+function eeLine(p){ const e=S.draft.entries[EE.i]; e.line={...e.line,...p}; e.edited=EE.ch=true; save(); eeUp(); }
+function eeReps(a,b){ eeLine({rmin:a,rmax:b}); }
+async function eeSets(d){ const s=S.draft.entries[EE.i].sets, z=s[s.length-1];
+  if(d>0) s.push({w:z?z.w:"",r:"",done:false});
+  else { if(s.length<2) return; if(z.done&&!await ask(`Retirer la série ${s.length} ?`,`Elle est déjà validée (${z.r} reps) : elle sera perdue.`,"Retirer")) return; s.pop(); }
+  EE.ch=true; save(); eeUp(); }
+function eeMove(d){ const D=S.draft, a=D.entries, i=EE.i, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]];
+  const mv=k=>k===i?j:k===j?i:k; if(Timer.ei!=null) Timer.ei=mv(Timer.ei); if(D.autoNext!=null) D.autoNext=mv(D.autoNext);   // le repos en cours suit son exercice
+  D.cur=EE.i=j; EE.ch=true; save(); eeUp(); }
 // Séance modifiée = exercices différents du programme (ajout, retrait, remplacement hors alternative prévue) ou fourchette/repos changés
 function isModified(d, entries){
   const plan=S.program[d.session]; if(!plan) return false;
@@ -2061,20 +2075,21 @@ function isModified(d, entries){
   return used.size!==plan.length;
 }
 const sessName = s => (s.session==="Libre"?"Séance libre":s.session) + (s.modified?" – modifiée":"");
-function removeEntry(i){ if(confirm("Retirer cet exercice de la séance ?")){ S.draft.entries.splice(i,1); S.draft.cur=Math.min(S.draft.cur,S.draft.entries.length); save(); render(); } }
+async function removeEntry(i){ const e=S.draft.entries[i], n=e.sets.filter(s=>s.done).length;
+  if(await ask("Retirer l'exercice ?",`${e.ex} sort de cette séance${n?`, avec ${n>1?`ses ${n} séries validées`:"sa série validée"}`:""}. Ton programme ne change pas.`,"Retirer")){ S.draft.entries.splice(i,1); S.draft.cur=Math.min(S.draft.cur,S.draft.entries.length); save(); render(); } }
 function addExercise(){
   pickExercise("Ajouter un exercice","",ex=>{ if(!ex) return;
     let p=null; for(const s of S.rotation){ p=(S.program[s]||[]).find(l=>l.ex===ex); if(p) break; }
     const l=p?{...p}:{ex, sets:3, rmin:8, rmax:12, start:null, rest:S.settings.rest, reglages:"", alt:"", notes:""};
     S.draft.entries.push(entryFromLine(l)); S.draft.cur=S.draft.entries.length-1; save(); render(); });
 }
-function finishSession(){
+function finishSession(ok){   // rester synchrone : app7.js l'enveloppe pour publier l'activité ; après la confirmation, on la rappelle avec ok
   const d=S.draft;
   const entries = d.entries.map(e=>({ex:e.ex, rir:e.rir===""?null:num(e.rir), notes:e.notes||"",
     sets:e.sets.filter(s=>num(s.r)>0).map(s=>({w:num(s.w)||0, r:num(s.r)}))})).filter(e=>e.sets.length);
-  if(!entries.length){ if(confirm("Aucune série remplie. Abandonner la séance ?")) cancelSession(true); return; }
+  if(!entries.length){ ask("Abandonner la séance ?","Aucune série n'est remplie : il n'y a rien à enregistrer.","Abandonner",{no:"Continuer"}).then(y=>y&&cancelSession(true)); return; }
   const empty = d.entries.reduce((a,e)=>a+e.sets.filter(s=>!(num(s.r)>0)).length,0);
-  if(empty && !confirm(`${empty} série(s) sans reps ne seront pas enregistrées. Continuer ?`)) return;
+  if(empty && ok!==true){ ask("Enregistrer la séance ?",empty>1?`${empty} séries sans reps ne seront pas enregistrées.`:"1 série sans reps ne sera pas enregistrée.","Enregistrer",{soft:true,no:"Retour"}).then(y=>y&&finishSession(true)); return; }
   const old = d.id ? S.log.find(x=>x.id===d.id)||{} : {};
   const X0 = typeof xpCompute==="function" ? xpCompute() : null;
   const rec = {id:d.id||uid(), date:d.date, session:d.session, modified:isModified(d,entries), notes:d.notes||"", entries, created:d.id?old.created||Date.now():Date.now()};
@@ -2099,8 +2114,9 @@ function finishSession(){
   if(typeof fxEnd==="function") fxEnd(d,show); else show();
   if(typeof socProfSync==="function") socProfSync();
 }
-function cancelSession(force){
-  if(force || confirm(S.draft.id?"Annuler les modifications ?":"Abandonner la séance en cours ? Les séries saisies seront perdues.")){
+async function cancelSession(force){ const n=S.draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  if(force || await (S.draft.id?ask("Abandonner les modifications ?","La séance restera comme avant.","Abandonner",{no:"Continuer"})
+    :ask("Abandonner la séance ?",n>1?`Tes ${n} séries validées seront perdues.`:n?"Ta série validée sera perdue.":"Aucune série n'est validée.","Abandonner",{no:"Continuer"}))){
     S.draft=null; save(); Timer.stop(); keepAwake(false); document.body.style.cssText=""; render();
   }
 }
@@ -2185,7 +2201,7 @@ function showStretchLog(id){
     <div class="small muted" style="margin-top:10px">${x.steps<x.total?"Routine arrêtée avant la fin.":"Routine terminée."} Les étirements ne comptent ni dans tes séances ni dans tes stats de muscu.</div>
     <button class="btn danger block" style="margin-top:16px" onclick="delStretchLog('${x.id}')">${ic("trash")} Supprimer</button>`,{style:svars(x.routine)});
 }
-function delStretchLog(id){ if(!confirm("Supprimer cette routine d'étirements de ton historique ?")) return; S.stretch.log=S.stretch.log.filter(x=>x.id!==id); save(); closeModal(); render(); toast("Étirements supprimés"); }
+async function delStretchLog(id){ if(!await ask("Supprimer ces étirements ?","Ils seront retirés de ton historique.","Supprimer")) return; S.stretch.log=S.stretch.log.filter(x=>x.id!==id); save(); closeModal(); render(); toast("Étirements supprimés"); }
 function sumHtml(sets){
   const v=sets.filter(s=>num(s.r)>0); if(!v.length) return ""; const mx=Math.max(...v.map(s=>num(s.w)||0)), w0=num(v[0].w)||0;
   if(v.every(s=>(num(s.w)||0)===w0)) return (w0?fmt(w0,2)+" kg × ":"")+v.map(s=>s.r).join(" / ");
@@ -2210,7 +2226,7 @@ function sessMenuH(id){ const s=S.log.find(x=>x.id===id);
     <label class="mrow" style="margin:0">${ic("calEv")}<span class="grow">Changer la date</span><input type="date" value="${s.date}" style="width:auto;padding:6px 8px;font-size:14px" onchange="chgDate('${id}',this.value)"></label>
     ${rowBtn("trash","Supprimer la séance",`delSession('${id}')`,"",true)}</div>`,{style:cvars(typeOf(s.session))}); }
 function chgDate(id,v){ const s=S.log.find(x=>x.id===id); if(!s||!v) return; s.date=v; invalidate(); save(); closeModal(); render(); showSession(id); toast("Date modifiée"); }
-function delSession(id){ if(confirm("Supprimer définitivement cette séance ?")){ S.log=S.log.filter(x=>x.id!==id); invalidate(); save(); closeModal(); render(); toast("Séance supprimée"); } }
+async function delSession(id){ if(await ask("Supprimer la séance ?","Elle sera effacée de ton historique, sans retour possible.","Supprimer")){ S.log=S.log.filter(x=>x.id!==id); invalidate(); save(); closeModal(); render(); toast("Séance supprimée"); } }
 
 /* Modification d'une séance passée, dans la fenêtre */
 let HE=null;
@@ -2576,9 +2592,9 @@ function dupSession(i){
   const old=S.rotation[i]; let n=old+" (copie)"; while(S.program[n]) n+="'";
   S.program[n]=JSON.parse(JSON.stringify(S.program[old])); S.rotation.splice(i+1,0,n); if(S.scolors&&S.scolors[old]) S.scolors[n]=S.scolors[old]; sub.prog=n; save(); render();
 }
-function delSessionType(i){
+async function delSessionType(i){
   if(S.rotation.length<=1){ toast("Il faut garder au moins une séance"); return; }
-  if(!confirm(`Supprimer la séance « ${S.rotation[i]} » du programme ? (l'historique est conservé)`)) return;
+  if(!await ask(`Supprimer ${S.rotation[i]} ?`,"La séance sort du programme. Ton historique est conservé.","Supprimer")) return;
   delete S.program[S.rotation[i]]; S.rotation.splice(i,1); sub.prog=S.rotation[0]; sub.programme=""; save(); closeModal(); render();
 }
 let LE=null;
@@ -2608,7 +2624,7 @@ function saveLine(k,i){
   if(i>=0) S.program[sess][i]=l; else S.program[sess].push(l);
   LE=null; save(); closeModal(); render(); toast("Programme mis à jour");
 }
-function delLine(k,i){ const sess=S.rotation[k]; if(confirm("Retirer cet exercice de la séance ? (l'historique est conservé)")){ S.program[sess].splice(i,1); LE=null; save(); closeModal(); render(); } }
+async function delLine(k,i){ const sess=S.rotation[k]; if(await ask("Retirer l'exercice ?",`Il sort de ${sess} dans ton programme. Ton historique est conservé.`,"Retirer")){ S.program[sess].splice(i,1); LE=null; save(); closeModal(); render(); } }
 
 /* Étirements (programme) : même présentation que Séances, avec des routines */
 function vStretchProg(){
@@ -2645,7 +2661,7 @@ function dupRoutine(r){ let n=r+" (copie)"; while(S.stretch.routines[n]) n+="'";
   if(S.stretch.colors&&S.stretch.colors[r]) S.stretch.colors[n]=S.stretch.colors[r]; sub.ropen=n; save(); render(); }
 function renameRoutineUI(r){ nameSheet("Renommer la routine",r,"",n=>{ if(n===r) return; if(S.stretch.routines[n]){ toast("Ce nom existe déjà"); return; }
   const o={}; for(const k of Object.keys(S.stretch.routines)) o[k===r?n:k]=S.stretch.routines[k]; S.stretch.routines=o; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=n; if(S.stretch.colors&&S.stretch.colors[r]){ S.stretch.colors[n]=S.stretch.colors[r]; delete S.stretch.colors[r]; } sub.ropen=n; save(); render(); }); }
-function delRoutine(r){ if(!confirm("Supprimer cette routine ?")) return; delete S.stretch.routines[r]; if(S.stretch.colors) delete S.stretch.colors[r]; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=""; sub.programme=""; save(); closeModal(); render(); }
+async function delRoutine(r){ if(!await ask(`Supprimer ${r} ?`,"La routine et ses étapes seront effacées.","Supprimer")) return; delete S.stretch.routines[r]; if(S.stretch.colors) delete S.stretch.colors[r]; for(const k in S.stretch.link) if(S.stretch.link[k]===r) S.stretch.link[k]=""; sub.programme=""; save(); closeModal(); render(); }
 function addRoutine(){ nameSheet("Nouvelle routine","","Après Full body, Matin…",n=>{ if(S.stretch.routines[n]){ toast("Ce nom existe déjà"); return; } S.stretch.routines[n]=[]; sub.ropen=n; save(); render(); }); }
 let SE=null;
 function editStretch(r,i){
@@ -2746,10 +2762,10 @@ function saveEx(i){
   } else S.exercises.push(e);
   invalidate(); save(); closeModal(); render(); toast("Exercice enregistré");
 }
-function delEx(i){
+async function delEx(i){
   const n=S.exercises[i].name;
   if(Object.values(S.program).some(a=>a.some(l=>l.ex===n))){ toast("Retire-le d'abord des séances du programme"); return; }
-  if(confirm(`Supprimer « ${n} » de la bibliothèque ? (l'historique est conservé)`)){ S.exercises.splice(i,1); save(); closeModal(); render(); }
+  if(await ask("Supprimer l'exercice ?",`${n} sort de la bibliothèque. Ton historique est conservé.`,"Supprimer")){ S.exercises.splice(i,1); save(); closeModal(); render(); }
 }
 
 /* =====================================================================
@@ -2822,7 +2838,7 @@ function bodyWheel(){
   const m=BODY_M.find(x=>x[0]===BM), el=$("#wB"); if(!el) return;
   const span=BM==="weight"?15:25, lo=Math.max(m[3],Math.round(BV-span)), hi=Math.round(BV+span), vals=[];
   for(let v=lo; v<=hi+1e-9; v+=m[3]) vals.push(Math.round(v*10)/10); if(!vals.some(v=>Math.abs(v-BV)<1e-9)){ vals.push(Math.round(BV*10)/10); vals.sort((a,b)=>a-b); }
-  WB=wheel(el, vals, 72, {fmt:v=>fmt(v,1), onChange:v=>{ BV=v; }, onTapCenter:()=>{ const v=num(prompt(`${m[1]} (${m[2]})`,fmt(BV,1))); if(v!==null&&v>0){ BV=Math.round(v*10)/10; bodyWheel(); } }});
+  WB=wheel(el, vals, 72, {fmt:v=>fmt(v,1), onChange:v=>{ BV=v; }, onTapCenter:async()=>{ const v=num(await askVal(`${m[1]} (${m[2]})`,fmt(BV,1),{mode:"decimal"})); if(v!==null&&v>0){ BV=Math.round(v*10)/10; bodyWheel(); } }});
   requestAnimationFrame(()=>WB.to(BV));
 }
 function bodySave(){ const x={id:uid(),date:$("#bDate").value||todayStr()}; x[BM]=Math.round(BV*10)/10; S.body.push(x); save(); closeTop(); toast("Mesure enregistrée");
@@ -2858,9 +2874,10 @@ function goalSheet(){ const g=S.settings.goalWeight; BV=g||Math.round((bodyCur("
     <div class="wheel" id="wB" style="margin-top:14px"></div>
     <div class="row" style="margin-top:16px">${g?`<button class="btn danger" style="flex:1" onclick="S.settings.goalWeight=null;save();closeTop();bodyDetail('weight',true)">Retirer</button>`:""}<button class="btn main" style="flex:1.5;font-size:16px" onclick="S.settings.goalWeight=Math.round(BV*10)/10;save();closeTop();bodyDetail('weight',true)">Enregistrer</button></div>`,{style:"--wbg:var(--sheet2)"});
   requestAnimationFrame(()=>setTimeout(bodyWheel,0)); }
-function delBody(id,k){ if(confirm("Supprimer cette mesure ?")){ S.body=S.body.filter(x=>x.id!==id); save(); bodyDetail(k||BM,true); } }
+async function delBody(id,k){ if(await ask("Supprimer la mesure ?","","Supprimer")){ S.body=S.body.filter(x=>x.id!==id); save(); bodyDetail(k||BM,true); } }
 function setS(k,v){ S.settings[k]=v; save(); }
 let OBJ_L=null;
+async function objReset(){ if(await ask("Tout remettre au niveau ?","Tes ajustements par groupe seront effacés.","Remettre")){ S.targets={}; save(); objRender(); } }
 function objSheet(){ OBJ_L=openSheet("",{onClose:render}); objRender(); }
 function objRender(){
   const st=S.settings, L=OBJ_L; if(!L||!LAYERS.includes(L)) return;
@@ -2875,7 +2892,7 @@ function objRender(){
     <div class="gl" style="overflow:hidden">${groupList().map(g=>{ const t=targetOf(g), mem=groupMembers(g);
       return `<button class="mrow" style="padding:11px 12px" data-g="${esc(g)}" onclick="groupTSheet(this.dataset.g)"><span class="grow">${esc(g)}${mem.length>1?`<div class="tiny muted" style="font-weight:500">${mem.map(esc).join(" · ")}</div>`:""}</span>
         ${isCustomT(g)?'<span class="chip c">perso</span>':""}<b style="font-size:15px;${t?"":"color:var(--muted);font-weight:600"}">${t?`${t[0]}–${t[1]}`:"non suivi"}</b>${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>
-    ${anyC?`<button class="btn block" style="margin-top:10px" onclick="if(confirm('Effacer tes ajustements et reprendre les valeurs du niveau ?')){S.targets={};save();objRender();}">Tout remettre au niveau</button>`:""}
+    ${anyC?`<button class="btn block" style="margin-top:10px" onclick="objReset()">Tout remettre au niveau</button>`:""}
     <div class="lb"><span>Poids d'un muscle secondaire</span><b id="oSecv">${fmt(st.secW,2)}</b></div><div class="wheel" id="oSec"></div>
     <div class="tiny muted" style="margin-top:6px">Une série de développé couché compte 1 pour les pecs et ${fmt(st.secW,2)} pour les triceps. Les portions (pec haut, grand dorsal…) s'additionnent dans leur groupe.</div>`);
   mountWheel("oW",[...Array(14)].map((_,k)=>k+1),st.objWeek,v=>v,v=>{ setS("objWeek",v); $("#oWv").textContent=v; },58);
@@ -2951,21 +2968,21 @@ function exportCSV(){
   shareOrDownload(`hype-journal-${todayStr()}.csv`, "\ufeff"+rows.map(r=>r.map(q).join(";")).join("\n"), "text/csv");
 }
 function importJSON(file){ if(!file) return; const rd=new FileReader(); rd.onload=()=>importText(rd.result); rd.readAsText(file); }
-function importText(txt){
+async function importText(txt){
   let d; try{ d=JSON.parse(txt); }catch(e){ toast("Fichier invalide"); return; }
   if(!d||!d.program||!Array.isArray(d.log)){ toast("Ce n'est pas une sauvegarde de l'appli"); return; }
-  if(!confirm(`Restaurer cette sauvegarde (${d.log.length} séances) ? Les données actuelles seront remplacées.`)) return;
+  if(!await ask("Restaurer la sauvegarde ?",`Elle contient ${d.log.length} séances. Les données actuelles seront remplacées.`,"Restaurer")) return;
   delete d.exportedAt; localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); closeModal(); render(); toast("Sauvegarde restaurée");
 }
-function resetProgram(){
-  if(!confirm("Remettre le programme et la bibliothèque d'origine ? Ton historique est conservé.")) return;
+async function resetProgram(){
+  if(!await ask("Remettre le programme d'origine ?","Tes changements de programme seront perdus. Ton historique est conservé.","Remettre")) return;
   const d=defaultState(); S.program=d.program; S.rotation=d.rotation;
   d.exercises.forEach(e=>{ if(!S.exercises.some(x=>x.name===e.name)) S.exercises.push(e); });
   save(); closeModal(); render(); toast("Programme d'origine remis");
 }
-function resetAll(){
-  if(!confirm("Tout effacer (historique, programme, mesures) ? Pense à exporter une sauvegarde avant.")) return;
-  if(!confirm("Vraiment tout effacer ? C'est définitif.")) return;
+async function resetAll(){
+  if(!await ask("Tout effacer ?","Historique, programme et mesures. Pense à exporter une sauvegarde avant.","Continuer")) return;
+  if(!await ask("Vraiment tout effacer ?","C'est définitif, tu ne pourras pas revenir en arrière.","Tout effacer")) return;
   S=defaultState(); save(); invalidate(); closeModal(); render(); toast("Données effacées");
 }
 function aideSheet(){
@@ -2974,7 +2991,7 @@ function aideSheet(){
     <p>1. Onglet <b>Séance</b> : la prochaine séance de ta rotation est affichée en grand. Touche son nom pour en choisir une autre, puis <b>Commencer</b>.</p>
     <p>2. Les exercices défilent sur le côté. En haut : temps écoulé, temps restant estimé et une barre par exercice (touche-la pour sauter à un exercice).</p>
     <p>3. Touche la capsule d'une série : choisis les reps et la charge avec les carrousels (touche la valeur au centre pour la taper), puis <b>Valider</b>. Le repos démarre. Une capsule jaune = charge baissée sur cette série.</p>
-    <p>4. Le bouton <b>•••</b> d'un exercice : alternative, modifier (remplacer, fourchette, repos, ordre), ajouter ou retirer une série, RIR et notes.</p>
+    <p>4. Le bouton <b>•••</b> d'un exercice : modifier (séries, reps, repos, ordre), remplacer, RIR et note, retirer. L'alternative a son bouton sous le nom.</p>
     <p>5. Dernière page : notes, date, <b>Terminer et enregistrer</b>. Si tu fermes l'appli en cours de route, la séance est gardée.</p>
     <h3>Le conseil (double progression)</h3>
     <p>Tant que toutes tes séries ne sont pas en haut de la fourchette, garde la charge et ajoute des reps. Quand c'est le cas, l'appli te propose de monter du pas de l'exercice. Une série sous le minimum : elle te propose de baisser (sauf si seule la dernière série rate d'1 rep).</p>
@@ -3674,8 +3691,8 @@ async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _f
    <button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center;margin-top:8px" onclick="backupChoose('local')"><span style="font-size:24px;color:var(--c)">${ic("barbell")}</span><span class="grow"><b>Celle de ce téléphone</b><span class="tiny muted" style="display:block">${S.log.length} séances</span></span>${ic("chevR","color:var(--muted)")}</button>
    <div class="tiny muted" style="text-align:center;margin-top:12px;line-height:1.45">Celle que tu ne gardes pas sera remplacée.<br>Pour être tranquille, exporte d'abord une sauvegarde (Réglages › Sauvegarde).</div></div>`,{locked:true,soc:"keep"}); }
 async function backupChoose(k){ const me=SOC.user.uid;
-  if(k==="local"){ if(!confirm("Garder les données de ce téléphone et remplacer celles du compte ?")) return; SL.choice=me; slSave(); closeModal(); await socPushNow(true).catch(e=>toast(socErr(e))); toast("Données du téléphone gardées"); return; }
-  if(!confirm("Remplacer les données de ce téléphone par celles du compte ?")) return;
+  if(k==="local"){ if(!await ask("Garder ce téléphone ?","Les données du compte seront remplacées par celles de ce téléphone.","Garder")) return; SL.choice=me; slSave(); closeModal(); await socPushNow(true).catch(e=>toast(socErr(e))); toast("Données du téléphone gardées"); return; }
+  if(!await ask("Garder le compte ?","Les données de ce téléphone seront remplacées par celles du compte.","Remplacer")) return;
   try{ const m=await _fb.get("backups/"+me); let t=""; for(let i=0;i<m.n;i++){ const p=await _fb.get(`backups/${me}/parts/${i}`); t+=p?p.s:""; }
     const d=JSON.parse(t); if(!d||!d.program||!Array.isArray(d.log)) throw {msg:"Sauvegarde illisible"};
     localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); SL.choice=me; SL.hash=hashStr(JSON.stringify(S)); SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
@@ -3777,7 +3794,7 @@ function friendMenu(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid); if(!f)
    <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',true)">${ic("minus")}<span class="grow">Bloquer</span></button></div>
    <div class="tiny muted" style="margin-top:10px;line-height:1.45">Bloquer : il ne pourra plus t'envoyer de demande. Il n'est pas prévenu.</div>`); }
 async function friendRemove(uid,block){ const f=(SOC.friends||[]).find(x=>x.uid===uid), me=SOC.user.uid;
-  if(!confirm(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`)) return;
+  if(!await ask(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`,block?"Cette personne ne pourra plus t'envoyer de demande. Elle n'est pas prévenue.":"Vous ne verrez plus vos activités.",block?"Bloquer":"Retirer")) return;
   try{ const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
     await _fb.batch(ops); closeModal(); SOC.friends=(SOC.friends||[]).filter(x=>x.uid!==uid); go("plus","amis"); toast(block?"Bloqué":"Ami retiré"); }catch(e){ toast(socErr(e)); } }
 
@@ -3786,9 +3803,9 @@ function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
   const u=SOC.user, e=u?u.email:"";
   return `<div class="sec">Compte</div><div class="gl" style="overflow:hidden">
     ${plusRow("cloud","#5EE6FF","Sauvegarde automatique",SL.lastUp?agoTxt(SL.lastUp):"","socPushNow(true).then(()=>{toast('Sauvegardé');render()}).catch(e=>toast(socErr(e)))")}
-    ${plusRow("logout","#fff","Se déconnecter",esc(e.length>22?e.slice(0,20)+"…":e),"if(confirm('Se déconnecter ? Tes données restent sur ce téléphone.'))socSignOut()")}
+    ${plusRow("logout","#fff","Se déconnecter",esc(e.length>22?e.slice(0,20)+"…":e),"ask('Se déconnecter ?','Tes données restent sur ce téléphone.','Déconnecter').then(y=>y&&socSignOut())")}
     ${plusRow("trash","#FF6B6B","Supprimer mon compte","","socDelete()")}</div>`; }
-async function socDelete(){ if(!SOC.user) return; if(!confirm("Supprimer ton compte HYPE ? Ton profil, tes amis et ta sauvegarde en ligne seront effacés. Les données de ce téléphone sont gardées.")) return;
+async function socDelete(){ if(!SOC.user) return; if(!await ask("Supprimer ton compte ?","Ton profil, tes amis et ta sauvegarde en ligne seront effacés. Les données de ce téléphone sont gardées.","Supprimer")) return;
   const me=SOC.user.uid, p=SOC.prof||{};
   try{ const fr=await _fb.list(`users/${me}/friends`).catch(()=>[]), m=await _fb.get("backups/"+me).catch(()=>null), ops=[];
     fr.forEach(x=>{ ops.push({p:`users/${me}/friends/${x.id}`}); ops.push({p:`users/${x.id}/friends/${me}`}); });
@@ -3860,13 +3877,13 @@ function motivPersoHtml(uid){ const P=S.motivPerso||[];
 function motivAdd(){ const i=$("#mvNew"), t=(i&&i.value||"").replace(/\s+/g," ").trim().slice(0,80); if(!t) return;
   S.motivPerso=S.motivPerso||[]; if(!S.motivPerso.includes(t)) S.motivPerso.unshift(t); S.motivPerso=S.motivPerso.slice(0,20); save();
   const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
-function motivDel(i){ if(!confirm("Supprimer cette phrase ?")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
+async function motivDel(i){ if(!await ask("Supprimer la phrase ?",(S.motivPerso||[])[i],"Supprimer")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
 async function motivSend(uid,tab,i,b){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i]; if(!msg) return; b.disabled=true; b.style.opacity=.6;
   try{ if(!socOn()) await socStart(); if(!socOn()) throw {code:"unavailable"}; const me=SOC.user.uid, now=Date.now();
     await _fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:SOC.prof.name,kind:"motiv",msg});
     closeModal(); toast("Message envoyé"); notify("ping",[uid],SOC.prof.name,msg); }
   catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
-async function unblock(uid){ if(!confirm("Débloquer ce compte ? Il pourra de nouveau t'envoyer une demande d'ami.")) return;
+async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true})) return;
   try{ await _fb.del(`users/${SOC.user.uid}/blocked/${uid}`); SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); render(); toast("Débloqué"); }catch(e){ toast(socErr(e)); } }
 
 /* ---------- Notifications (Cloudflare Worker « hype-push » + Web Push) ---------- */
@@ -3887,7 +3904,7 @@ async function pushEnable(){ if(!socOn()) return;
   render(); }
 async function pushDisable(){ try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); await pushPost("/unsub",{dev:SL.dev}); }catch(e){}
   delete SL.push; slSave(); toast("Notifications désactivées"); render(); }
-function pushToggle(){ const st=pushState(); if(st==="on"){ if(confirm("Ne plus recevoir de notifications sur ce téléphone ?")) pushDisable(); }
+function pushToggle(){ const st=pushState(); if(st==="on"){ ask("Couper les notifications ?","Tu n'en recevras plus sur ce téléphone.","Couper").then(y=>y&&pushDisable()); }
   else if(st==="denied") toast("Bloquées : Réglages de l'iPhone › Notifications › HYPE"); else pushEnable(); }
 // l'abonnement peut changer : on le renvoie de temps en temps
 function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>3*86400e3) pushSubscribe().catch(()=>{}); }
@@ -5758,7 +5775,7 @@ async function scanOpen(){
   if(!det){ try{ det=await zxingDet(); }catch(e){} if(!SC) return; }   // iPhone : Safari ne lit pas les codes, lecteur intégré (appli/zxing.js)
   if(!det){ scanFail("Ce téléphone ne sait pas lire les codes-barres avec la caméra. Tape le numéro sous le code."); return; }
   const loop=async()=>{ if(!SC||!SC.st) return;
-    try{ if(v.readyState>=2){ const r=await det.detect(v); const c=r&&r[0]&&String(r[0].rawValue||"").replace(/\D/g,""); if(c&&c.length>=8){ if(navigator.vibrate) navigator.vibrate(30); scanGot(c); return; } } }catch(e){}
+    try{ if(v.readyState>=2){ const r=await det.detect(v); const c=r&&r[0]&&String(r[0].rawValue||"").replace(/\D/g,""); if(c&&c.length>=8&&SC&&LAYERS[LAYERS.length-1]===SC.L){ if(navigator.vibrate) navigator.vibrate(30); scanGot(c); return; } } }catch(e){}
     SC.t=setTimeout(loop,180); };
   loop(); }
 // Lecteur zxing-wasm chargé à la demande, avec son .wasm servi par l'appli (pas de CDN) ; même interface que BarcodeDetector
@@ -5771,7 +5788,7 @@ async function zxingDet(){ if(!window.ZXingWASM) await loadScript("zxing.js");
     return r.filter(x=>x.isValid).map(x=>({rawValue:x.text})); }}; }
 function scanStop(){ if(!SC) return; clearTimeout(SC.t); if(SC.st) SC.st.getTracks().forEach(t=>t.stop()); SC=null; }
 function scanFail(msg){ if(!SC) return; const t=SC.L.el.querySelector(".fsct"); if(t) t.innerHTML=esc(msg); }
-function scanManual(){ const c=prompt("Numéro sous le code-barres (8 à 14 chiffres)"); const d=String(c||"").replace(/\D/g,""); if(d.length<8) return; scanGot(d); }
+async function scanManual(){ const c=await askVal("Numéro du code-barres","",{text:"8 à 14 chiffres, sous les barres.",mode:"numeric"}); const d=String(c||"").replace(/\D/g,""); if(d.length<8) return; scanGot(d); }
 async function scanGot(code){ if(SC) closeLayer(SC.L); scanStop(); const f=F_(), k="c"+code;
   if(f.foods[k]){ qtyOpen(k,true); return; }
   toast("Recherche du produit…");
@@ -5848,7 +5865,7 @@ function suppCatTog(n){ const f=F_(), i=f.supps.findIndex(s=>s.n===n);
   if(i>=0) f.supps.splice(i,1);
   else { const c=SUPCAT.find(x=>x[0]===n)||[n,"",""," matin"]; f.supps.push({id:uid(),n,dose:c[2]||"",mom:(c[3]||"matin").trim(),days:c[3]==="apres"||c[3]==="avant"?"train":"all",prot:c[4]||0,kcal:c[5]||0,rem:""}); }
   save(); if(FS&&FS.L&&LAYERS.includes(FS.L)) setSheet(FS.L,suppCatHtml()); foodRefresh(); suppRemSync(); }
-function suppOther(){ const n=(prompt("Nom du complément")||"").trim(); if(!n) return; if(F_().supps.some(s=>s.n===n)){ toast("Déjà dans ta liste"); return; } suppCatTog(n); }
+async function suppOther(){ const n=(await askVal("Nom du complément",""))||""; if(!n) return; if(F_().supps.some(s=>s.n===n)){ toast("Déjà dans ta liste"); return; } suppCatTog(n); }
 let FSE=null;
 function suppEdit(id){ const s=F_().supps.find(x=>x.id===id); if(!s) return; FSE={s,L:null}; FSE.L=openSheet(suppEditHtml()); }
 function suppEditHtml(){ const s=FSE.s, ch=(k,v,l)=>`<button class="fchip${s[k]===v?" on":""}" onclick="FSE.s.${k}='${v}';suppEditSave(1)">${l}</button>`;
@@ -5868,7 +5885,7 @@ function remHint(){ if(typeof pushState!=="function") return ""; const st=pushSt
   if(st==="on"&&socOn()) return "";
   return `<div class="tiny muted" style="margin:6px 4px 0;line-height:1.4">${!socOn()?"Les rappels demandent un compte (onglet Social) et les notifications activées.":st==="unsupported"?"Sur iPhone, ajoute l'appli à l'écran d'accueil pour recevoir les rappels.":"Active les notifications dans Réglages pour recevoir les rappels."}</div>`; }
 function suppEditSave(redraw){ save(); if(redraw) setSheet(FSE.L,suppEditHtml()); foodRefresh(); suppRemSync(); }
-function suppDel(){ const f=F_(); if(!confirm(`Retirer ${FSE.s.n} de tes compléments ?`)) return; f.supps=f.supps.filter(s=>s!==FSE.s); save(); closeLayer(FSE.L); foodRefresh(); suppRemSync(); }
+async function suppDel(){ const f=F_(); if(!await ask(`Retirer ${FSE.s.n} ?`,"Il ne sera plus dans tes compléments.","Retirer")) return; f.supps=f.supps.filter(s=>s!==FSE.s); save(); closeLayer(FSE.L); foodRefresh(); suppRemSync(); }
 
 /* ---------- Rappels des compléments : envoyés au Worker (réveil « RestTimer », instance à part) ---------- */
 let _remSent="", _remT=null;
