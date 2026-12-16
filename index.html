@@ -557,7 +557,8 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .halt{position:absolute;right:16px;top:14px;font-size:13px;font-weight:700;background:rgba(0,0,0,.12);border:0;border-radius:99px;padding:6px 11px;color:inherit}
 .hnm{display:block;background:none;border:0;padding:0;margin:4px 0 2px;padding:2px .08em 8px 0;color:inherit;font-weight:800;font-size:56px;letter-spacing:-.06em;line-height:1;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hmeta{font-size:15px;font-weight:700;opacity:.8}.hmeta button{background:none;border:0;padding:0;color:inherit;font:inherit}
-.hgo{display:block;width:100%;margin-top:16px;background:rgba(0,0,0,.86);color:#fff;border:0;border-radius:99px;padding:15px;font-size:18px;font-weight:800}
+.hgo{position:relative;overflow:hidden;isolation:isolate;display:block;width:100%;margin-top:16px;background:rgba(0,0,0,.86);color:#fff;border:0;border-radius:99px;padding:15px;font-size:18px;font-weight:800}
+.hfill{position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.26);will-change:transform}
 .hgo:active,.ffab:active,.fpill:active{transform:scale(.97)}
 .hsub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:10px 4px 0}
 .hsub b{color:#fff;font-weight:700}.hsub button{background:none;border:0;padding:0;color:var(--muted);font:inherit;display:inline-flex;align-items:center;gap:3px}
@@ -763,8 +764,8 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .sp-live .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--good)}
 .sp-live .h i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px rgba(74,222,128,.2)}
 .sp-lr{display:flex;align-items:center;gap:12px;margin-top:12px}
-.sp-lr .av{position:relative;flex:none;display:block}.sp-lr .av:after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--good)}
-.sp-lr .t{flex:1;min-width:0}.sp-lr .t b{display:block;font-size:15.5px}.sp-lr .t span{font-size:12.5px;color:#cfe9d6}
+.sp-lr .av{flex:none;display:block}
+.sp-lr .t{flex:1;min-width:0}.sp-lr .t b{display:block;font-size:15.5px}.sp-lr .t span{display:block;font-size:12.5px;color:#cfe9d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-lr .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.sp-lr .bar em{display:block;height:100%;background:var(--good)}
 .sp-lr button{flex:none;border:0;border-radius:99px;padding:9px 13px;background:#fff;color:#0b0b10;font:inherit;font-weight:800;font-size:13px}
 .sp-du{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:.5px solid var(--line)}
@@ -1043,7 +1044,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.35";
+const APP_VERSION = "3.36";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1589,7 +1590,7 @@ function drawIn(els,dur=900){ if(!motionOK()) return; [...els].forEach((e,i)=>e.
 const skelRows=(n,av)=>`<div class="skw">${Array.from({length:n},(_,i)=>`<div class="skr">${av?'<i class="sk" style="width:40px;height:40px;border-radius:50%"></i>':""}<div style="flex:1"><i class="sk" style="width:${[62,48,70][i%3]}%;height:13px"></i><i class="sk" style="width:${[38,30,44][i%3]}%;height:10px;margin-top:8px"></i></div></div>`).join("")}</div>`;
 function setSheet(L,html){ L.el.innerHTML=(L.o.nograb?"":'<div class="grab"></div>')+html; }
 function tryClose(L){ if(L.o.guard && !L.o.guard()){ L.el.style.transition="transform .2s"; L.el.style.transform=""; L.bg.style.background=""; return; } closeLayer(L); }
-function closeLayer(L){ const k=LAYERS.indexOf(L); if(k<0) return; LAYERS.splice(k,1); L.bg.remove(); if(L.o.onClose) L.o.onClose(); }
+function closeLayer(L){ const k=LAYERS.indexOf(L); if(k<0) return; LAYERS.splice(k,1); const a=document.activeElement; if(a&&L.bg.contains(a)) a.blur(); L.bg.remove(); if(L.o.onClose) L.o.onClose(); }
 function closeTop(){ if(LAYERS.length) closeLayer(LAYERS[LAYERS.length-1]); }
 function closeModal(){ while(LAYERS.length) closeLayer(LAYERS[LAYERS.length-1]); }
 function modal(html,locked){ closeModal(); return openSheet(html,{locked}); }
@@ -1765,10 +1766,13 @@ function entryFromLine(l, exName){
   const a = advice(line);
   return {ex:line.ex, line:l, rir:"", notes:"", sets:Array.from({length:l.sets||3},()=>({w:wstr(a.w),r:"",done:false}))};
 }
+// moyenne des 5 dernières durées plausibles, sinon temps calculé (45 s par série + repos). Écartées (séance validée trop tard ou trop tôt) :
+// moins de la moitié ou plus du double du temps calculé, puis celles à plus de 35 % de la durée habituelle (médiane)
 function estSession(name){
-  const done=S.log.filter(s=>s.session===name&&s.start&&s.end).slice(-5).map(s=>(s.end-s.start)/60000).filter(m=>m>5&&m<240).sort((a,b)=>a-b);
-  if(done.length>=2) return Math.round(done[Math.floor(done.length/2)]);
-  const L=S.program[name]||[]; return Math.round(L.reduce((t,l)=>t+(l.sets||3)*(45+(l.rest||S.settings.rest)),0)/60);
+  const calc=(S.program[name]||[]).reduce((t,l)=>t+(l.sets||3)*(45+(l.rest||S.settings.rest)),0)/60;
+  const D=S.log.filter(s=>s.session===name&&s.start&&s.end).map(s=>(s.end-s.start)/60000).filter(m=>m>=calc/2&&m<=calc*2).slice(-10);
+  const med=[...D].sort((a,b)=>a-b)[D.length>>1], ok=D.filter(m=>Math.abs(m-med)<=med*.35).slice(-5);
+  return Math.round(ok.length>=2?ok.reduce((a,b)=>a+b,0)/ok.length:calc);
 }
 function weekStrip(kind){
   const ws=weekStart(todayStr()), today=todayStr(); let n=0;
@@ -1838,8 +1842,13 @@ function showSessionList(){
       ${L.map(x=>`<div class="lrow"><div class="grow"><div class="t" style="font-size:14px">${esc(x.name)}</div><div class="s">${esc(itemLabel(x))}</div></div>${infoBtn(x.name)}</div>`).join("")}`,{style:svars(r)});
   }
 }
-// le son (lent à créer la première fois) attend que la séance soit affichée ; chaque série touchée le déverrouille de toute façon (setTap)
-function startSession(s){ S.draft = newDraft(s); save(); render(); window.scrollTo(0,0); setTimeout(()=>Timer.unlock(),400); }
+function startSession(s){ S.draft = newDraft(s); save(); render(); window.scrollTo(0,0);
+  const v=$("#view"); v.classList.remove("vout-l","vout-r","vin-l","vin-r"); void v.offsetWidth; v.classList.add("vin-r"); }
+// « Commencer » se remplit de gauche à droite ; pendant ce temps on prépare ce qui est lent (son, mannequin 3D) pour que l'écran suivant arrive sans saccade
+function goBtn(b,fn){ if(b.dataset.go) return; if(!motionOK()||!b.animate){ fn(); setTimeout(()=>Timer.unlock(),400); return; }
+  b.dataset.go=1; const f=document.createElement("i"); f.className="hfill"; b.prepend(f);
+  f.animate([{transform:"translateX(-101%)"},{transform:"none"}],{duration:480,easing:"cubic-bezier(.45,.05,.3,1)",fill:"both"}).onfinish=()=>{ if(b.isConnected) fn(); setTimeout(()=>{ f.remove(); delete b.dataset.go; },0); };
+  setTimeout(()=>{ Timer.unlock(); if(S.settings.anim3d!==false) load3D().catch(()=>{}); },50); }
 
 /* =====================================================================
    11. ÉCRAN SÉANCE : en cours (exercices en carrousel)
@@ -1972,9 +1981,11 @@ function vSession(){
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
   let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
     clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); if(Timer.end) Timer.tick(); } sess3DMount(i); },150); },{passive:true});
-  fitCards(); segCur(d.cur); if(Timer.end) Timer.tick(); setTimeout(()=>sess3DMount(d.cur),60);
+  fitCards(); segCur(d.cur); if(Timer.end) Timer.tick();
+  setTimeout(()=>Promise.allSettled($("#view").getAnimations().map(a=>a.finished)).then(()=>sess3DMount(d.cur)),60);   // le mannequin attend que la page soit arrivée
 }
-function fitCards(){ const car=$("#car"), nav=$("#nav"); if(!car||!nav) return; const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-10+window.scrollY*0; if(h>320) car.style.setProperty("--ecH",h+"px"); }
+function fitCards(){ const car=$("#car"), nav=$("#nav"); if(!car||!nav) return; const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-10-window.scrollY;   // place réelle, page remontée en haut (on peut arriver d'un onglet défilé)
+  if(h>320) car.style.setProperty("--ecH",h+"px"); }
 // saut vers un exercice : glissement si voisin, sinon fondu (évite de faire défiler toutes les pages)
 function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); const far=Math.abs(i-Math.round(car.scrollLeft/car.clientWidth))>1; d.cur=i; save(); segCur(i);
   if(!far){ car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); return; }
@@ -3860,7 +3871,7 @@ function pingBtn(rem){ if(!SL.uid||!SL.prof||!rem||!S.draft||S.draft.id||!pingFr
   return `<button class="pingb" aria-label="Ping un ami" onclick="pingSheet()">${ic("send")}</button>`; }
 function pingData(){ const d=S.draft, sets=d.entries.reduce((a,e)=>a+e.sets.filter(x=>!x.done).length,0);
   const sec=remainSecs(d); return {sets, mins:Math.max(1,Math.round(sec/60)), end:Date.now()+sec*1000, session:d.session==="Libre"?"Séance libre":d.session}; }
-const hhmm=t=>{ const d=new Date(t); return `${d.getHours()} h ${pad(d.getMinutes())}`; };
+const hhmm=t=>{ const d=new Date(t); return `${d.getHours()}\u00a0h\u00a0${pad(d.getMinutes())}`; };
 let _pSel=null;
 // la liste d'amis arrive après l'affichage de la séance (réouverture de l'appli) : on ajoute le bouton sans tout redessiner
 function pingBtnRefresh(){ if(view!=="seance"||!S.draft) return; const e=document.querySelector(".endb"), b=document.querySelector(".pingb"), h=pingBtn(remainSecs(S.draft));
@@ -3964,7 +3975,7 @@ function socNotifRow(){ return SL.uid?plusRow("send","#FF5FA2","Notifications",p
 function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushState(), on=st==="on";
   const help=st==="denied"?`Tu les as refusées sur ce téléphone. Pour les réactiver : <b style="color:#fff">Réglages de l'iPhone › Notifications › HYPE › Autoriser</b>, puis rouvre l'appli.`
     :st==="unsupported"?(isStandalone()?"Ton iPhone doit être sous iOS 16.4 ou plus récent.":`Les notifications ne marchent que dans l'appli installée : dans Safari, <b style="color:#fff">Partager › Sur l'écran d'accueil</b>, puis ouvre HYPE depuis l'icône.`)
-    :on?"Les notifications de HYPE sont discrètes : pas de son. Pour qu'elles ne vibrent pas non plus en mode silencieux : Réglages de l'iPhone › Sons et vibrations › Vibrations › « Ne pas lire en mode silencieux » (ce réglage vaut pour toutes les applis).":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
+    :on?"Les notifications de HYPE font vibrer le téléphone. Si ce n'est pas le cas, regarde les réglages du téléphone : sur iPhone, Réglages › Sons et vibrations › Vibrations ; sur Android, les notifications de HYPE (ou de Chrome) ne doivent pas être en « Silencieux ».":"Tu ne reçois rien quand l'appli est fermée. Les pings restent visibles dans Social.";
   setSheet(L,`<h2 style="margin-bottom:18px">Notifications</h2>
    <div class="gl" style="padding:14px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Recevoir les notifications</div><div class="tiny muted" style="margin-top:2px">Fin du repos · pings · demandes d'ami</div></div>
     ${st==="on"||st==="off"?`<button class="tg ${on?"on":""}" onclick="(pushState()==='on'?pushDisable():pushEnable()).then(()=>this.closest('.modal').dispatchEvent(new Event('redraw')))"></button>`:`<span class="tiny muted" style="font-weight:700">${pushLabel()}</span>`}</div></div>
@@ -4004,22 +4015,29 @@ const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform===
 })();
 
 /* ---------- Fin du repos : notification programmée chez Cloudflare (réveil « RestTimer ») ----------
-   Seulement si l'appli n'est pas affichée sur l'onglet Séance (appli fermée, téléphone verrouillé ou autre onglet) :
-   sur l'écran de la séance, c'est le bip et la fenêtre de repos qui préviennent. */
-let _rsSent=0, _rsTok=null, _rsTokAt=0, _rsBody="";
-function restWanted(){ if(pushState()!=="on"||SL.restOff||!SL.uid||!Timer.end||Timer.end<Date.now()+2000) return 0;
-  return document.visibilityState==="visible"&&view==="seance"?0:Timer.end; }
+   Programmée dès le début du repos, appli ouverte : en quittant l'appli, l'iPhone peut la geler avant que l'envoi parte.
+   Si on est encore sur l'écran de la séance 4 s avant la fin, elle est annulée : c'est le bip qui prévient. */
+let _rsSent=0, _rsTok=null, _rsT=0, _rsWait=0;   // _rsSent : heure connue du serveur (0 = rien, NaN = envoi raté)
+const restSeen=()=>document.visibilityState==="visible"&&view==="seance";
+function restWanted(){ if(pushState()!=="on"||SL.restOff||!SL.uid||!Timer.end) return 0;
+  return Timer.end<Date.now()+(restSeen()?4000:2000)?0:Timer.end; }
 function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; if(!e) return "C'est reparti 💪";
   const ni=e.sets.findIndex(x=>!x.done); if(ni>=0) return `Série ${ni+1} · ${e.ex}`; const n=d.entries[Timer.ei+1]; return n?`Exercice suivant · ${n.ex}`:"Dernière série faite : direction le bilan"; }
-// jeton gardé en mémoire : quand l'appli passe en arrière-plan, l'envoi doit partir tout de suite
-function restTok(){ if(!socOn()||!_fb) return; if(Date.now()-_rsTokAt<20*60000&&_rsTok) return; _fb.token().then(t=>{ _rsTok=t; _rsTokAt=Date.now(); restSync(); }).catch(()=>{}); }
-function restSync(){ const at=restWanted(); if(Math.abs(at-_rsSent)<1000) return; if(!_rsTok){ restTok(); return; }
-  _rsSent=at; if(at) _rsBody=restText();
-  try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:_rsBody})}).catch(()=>{ _rsSent=-1; }); }catch(e){ _rsSent=-1; } }
-["start","add","stop"].forEach(k=>{ const f=Timer[k]; Timer[k]=function(){ const r=f.apply(this,arguments); if(k==="start") restTok(); setTimeout(restSync,0); return r; }; });
+function restPost(at){ _rsSent=at; const ko=()=>{ _rsSent=NaN; _rsWait=Date.now()+5000; };
+  try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:at?restText():""})}).then(r=>{ if(!r.ok) ko(); }).catch(ko); }catch(e){ ko(); } }
+const restDiff=()=>{ const at=restWanted(); if(!at&&_rsSent>0&&_rsSent<Date.now()+2000&&!restSeen()) return false; if(!at&&_rsSent<Date.now()) _rsSent=0; return Math.abs(at-_rsSent)<1000?false:{at}; };   // déjà partie : rien à annuler
+function restSync(){ const x=restDiff(); if(!x||!socOn()||!_fb) return;
+  if(document.visibilityState!=="visible"&&_rsTok) return restPost(x.at);      // appli quittée : tout de suite
+  if(_rsT||Date.now()<_rsWait) return;                                        // sinon on regroupe les touches rapides (±15 s) et on reprend un jeton valide
+  _rsT=setTimeout(()=>_fb.token().then(t=>{ _rsTok=t; const y=restDiff(); if(y) restPost(y.at); }).catch(()=>{ _rsWait=Date.now()+5000; }).then(()=>{ _rsT=0; }),300); }
+["start","add","stop","tick"].forEach(k=>{ const f=Timer[k]; Timer[k]=function(){ const r=f.apply(this,arguments); setTimeout(restSync,0); return r; }; });
 // en quittant l'onglet Social, on revient à son accueil la prochaine fois (pas à « Mes amis » ni à la fiche d'un ami)
 go=(f=>function(v){ if(view==="plus"&&v!=="plus") sub.plus=""; const r=f.apply(this,arguments); restSync(); return r; })(go);
-document.addEventListener("visibilitychange",()=>{ restSync(); if(document.visibilityState==="visible") restTok(); });
+document.addEventListener("visibilitychange",restSync);
+// iPhone : après la fermeture du clavier (ou un retour sur l'appli), les éléments fixés en bas restent parfois à la hauteur du clavier. Un pixel de défilement les remet en place.
+if(isIOS){ const fix=()=>setTimeout(()=>{ if(_isField(document.activeElement)||document.hidden) return; const y=window.scrollY, D=$("#dock");
+    window.scrollTo(0,y>0?y-1:1); window.scrollTo(0,y); D.style.display="none"; void D.offsetHeight; D.style.display=""; },350);
+  document.addEventListener("focusout",e=>{ if(_isField(e.target)) fix(); }); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) fix(); }); }
 window.addEventListener("pagehide",restSync);
 
 /* ---------- Réglages : panneau plein écran par-dessus la barre d'onglets, fermé en glissant vers la droite ---------- */
@@ -5104,7 +5122,7 @@ function actSub(a){ return a.t==="up"?`${esc(a.ex)}`:[`${a.n} série${a.n>1?"s":
 function liveHtml(){ const L=(SOC.friends||[]).map(f=>({f,lv:liveOf(f)})).filter(x=>x.lv).sort((a,b)=>a.lv.start-b.lv.start); if(!L.length) return "";
   return `<div class="sp-sec">En séance maintenant <small>${L.length} ami${L.length>1?"s":""}</small></div><div class="sp-live"><div class="h"><i></i>En direct</div>${L.map(({f,lv})=>{
     const since=Math.max(1,Math.round((Date.now()-lv.start)/60000)), pc=lv.end>lv.start?Math.min(100,Math.max(4,100*(Date.now()-lv.start)/(lv.end-lv.start))):50, left=lv.end?Math.round((lv.end-Date.now())/60000):null;
-    return `<div class="sp-lr"><span class="av">${avHtml(f.prof,44)}</span><div class="t"><b>${esc(f.prof.name)}</b><span>${esc(lv.session)} · depuis ${since} min${left>0?` · fini vers ${hhmm(lv.end)}`:""}</span><div class="bar"><em style="width:${pc}%"></em></div></div><button onclick="motivSheet('${esc(f.uid)}')">Motiver</button></div>`; }).join("")}</div>`; }
+    return `<div class="sp-lr"><span class="av">${avHtml(f.prof,44)}</span><div class="t"><b>${esc(f.prof.name)}</b><span>${esc(lv.session)}</span><span>${since} min${left>0?` · fini vers ${hhmm(lv.end)}`:""}</span><div class="bar"><em style="width:${pc}%"></em></div></div><button onclick="motivSheet('${esc(f.uid)}')">Motiver</button></div>`; }).join("")}</div>`; }
 function feedHtml(){ if(!SOC.friends) return `<div class="sp-sec">Activité</div>${frSkel(4)}`; const me=SOC.user.uid, I=[];
   (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); });
   (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
@@ -5961,14 +5979,14 @@ vSeance=(f=>function(){ if(S.draft) return f.apply(this,arguments);
     h+=`<div class="hcard" style="${cvars(typeOf(s))}"><div class="hk">${s===nx?"Prochaine séance":"Séance choisie"}</div><button class="halt" onclick="pickSession()">Changer</button>
       <button class="hnm" onclick="pickSession()">${esc(s==="Libre"?"Séance libre":s)}</button>
       <div class="hmeta num">${s==="Libre"?"Choisis tes exercices":`${estSession(s)} min · <button onclick="showSessionList()">${L.length} exercices ›</button>`}</div>
-      <button class="hgo" onclick="startSession(sub.ssel)">Commencer</button></div>`;
+      <button class="hgo" onclick="goBtn(this,()=>startSession(sub.ssel))">Commencer</button></div>`;
     const ld=last&&last.date, rel=ld===today?"aujourd'hui":ld===addDays(today,-1)?"hier":ld?fdate(ld):"";
     h+=`<div class="hsub"><button onclick="setMode('etir')" aria-label="Passer aux étirements">${ic("swap")}Étirements</button>${last?`<span>Dernière : <b>${esc(sessName(last))}, ${rel}</b></span>`:""}</div>`;
   } else { const r=sub.rsel, items=S.stretch.routines[r]||[];
     h+=`<div class="hcard" style="${svars(r)}"><div class="hk">${r===sug&&nr.s?`${nr.next?"Prochaine, après":"Suggéré après"} ${esc(nr.s)}`:"Routine d'étirements"}</div><button class="halt" onclick="pickRoutine()">Changer</button>
       <button class="hnm" onclick="pickRoutine()">${esc(r||"Aucune routine")}</button>
       <div class="hmeta num">${r?Math.round(stretchSecs(r)/60):0} min · <button onclick="showSessionList()">${items.length} étirements ›</button></div>
-      <button class="hgo" onclick="startStretch(sub.rsel)">Commencer</button></div>
+      <button class="hgo" onclick="goBtn(this,()=>startStretch(sub.rsel))">Commencer</button></div>
       <div class="hsub"><button onclick="setMode('muscu')" aria-label="Passer à la musculation">${ic("swap")}Musculation</button><span>Cette semaine : <b class="num">${nSt}</b></span></div>`; }
   $("#view").innerHTML=h+foodHub();
   const ff=$("#view .ffood"); if(ff&&PAGE_PREV!==PAGE_CUR){ countUp(ff,1100); drawIn(ff.querySelectorAll(".fbar i"),1100); }
