@@ -1039,7 +1039,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.30";
+const APP_VERSION = "3.31";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1189,7 +1189,7 @@ const INFO='<button class="info" aria-label="Fiche" onclick="event.stopPropagati
 const searchBox = (ph, on) => `<div class="search"><input type="search" placeholder="${ph}" oninput="${on}" autocomplete="off"></div>`;
 const DAYS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 
-function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2300); }
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2300); return t; }
 
 /* =====================================================================
    4. CALCULS : perf, records, statuts, conseils
@@ -3862,11 +3862,16 @@ function pingSheet(){ const F=pingFriends(); if(!F.length) return; if(!_pSel||F.
       return `<button class="chip" style="display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border:0;${on?"background:#fff;color:#000":"background:var(--tile);color:#fff"}" onclick="_pSel.has('${esc(f.uid)}')?_pSel.delete('${esc(f.uid)}'):_pSel.add('${esc(f.uid)}');this.closest('.modal').dispatchEvent(new Event('redraw'))">${avHtml(f.prof,26)}${esc(f.prof.name)}</button>`; }).join("")}</div>
     <button class="btn" id="pgGo" style="width:100%;margin-top:18px;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800;${names.length?"":"opacity:.45"}" ${names.length?"":"disabled"} onclick="pingSend()">${lab}</button></div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
-async function pingSend(){ const b=$("#pgGo"), D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return; b.disabled=true; b.style.opacity=.6;
-  try{ if(!socOn()) await socStart(); if(!socOn()) throw {code:"unavailable"}; const me=SOC.user.uid; await _fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:SOC.prof.name,sets:D.sets,mins:D.mins,end:D.end}})));
-    closeModal(); toast(to.length>1?"Ping envoyé à tes amis":"Ping envoyé");
-    notify("ping",to,SOC.prof.name,`Il me reste ${D.sets} série${D.sets>1?"s":""} · fini vers ${hhmm(D.end)}`); }
-  catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
+// envoi à un ami en arrière-plan : la fenêtre se ferme tout de suite, le résultat arrive en bandeau (done vide = silencieux si tout va bien).
+// La notification part en même temps que l'écriture : le Worker vérifie lui-même qu'on est amis. Renvoie true si c'est parti.
+async function sendBg(write, push, done){ if(navigator.onLine===false){ toast("Pas de connexion internet."); return false; }
+  closeModal(); const t=done?toast("Envoi…"):null, slow=setTimeout(()=>toast("Réseau faible, l'envoi continue"),8000);
+  try{ if(!socOn()) await socStart(); if(!socOn()) throw {code:"unavailable"}; const w=write(SOC.user.uid); push(); await w; if(t) t.remove(); if(done) toast(done); return true; }
+  catch(e){ if(t) t.remove(); toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":"Pas envoyé. "+socErr(e)); return false; }
+  finally{ clearTimeout(slow); } }
+function pingSend(){ const D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return;
+  sendBg(me=>_fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:myName(),sets:D.sets,mins:D.mins,end:D.end}}))),
+    ()=>notify("ping",to,myName(),`Il me reste ${D.sets} série${D.sets>1?"s":""} · fini vers ${hhmm(D.end)}`), to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
 function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
   return `<div class="sec">Pings reçus</div>${P.slice(0,5).map(x=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), name=esc(f?f.prof.name:x.name);
     const box=(inner,past)=>`<div class="gl" style="padding:13px 14px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;${nw?"border-color:rgba(94,230,255,.5);background:rgba(94,230,255,.08)":past?"opacity:.55":""}">${avHtml(f?f.prof:{name:x.name},40)}
@@ -3899,11 +3904,8 @@ function motivAdd(){ const i=$("#mvNew"), t=(i&&i.value||"").replace(/\s+/g," ")
   S.motivPerso=S.motivPerso||[]; if(!S.motivPerso.includes(t)) S.motivPerso.unshift(t); S.motivPerso=S.motivPerso.slice(0,20); save();
   const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
 async function motivDel(i){ if(!await ask("Supprimer la phrase ?",(S.motivPerso||[])[i],"Supprimer")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
-async function motivSend(uid,tab,i,b){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i]; if(!msg) return; b.disabled=true; b.style.opacity=.6;
-  try{ if(!socOn()) await socStart(); if(!socOn()) throw {code:"unavailable"}; const me=SOC.user.uid, now=Date.now();
-    await _fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:SOC.prof.name,kind:"motiv",msg});
-    closeModal(); toast("Message envoyé"); notify("ping",[uid],SOC.prof.name,msg); }
-  catch(e){ b.disabled=false; b.style.opacity=1; toast(e.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(e)); } }
+function motivSend(uid,tab,i){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i], now=Date.now(); if(!msg) return;
+  sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"motiv",msg}), ()=>notify("ping",[uid],myName(),msg), "Message envoyé"); }
 async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true})) return;
   try{ await _fb.del(`users/${SOC.user.uid}/blocked/${uid}`); SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); render(); toast("Débloqué"); }catch(e){ toast(socErr(e)); } }
 
@@ -5054,12 +5056,11 @@ function reactSheet(uid,at){ const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts
    <div class="tiny muted" style="margin-top:10px">Réactions rares : 🦍 niveau 15 · 🚀 niveau 22</div>
    <button class="btn white block" style="margin-top:14px" ${sel?"":"disabled"} onclick="reactSend('${esc(uid)}',${+at},this)">${sel?"Envoyer "+sel:"Choisis une réaction"}</button>`);
   L.el.addEventListener("redraw",()=>{ sel=L.el._sel||sel; draw(); }); draw(); }
-async function reactSend(uid,at,b){ const L=b.closest(".modal"), e=L&&L._sel||(SL.myRx||{})[uid+"_"+at]; if(!e) return; b.disabled=true;
-  const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===at), lab=a?(a.t==="up"?`ton ${a.ex} à ${fmt(a.b,1)} kg`:`ta séance ${a.s}`):"ta séance";
-  try{ const me=SOC.user.uid, now=Date.now(); await _fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"react",e,k:at,lab});
-    SL.myRx=SL.myRx||{}; SL.myRx[uid+"_"+at]=e; slSave(); closeModal(); render(); rxConfetti([e],12);
-    notify("react",[uid],myName(),`a réagi ${e} à ${lab}`); }
-  catch(err){ b.disabled=false; toast(err.code==="permission-denied"?"Envoi refusé (vous n'êtes plus amis ?)":socErr(err)); } }
+async function reactSend(uid,at,b){ const L=b.closest(".modal"), k=uid+"_"+at, old=(SL.myRx||{})[k], e=L&&L._sel||old; if(!e) return;
+  const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===at), lab=a?(a.t==="up"?`ton ${a.ex} à ${fmt(a.b,1)} kg`:`ta séance ${a.s}`):"ta séance", now=Date.now();
+  const mark=v=>{ SL.myRx=SL.myRx||{}; if(v) SL.myRx[k]=v; else delete SL.myRx[k]; slSave(); render(); };   // affichée tout de suite, retirée si l'envoi échoue
+  const p=sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"react",e,k:at,lab}), ()=>notify("react",[uid],myName(),`a réagi ${e} à ${lab}`), "");
+  if(navigator.onLine===false) return; mark(e); rxConfetti([e],12); if(!await p) mark(old); }
 // confettis d'emojis
 function rxConfetti(list,n=34){ if(!list.length||XS.anim==="off") return; const W=innerWidth, H=innerHeight, box=document.createElement("div"); box.style.cssText="position:fixed;inset:0;z-index:47;pointer-events:none;overflow:hidden"; document.body.appendChild(box);
   for(let i=0;i<n;i++){ const s=document.createElement("span"), x=Math.random()*W, sz=22+Math.random()*16, d=1600+Math.random()*1400, del=Math.random()*700, rot=(Math.random()-.5)*540;
@@ -5166,14 +5167,15 @@ function duelNew(uid,type,days){ const F=SOC.friends||[], X=xpCompute(); if(!soc
    ${_dn.type==="ex"?`<div class="sec">Ton exercice</div><select class="dinp" style="width:100%" onchange="_dn.ex=this.value">${exs.map(e=>`<option ${_dn.ex===e?"selected":""}>${esc(e)}</option>`).join("")}</select><div class="tiny muted" style="margin-top:6px">Ton ami choisira le sien en acceptant.</div>`:""}
    <div class="sec">Durée</div><div class="row" style="gap:6px">${[3,7,14].map(n=>`<button class="dchip${_dn.days===n?" on":""}" onclick="_dn.days=${n};this.closest('.modal').dispatchEvent(new Event('redraw'))">${n} jours</button>`).join("")}</div>
    <div class="sec">Enjeu (facultatif)</div><input class="dinp" style="width:100%" maxlength="60" placeholder="Le perdant paie le shaker" value="${esc(_dn.stake)}" oninput="_dn.stake=this.value">
-   <button class="btn white block" style="margin-top:16px" onclick="duelSend(this)">Défier ${esc((F.find(f=>f.uid===_dn.uid)||{prof:{name:""}}).prof.name)}</button>`);
+   <button class="btn white block" style="margin-top:16px" onclick="duelSend()">Défier ${esc((F.find(f=>f.uid===_dn.uid)||{prof:{name:""}}).prof.name)}</button>`);
   if(!_dn.ex) _dn.ex=exs[0]||""; L.el.addEventListener("redraw",draw); draw(); }
-async function duelSend(b){ const d=_dn; if(d.type==="ex"&&!d.ex){ toast("Choisis un exercice"); return; } b.disabled=true;
-  try{ const me=SOC.user.uid, now=Date.now(), id=me.slice(0,6)+now.toString(36), f=friendOf(d.uid);
-    await _fb.set(`pings/${me}_${d.uid}_${now}`,{from:me,to:d.uid,at:now,name:myName(),kind:"duel",op:"inv",id,type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||""});
-    SL.duels=SL.duels||{}; SL.duels[id]={id,op:d.uid,name:f?f.prof.name:"",type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||"",st:"out",at:now}; slSave();
-    closeModal(); render(); toast("Défi envoyé"); notify("duel",[d.uid],myName(),`te défie en duel · ${DUEL_T[d.type].n} · ${d.days} jours`); }
-  catch(e){ b.disabled=false; toast(socErr(e)); } }
+async function duelSend(){ const d={..._dn}; if(d.type==="ex"&&!d.ex){ toast("Choisis un exercice"); return; }
+  const now=Date.now(), f=friendOf(d.uid), id=SOC.user.uid.slice(0,6)+now.toString(36);
+  if(navigator.onLine===false){ toast("Pas de connexion internet."); return; }
+  SL.duels=SL.duels||{}; SL.duels[id]={id,op:d.uid,name:f?f.prof.name:"",type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||"",st:"out",at:now}; slSave();   // gardé avant l'envoi : il survit si l'appli est fermée entre-temps
+  const p=sendBg(me=>_fb.set(`pings/${me}_${d.uid}_${now}`,{from:me,to:d.uid,at:now,name:myName(),kind:"duel",op:"inv",id,type:d.type,days:d.days,stake:d.stake.trim(),ex:d.ex||""}),
+    ()=>notify("duel",[d.uid],myName(),`te défie en duel · ${DUEL_T[d.type].n} · ${d.days} jours`), "Défi envoyé");
+  render(); if(!await p){ delete SL.duels[id]; slSave(); render(); } }
 async function duelAnswer(id,yes){ const d=(SL.duels||{})[id]; if(!d) return;
   if(yes&&d.type==="ex"&&!d.ex){ const exs=[...new Set(sortedLog().slice(-30).flatMap(s=>s.entries.map(e=>e.ex)))]; const pick=exs.find(e=>e===d.exTheirs)||exs[0];
     const L=openSheet(`<h2>Ton exercice pour ce duel</h2><div class="small muted" style="margin:4px 0 12px">${esc(d.name)} a choisi : ${esc(d.exTheirs||"—")}</div><select class="dinp" id="dxs" style="width:100%">${exs.map(e=>`<option ${e===pick?"selected":""}>${esc(e)}</option>`).join("")}</select><button class="btn white block" style="margin-top:14px" onclick="SL.duels['${id}'].ex=$('#dxs').value;closeModal();duelAnswer('${id}',true)">Accepter le duel</button>`); return; }
