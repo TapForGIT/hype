@@ -558,6 +558,14 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .hnm{display:block;background:none;border:0;padding:0;margin:4px 0 2px;padding:2px .08em 8px 0;color:inherit;font-weight:800;font-size:56px;letter-spacing:-.06em;line-height:1;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hmeta{font-size:15px;font-weight:700;opacity:.8}.hmeta button{background:none;border:0;padding:0;color:inherit;font:inherit}
 .hgo{position:relative;overflow:hidden;isolation:isolate;display:block;width:100%;margin-top:16px;background:rgba(0,0,0,.86);color:#fff;border:0;border-radius:99px;padding:15px;font-size:18px;font-weight:800}
+#gofx{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:gofxo 1.25s both}
+#gofx i{position:absolute;right:16px;bottom:var(--nb);width:56px;height:56px;border-radius:50%;background:var(--rest);animation:gofxw .42s cubic-bezier(.5,0,.4,1) both}
+#gofx b{position:relative;font-size:min(46vw,230px);line-height:1;font-weight:800;letter-spacing:-.07em;color:#fff;animation:gofxb .5s .16s cubic-bezier(.2,1.5,.4,1) both}
+#gofx.calm i{inset:0;width:auto;height:auto;border-radius:0;animation:none}#gofx.calm b{animation:none}
+@keyframes gofxw{to{transform:scale(40)}}@keyframes gofxb{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}@keyframes gofxo{0%,72%{opacity:1}100%{opacity:0}}
+#ban{position:fixed;z-index:94;top:calc(8px + env(safe-area-inset-top));left:12px;right:12px;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px;background:#22222B;color:var(--text);border:.5px solid var(--gb);border-radius:22px;box-shadow:0 14px 40px #000b;text-align:left;font:inherit;touch-action:none;transform:translateY(-160%);transition:transform .34s cubic-bezier(.2,1.1,.3,1)}
+#ban.on{transform:none}#ban .bi{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);font-size:18px}
+#ban .bt{flex:1;min-width:0}#ban b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ban .bt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:#c9c9d4;line-height:1.3;margin-top:1px}
 .hfill{position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.26);will-change:transform}
 .hgo:active,.ffab:active,.fpill:active{transform:scale(.97)}
 .hsub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:10px 4px 0}
@@ -610,9 +618,26 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .fhl{color:var(--legs,#FF8A5C)}
 .fempty{text-align:center;color:var(--muted);font-size:14px;line-height:1.5;padding:26px 10px 6px}.fempty.sm{padding:10px;font-size:13px}
 .fquick{display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.fbasket{position:sticky;bottom:0;margin:16px -4px 0;background:#fff;color:#000;border-radius:22px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px #000a}
-.fbasket b{display:block;font-size:16px}.fbasket small{display:block;font-size:13px;color:#555}
-.fbasket button{background:#000;color:#fff;border:0;border-radius:99px;padding:11px 16px;font-size:15px;font-weight:800;flex:none}
+.fam{display:flex;flex-direction:column;padding-bottom:0!important;position:relative}.fam>.grab{flex:none}
+#faBody{flex:1 0 auto;display:flex;flex-direction:column}
+#faTop{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px}.fatb{display:flex;justify-content:space-between;align-items:center;position:relative}
+.fam .fwhen{min-height:38px;padding:8px 14px}.fcam{display:flex;align-items:center;gap:7px}.fcam .i{font-size:16px}
+.fanw{display:flex;align-items:center;gap:8px;position:relative}.fanw .i{flex:none;font-size:16px;color:var(--muted);pointer-events:none}
+@supports (field-sizing:content){#faN{width:auto}}
+#faN{field-sizing:content;min-width:60px;flex:0 1 auto;background:none;border:0;border-radius:8px;padding:2px 0;font-size:27px!important;font-weight:800;letter-spacing:-.03em;text-overflow:ellipsis;outline:none}
+#faTot{display:flex;gap:13px;font-size:13.5px;color:var(--muted);margin-top:2px;position:relative;min-height:0}#faTot b{color:#fff}
+.hasph>.grab{position:absolute;top:16px;left:50%;margin-left:-20px;z-index:2;background:rgba(255,255,255,.6)}
+.hasph #faTop{margin:-16px -16px 0;padding:28px 16px 4px;height:214px;box-sizing:border-box}.hasph #faTop .fwhen{background:rgba(0,0,0,.62)}.hasph .fcam{width:40px;height:40px;padding:0!important;justify-content:center}.hasph #faTot{color:#d5d5de}.hasph .fanw .i{color:#d5d5de}
+.fapi{position:absolute;inset:0;overflow:hidden;border-radius:26px 26px 0 0}.fapi:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(20,20,27,.25) 40%,rgba(20,20,27,.86) 74%,var(--sheet))}
+.fapi img,.fth img,.feph img{display:block;width:100%;height:100%;object-fit:cover}
+#faRes{margin-top:8px;padding-bottom:14px}.slr>.fal{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start}.slr:has(>.fal){margin:0;border-radius:0}
+.fal{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:.5px solid var(--line);font-size:15px;font-weight:700}.fal small{flex:none;min-width:66px;text-align:right;font-size:13px;font-weight:500;color:var(--muted)}
+.fal .q{flex:none;display:flex;align-items:center;background:var(--tile);border-radius:11px;padding-right:11px;font-size:14px}.fal .q input{width:50px;padding:9px 3px 9px 6px;background:none;border:0;text-align:right;font-weight:700;border-radius:11px}
+.fabar{position:sticky;bottom:0;z-index:3;margin:auto -16px 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--sheet)}.fabar #faSv{margin-top:10px}#faSv[hidden]{display:none}
+.fsx{display:none;background:none;border:0;color:var(--text);font-size:14px;font-weight:700;padding:10px 8px;flex:none}
+.srch #faTop,.srch #faSv{display:none}.srch .fabar{order:-1;top:0;bottom:auto;margin:0 -16px;padding:4px 16px 8px}.srch .fsx{display:block}.srch #faRes{padding-bottom:50vh}
+.srch.hasph>.grab{position:static;margin:0 auto 10px;background:rgba(255,255,255,.25)}
+.fth{flex:none;width:42px;height:42px;border-radius:11px;overflow:hidden}.feph{height:170px;margin:0 0 14px;border-radius:20px;overflow:hidden}
 .fqn{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:8px 0 4px}
 .fqn b,.fqn input{font-size:52px;font-weight:800;letter-spacing:-.05em;color:var(--text)}
 .fqn input{width:150px;text-align:center;background:none;border:0;border-bottom:2px solid rgba(255,255,255,.15);border-radius:0;padding:0;font-size:52px!important}
@@ -623,7 +648,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .fmac>div{background:var(--tile);border-radius:14px;padding:10px 4px;text-align:center;font-size:17px;font-weight:800}
 .fmac small{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:1px}
 .flink{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font:inherit}
-.fkeep{display:flex;align-items:center;gap:10px;background:var(--tile);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;font-weight:700}
+.fkeep{display:flex;justify-content:flex-start;align-items:center;gap:10px;background:var(--tile);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;font-weight:700}
 .fkeep input{width:20px!important;height:20px;flex:none;accent-color:#7CE38B;margin:0;padding:0}
 .flab{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:4px 4px 6px}
 .ffield{display:flex;align-items:center;gap:10px;background:var(--tile);border-radius:14px;padding:6px 8px 6px 14px;margin-top:6px;font-size:15px;font-weight:700;min-height:50px}
@@ -1044,7 +1069,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.36";
+const APP_VERSION = "3.37";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1489,7 +1514,7 @@ const Timer = {
   tick(){
     const left=(this.end-Date.now())/1000;
     $("#timerT").textContent = left>0 ? mmss(Math.ceil(left)) : "Go"; restOv(left); $("#timerA").style.strokeDashoffset=147.65*(1-Math.max(0,Math.min(1,left/(this.total||1))));
-    if(left<=0 && !this.beeped){ this.beeped=true; $("#dock").classList.add("done"); dropTo(1); this.beep(); restDone(); setTimeout(()=>{ if(this.beeped) this.stop(); },1050); }   // « Go » bat deux fois, puis la goutte rentre dans la barre
+    if(left<=0 && !this.beeped){ this.beeped=true; $("#dock").classList.add("done"); dropTo(1); this.beep(); if(left>-3) goFlash(); restDone(); setTimeout(()=>{ if(this.beeped) this.stop(); },1050); }   // « Go » bat deux fois, puis la goutte rentre dans la barre
   },
   beep(){
     if(navigator.vibrate) navigator.vibrate([300,150,300]);
@@ -1497,6 +1522,9 @@ const Timer = {
     [0,0.35,0.7].forEach(t=>{ const o=this.ac.createOscillator(), g=this.ac.createGain(); o.frequency.value=880; o.connect(g); g.connect(this.ac.destination); g.gain.setValueAtTime(0.25,this.ac.currentTime+t); g.gain.exponentialRampToValueAtTime(0.001,this.ac.currentTime+t+0.25); o.start(this.ac.currentTime+t); o.stop(this.ac.currentTime+t+0.26); });
   }
 };
+// fin du repos, appli affichée (n'importe quel onglet) : une vague part du chrono, remplit l'écran et « GO » claque au milieu
+function goFlash(){ if(document.hidden) return; const o=$("#gofx"); if(o) o.remove(); const el=document.createElement("div"); el.id="gofx"; el.setAttribute("role","status"); el.className=motionOK()?"":"calm";
+  el.innerHTML="<i></i><b>GO</b>"; document.body.appendChild(el); setTimeout(()=>el.remove(),1300); }
 // repos : fenêtre plein écran qui s'ouvre à chaque série ; on la baisse d'un glissement, le temps affiché dans la barre la rouvre
 let RL=null;
 function restOpen(){ if(!Timer.end||RL) return; const left=(Timer.end-Date.now())/1000; if(left<=0.5) return;
@@ -3490,6 +3518,7 @@ function fbReal(){
       signOut:()=>B.signOut(auth),
       deleteUser:()=>B.deleteUser(auth.currentUser),
       get:p=>C.getDoc(D(p)).then(s=>s.exists()?s.data():null),
+      watch:(p,cb)=>C.onSnapshot(D(p),s=>cb(s.exists()?s.data():null),()=>{}),
       set:(p,d,m)=>C.setDoc(D(p),d,m?{merge:true}:{}),
       del:p=>C.deleteDoc(D(p)),
       list:p=>docs(C.collection(db,p)),
@@ -3529,7 +3558,7 @@ async function socAfterAuth(){
     if(!p){ SOC.prof=null; SOC.noProf=true; socRender(); profileSheet(true); return; }
     if(p.code){ const c=p.code; delete p.code; _fb.set("users/"+u.uid,p).then(()=>_fb.del("codes/"+c)).catch(()=>{}); } // code ami de la v2.43 retiré
     SOC.prof=p; SL.prof=p; slSave(); socRender();
-    await backupCheck(); socLoadReq(); socPushSoon(1500); pushResync(); setTimeout(pushNag,2500);
+    socLoadReq(); await backupCheck(); socPushSoon(1500); pushResync(); setTimeout(pushNag,2500);
   }catch(e){ if(!SOC.prof) SOC.st="offline"; socRender(); }
 }
 function socRender(){ if(view==="plus") render(); }
@@ -3723,7 +3752,8 @@ async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choi
     const now=Date.now(); ops.push({p:"backups/"+me,d:{n,upd:now,dev:SL.dev,sessions:S.log.length,hash:h,ver:APP_VERSION}});
     for(let i=n;i<(SL.parts||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
     await _fb.batch(ops); SL.hash=h; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
-  if(statsToo) await _fb.set("stats/"+me, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()}); }
+  if(statsToo) await socStatsPush(); }
+const socStatsPush=()=>_fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()});
 // À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
 async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
   const local=JSON.stringify(S), lh=hashStr(local);
@@ -3752,16 +3782,26 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const
   try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>[])]).then(r=>{ SOC._bl=r[4]; return r; });
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
     const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel");
-    if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
+    if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; if(Date.now()-_banAt>15000) toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
     SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:s}; }));
-    SOC.blocked=await Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await _fb.get("users/"+x.id).catch(()=>null)})));
+    Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await _fb.get("users/"+x.id).catch(()=>null)}))).then(b=>{ SOC.blocked=b; });
     SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
-    SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null}})); slSave(); // gardés pour le bouton ping à la réouverture
+    SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null,frame:f.prof.frame||"",lvl:f.prof.lvl||0,title:f.prof.title||""}})); slSave(); // gardés pour le bouton ping à la réouverture
     pingBtnRefresh();
   }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
+// Social affiché : les stats des amis arrivent en direct (séance commencée, finie…), sans attendre le prochain chargement complet
+const _wt={}; let _wtT=null;
+function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view==="plus", want=new Set(on?(SOC.friends||SL.friends||[]).map(f=>f.uid):[]);
+  for(const u in _wt) if(!want.has(u)){ _wt[u](); delete _wt[u]; }
+  want.forEach(u=>{ if(_wt[u]) return; _wt[u]=_fb.watch("stats/"+u,d=>{ if(!d) return;
+    if(!SOC.friends) SOC.friends=(SL.friends||[]).map(f=>({...f,stats:null}));      // premier affichage : amis déjà connus du téléphone
+    const f=SOC.friends.find(x=>x.uid===u); if(!f||f.stats&&f.stats.upd===d.upd) return; f.stats=d;
+    clearTimeout(_wtT); _wtT=setTimeout(()=>{ if(view==="plus"&&sub.plus!=="reglages") render(); },150); }); }); }
+render=(f=>function(){ const r=f.apply(this,arguments); socWatch(); return r; })(render);
+document.addEventListener("visibilitychange",socWatch);
 const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
 function friendLine(f){ const s=f.stats||{}, lv=liveOf(f); if(lv) return `<span style="color:var(--good);font-weight:700">● En séance</span> · ${esc(lv.session)}`; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
 function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
@@ -3955,7 +3995,7 @@ async function pushDisable(){ try{ const reg=await navigator.serviceWorker.ready
 function pushToggle(){ const st=pushState(); if(st==="on"){ ask("Couper les notifications ?","Tu n'en recevras plus sur ce téléphone.","Couper").then(y=>y&&pushDisable()); }
   else if(st==="denied") toast("Bloquées : Réglages de l'iPhone › Notifications › HYPE"); else pushEnable(); }
 // l'abonnement peut changer : on le renvoie de temps en temps
-function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>3*86400e3) pushSubscribe().catch(()=>{}); }
+function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>12*3600e3) pushSubscribe().catch(()=>{}); }
 // envoi « au mieux » : si ça échoue, l'ami verra quand même le ping dans l'appli
 function notify(kind,to,title,body){ if(!socOn()||!to.length) return; pushPost("/notify",{kind,to,title,body}).catch(()=>{}); }
 function pushCard(){ const st=pushState(); if(st==="on") return "";
@@ -3964,14 +4004,31 @@ function pushCard(){ const st=pushState(); if(st==="on") return "";
     :st==="unsupported"?["Notifications",sa?"Pas disponibles sur ce téléphone (iOS 16.4 minimum)":"Ajoute HYPE à l'écran d'accueil (Partager › Sur l'écran d'accueil) pour recevoir les pings",""]
     :["Active les notifications","Pour être prévenu des pings et des demandes d'ami","Activer"];
   return `<div class="gl" style="padding:13px 14px;margin-top:10px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;color:var(--rest);flex:none">${ic("send")}</span><div class="grow" style="min-width:0"><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div>${btn?`<button class="btn sm white" style="flex:none;padding:8px 13px" onclick="pushEnable()">${btn}</button>`:""}</div>`; }
+// notification reçue pendant que l'appli est affichée : bannière en haut (toucher = ouvrir, glisser vers le haut = fermer). Le chrono a son « GO ».
+let _banAt=0, _banT=null;
+function banShow(d){ if(document.hidden||!d.title||d.tag==="rest") return; _banAt=Date.now(); const o=$("#ban"); if(o) o.remove(); clearTimeout(_banT);
+  const [k,u]=String(d.tag||"").split(":"), f=friendOf(u), supp=k==="supp", el=document.createElement("button"); el.id="ban"; el.setAttribute("aria-live","polite");
+  el.innerHTML=`${f?`<span style="flex:none">${avHtml(f.prof,38)}</span>`:`<span class="bi">${ic(supp?"clock":"users")}</span>`}<span class="bt"><b>${esc(d.title)}</b><span>${esc(d.body||"")}</span></span>`;
+  const bye=()=>{ clearTimeout(_banT); el.classList.remove("on"); el.style.transform=""; setTimeout(()=>el.remove(),340); }; let y0=null, dy=0;
+  el.addEventListener("pointerdown",e=>{ y0=e.clientY; dy=0; el.style.transition="none"; try{ el.setPointerCapture(e.pointerId); }catch(x){} });
+  el.addEventListener("pointermove",e=>{ if(y0===null) return; dy=Math.min(0,e.clientY-y0); el.style.transform=`translateY(${dy}px)`; });
+  const up=()=>{ if(y0===null) return; y0=null; el.style.transition=""; if(dy<-18) bye(); else el.style.transform=""; }; el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+  el.onclick=()=>{ if(dy<-6) return; bye(); if(LAYERS.length&&LAYERS.some(L=>L.o.locked)) return; closeModal(); if(supp) go("seance"); else go("plus",""); };
+  document.body.appendChild(el); void el.offsetHeight; el.classList.add("on"); _banT=setTimeout(bye,5000); setTimeout(clearNotifs,600); }
 // message du service worker (notification reçue ou touchée)
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
-  if(d.type==="push"&&socOn()){ SOC.loadedAt=0; socLoadReq(); }
+  if(d.type==="push"){ banShow(d); if(socOn()&&d.tag!=="rest"){ SOC.loadedAt=0; socLoadReq(); } }
   if(d.type==="open"){ if(String(d.url||"").includes("#social")){ closeModal(); go("plus",""); if(socOn()){ SOC.loadedAt=0; socLoadReq(); } } else if(view!=="seance") go("seance"); } });
 
 /* ---------- Réglages › Notifications ---------- */
 const pushLabel=()=>({on:"activées",off:"désactivées",denied:"bloquées",unsupported:isStandalone()?"indisponibles":"à installer"})[pushState()];
 function socNotifRow(){ return SL.uid?plusRow("send","#FF5FA2","Notifications",pushLabel(),"notifSheet()"):""; }
+// essai complet de la fin de repos : abonnement, serveur, réception. Chaque étape ratée est nommée.
+async function notifTest(b){ const out=b.parentNode.querySelector(".ntx"), say=t=>{ out.textContent=t; }; if(Timer.end){ say("Un repos est en cours : attends qu'il soit fini."); return; }
+  b.disabled=true; let et="abonnement"; try{ say("Préparation…"); if(!socOn()) throw {code:"pas connecté"}; await pushSubscribe(); et="programmation"; await pushPost("/timer",{at:Date.now()+12000,title:"Ça marche",body:"Les notifications du chrono arrivent bien."});
+    say("Verrouille ton téléphone maintenant : la notification arrive dans 12 secondes."); }
+  catch(e){ say(`Échec à l'étape « ${et} » : ${(e&&(e.code||e.name||e.message))||"erreur"}.`); } b.disabled=false; }
+async function notifLast(el){ try{ const c=await caches.open("hype-notif"), r=await c.match("./derniere"), d=r&&await r.json(); el.textContent=d?`Dernière reçue par ce téléphone : ${d.title}, ${agoTxt(d.at)}.`:""; }catch(e){} }
 function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushState(), on=st==="on";
   const help=st==="denied"?`Tu les as refusées sur ce téléphone. Pour les réactiver : <b style="color:#fff">Réglages de l'iPhone › Notifications › HYPE › Autoriser</b>, puis rouvre l'appli.`
     :st==="unsupported"?(isStandalone()?"Ton iPhone doit être sous iOS 16.4 ou plus récent.":`Les notifications ne marchent que dans l'appli installée : dans Safari, <b style="color:#fff">Partager › Sur l'écran d'accueil</b>, puis ouvre HYPE depuis l'icône.`)
@@ -3980,10 +4037,11 @@ function notifSheet(){ const L=openSheet(""); const draw=()=>{ const st=pushStat
    <div class="gl" style="padding:14px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Recevoir les notifications</div><div class="tiny muted" style="margin-top:2px">Fin du repos · pings · demandes d'ami</div></div>
     ${st==="on"||st==="off"?`<button class="tg ${on?"on":""}" onclick="(pushState()==='on'?pushDisable():pushEnable()).then(()=>this.closest('.modal').dispatchEvent(new Event('redraw')))"></button>`:`<span class="tiny muted" style="font-weight:700">${pushLabel()}</span>`}</div></div>
    ${on?`<div class="gl" style="padding:14px;margin-top:10px"><div class="row between" style="align-items:center;gap:12px"><div><div style="font-weight:800">Fin du repos</div><div class="tiny muted" style="margin-top:2px">Quand tu n'es pas sur l'écran de la séance</div></div>
-    <button class="tg ${SL.restOff?"":"on"}" onclick="SL.restOff=!SL.restOff;slSave();restSync();this.classList.toggle('on',!SL.restOff)"></button></div></div>`:""}
+    <button class="tg ${SL.restOff?"":"on"}" onclick="SL.restOff=!SL.restOff;slSave();restSync();this.classList.toggle('on',!SL.restOff)"></button></div>
+    <button class="btn block" style="margin-top:12px" onclick="notifTest(this)">Tester</button><div class="ntx small" role="status" style="margin-top:8px;line-height:1.45"></div><div class="ntl tiny muted" style="margin-top:4px"></div></div>`:""}
    ${socOn()&&typeof notifPrefsHtml==="function"?notifPrefsHtml():""}
    <div class="small muted" style="margin-top:12px;line-height:1.5">${help}</div>
-   <div class="tiny muted" style="margin-top:10px;line-height:1.5">Ce réglage concerne ce téléphone seulement.</div>`); };
+   <div class="tiny muted" style="margin-top:10px;line-height:1.5">Ce réglage concerne ce téléphone seulement.</div>`); const nl=L.el.querySelector(".ntl"); if(nl) notifLast(nl); };
   L.el.addEventListener("redraw",draw); draw(); }
 /* ---------- Rappel à l'ouverture pour activer les notifications ---------- */
 function pushNag(){ if(!socOn()||!SOC_START_UID||window._tutoShown) return; const st=pushState(); if(st==="on") return;
@@ -5072,7 +5130,8 @@ function notifyFriends(kind,title,body){ const to=(SOC.friends||SL.friends||[]).
 notify=(f=>function(kind,to,title,body){ const key={act:"act",start:"act",react:"react",duel:"duel",ping:"ping"}[kind];
   if(key) to=to.filter(uid=>{ const fr=friendOf(uid); return NRC(fr&&fr.prof)[key]!==false; }); return f(kind,to,title,body); })(notify);
 // branchement sur le début et la fin de séance
-startSession=(f=>function(s){ const r=f.apply(this,arguments); try{ socStartNotif(); }catch(e){} return r; })(startSession);
+startSession=(f=>function(s){ const r=f.apply(this,arguments); try{ socStartNotif(); }catch(e){}
+  setTimeout(()=>{ if(socOn()&&SL.choice===SOC.user.uid) socStatsPush().catch(()=>{}); },700); return r; })(startSession);   // les amis le voient tout de suite (la sauvegarde complète suit)
 finishSession=(f=>function(){ const ids=new Set(S.log.map(x=>x.id)), ed=!!(S.draft&&S.draft.id); const r=f.apply(this,arguments);
   if(!ed){ const rec=S.log.find(x=>!ids.has(x.id)); if(rec){ try{ const k=curTheme(); XS.thUse=XS.thUse||{}; XS.thUse[k]=(XS.thUse[k]||0)+1; xsSave(); }catch(e){} try{ socActivity(rec); }catch(e){} } } return r; })(finishSession);
 // l'activité, les réactions reçues et les scores de duel sont publiés avec les stats (visibles par les amis)
@@ -5652,6 +5711,7 @@ function suppStreak(id){ const f=F_(); let n=0, d=todayStr(); if(!(f.taken[d]||{
 // ligne à glisser vers la gauche : découvre la poubelle (et le crayon si on peut renommer). Défilement natif, pas de geste codé à la main
 const slideRow=(row,del,ren)=>`<div class="slr">${row}<span class="sla">${ren?`<button aria-label="Renommer" onclick="${ren}">${ic("pencil")}</button>`:""}<button class="del" aria-label="Supprimer" onclick="${del}">${ic("trash")}</button></span></div>`;
 
+const phTh=e=>e.ph?`<span class="fth">${phImg(e.ph)}</span>`:"";
 /* ---------- Page de la journée ---------- */
 const FD={d:null,L:null};
 function foodDay(d){ FD.d=d||todayStr(); FD.L=openSheet(foodDayHtml(),{style:"height:92vh",onClose:()=>{ FD.L=null; }}); }
@@ -5665,7 +5725,7 @@ function foodDayHtml(){ const f=F_(), d=FD.d, t=dayTot(d), G=fGoals(), today=d==
   const E=f.days[d]||[], K=G.filter(g=>g.k!=="eau").map(g=>g.k).slice(0,2);
   for(const [m] of MOM){ const L=E.filter(e=>e.m===m), tm={kcal:0,p:0}; L.forEach(e=>{ const x=enMac(e); tm.kcal+=x.kcal; tm.p+=x.p; });
     h+=`<div class="fmom"><div class="fmh"><b>${MOMN[m]}</b><span class="num">${L.length?macLine(tm):"rien pour l'instant"}</span></div>
-      ${L.map(e=>slideRow(`<button class="fit" onclick="foodEdit('${d}','${e.id}')"><span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(e.n)}</span>${e.items&&e.items.length>1?`<small class="ell">${esc(e.items.map(i=>i.n).join(", "))}</small>`:e.items&&e.items[0]?`<small>${fmt(e.items[0].q,0)} g</small>`:""}</span><span class="fm num"><b>${Math.round(enMac(e).kcal)}</b> kcal${K.includes("p")?`<br>${fmt(enMac(e).p,0)} g prot.`:""}</span></button>`,`foodDel('${d}','${e.id}')`,`foodRename('${d}','${e.id}')`)).join("")}
+      ${L.map(e=>slideRow(`<button class="fit" onclick="foodEdit('${d}','${e.id}')">${phTh(e)}<span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(e.n)}</span>${e.items&&e.items.length>1?`<small class="ell">${esc(e.items.map(i=>i.n).join(", "))}</small>`:e.items&&e.items[0]?`<small>${fmt(e.items[0].q,0)} g</small>`:""}</span><span class="fm num"><b>${Math.round(enMac(e).kcal)}</b> kcal${K.includes("p")?`<br>${fmt(enMac(e).p,0)} g prot.`:""}</span></button>`,`foodDel('${d}','${e.id}')`,`foodRename('${d}','${e.id}')`)).join("")}
       <button class="fadd" onclick="foodAdd('${m}','${d}')">+ Ajouter</button></div>`; }
   const tk=f.taken[d]||{}, sk=f.supps.filter(s=>tk[s.id]);
   if(sk.length) h+=`<div class="fmom"><div class="fmh"><b>Compléments pris</b><span class="num">${sk.length}</span></div>${sk.map(s=>`<div class="fit"><span class="grow">${esc(s.n)}<small>${esc(s.dose||"")}</small></span><span class="fm num">${+s.prot?`<b>${s.prot}</b> g prot.`:""}</span></div>`).join("")}</div>`;
@@ -5676,31 +5736,70 @@ function waterAdd(v,d){ const f=F_(); d=d||todayStr(); f.water[d]=Math.max(0,fr1
 let FE=null;
 function foodEdit(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; FE={d,id,k:1,m:e.m}; FE.L=openSheet(foodEditHtml()); }
 function foodEditHtml(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id), m=enMac(e); Object.keys(m).forEach(k=>m[k]*=FE.k);
-  return `<div style="text-align:center"><button class="fname" aria-label="Renommer ${esc(e.n)}" onclick="foodRename('${FE.d}','${FE.id}')"><span>${esc(e.n)}</span>${ic("pencil")}</button><div class="tiny muted">${MOMN[FE.m]} · ${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>
+  return `${e.ph?`<div class="feph">${phImg(e.ph)}</div>`:""}<div style="text-align:center"><button class="fname" aria-label="Renommer ${esc(e.n)}" onclick="foodRename('${FE.d}','${FE.id}')"><span>${esc(e.n)}</span>${ic("pencil")}</button><div class="tiny muted">${MOMN[FE.m]} · ${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>
     <div class="fqn num"><b>${String(FE.k).replace(".",",")}</b><span>${e.items&&e.items.length===1?`× ${fmt(e.items[0].q,0)} g`:"portion"}</span></div></div>
     <div class="fchips" style="justify-content:center">${[.5,1,1.5,2].map(k=>`<button class="fchip${FE.k===k?" on":""}" onclick="FE.k=${k};setSheet(FE.L,foodEditHtml())">${String(k).replace(".",",").replace("0,5","½").replace("1,5","1 ½")}</button>`).join("")}</div>
     ${macGrid(m)}
     <div class="fchips" style="justify-content:center;margin-top:14px">${MOM.map(([k,l])=>`<button class="fchip${FE.m===k?" on":""}" onclick="FE.m='${k}';setSheet(FE.L,foodEditHtml())">${l}</button>`).join("")}</div>
     <button class="btn white block" style="margin-top:16px" onclick="foodEditSave()">Enregistrer</button>
+    <button class="btn block" style="margin-top:8px" onclick="phMenu(${e.ph?1:0},foodPh)">${ic("camera")} ${e.ph?"Changer la photo":"Ajouter une photo"}</button>
     <button class="btn block" style="margin-top:8px;background:none;border:0;color:var(--bad)" onclick="foodEditDel()">Supprimer</button>`; }
 function macGrid(m){ return `<div class="fmac num">${MKEYS.slice(0,4).map(k=>`<div${k==="p"?` style="color:${MAC.p.c}"`:""}>${k==="kcal"?Math.round(m.kcal):fmt(m[k],m[k]<10?1:0)}<small>${k==="kcal"?"kcal":MAC[k].s+" g"}</small></div>`).join("")}</div>`; }
 function foodEditSave(){ const e=(F_().days[FE.d]||[]).find(x=>x.id===FE.id); if(!e) return;
   if(FE.k!==1){ if(e.mac) MKEYS.forEach(k=>{ if(e.mac[k]!=null) e.mac[k]=fr1(e.mac[k]*FE.k); }); else e.items.forEach(it=>it.q=Math.round(it.q*FE.k)); }
   e.m=FE.m; save(); closeLayer(FE.L); foodRefresh(); toast("Repas modifié"); }
 function foodDel(d,id){ const f=F_(); f.days[d]=(f.days[d]||[]).filter(x=>x.id!==id); if(!f.days[d].length) delete f.days[d]; save(); foodRefresh(); toast("Repas supprimé"); }
+function foodPh(id){ const e=FE&&(F_().days[FE.d]||[]).find(x=>x.id===FE.id); if(!e) return; if(id) e.ph=id; else delete e.ph; save(); if(LAYERS.includes(FE.L)) setSheet(FE.L,foodEditHtml()); foodRefresh(); }
 function foodEditDel(){ closeLayer(FE.L); foodDel(FE.d,FE.id); }
 async function foodRename(d,id){ const e=(F_().days[d]||[]).find(x=>x.id===id); if(!e) return; const n=await askVal("Nom du repas",e.n); if(!n) return;
   e.n=n; save(); if(FE&&LAYERS.includes(FE.L)) setSheet(FE.L,foodEditHtml()); foodRefresh(); }
 
-/* ---------- Ajouter : une seule recherche, un panier, valider ---------- */
+/* ---------- Ajouter : le repas en cours (photo, nom, aliments) et la recherche sur un seul écran ---------- */
 let FA=null;
-function foodAdd(m,d){ alimLoad(); FA={m:m||((d&&d!==todayStr())?"midi":momNow()),d:d||todayStr(),items:[],q:"",res:[],off:null,offQ:""};
-  FA.L=openSheet(`<div id="faBody"></div>`,{style:"height:92vh;padding-bottom:110px",onClose:()=>{ FA=null; }}); faDraw(); }
-function faDraw(keepInput){ if(!FA) return; const box=FA.L.el.querySelector("#faBody"); if(!box) return;
-  if(!keepInput){ box.innerHTML=`<div class="fhd"><h2>Ajouter</h2><button class="fwhen" onclick="faWhen()">${MOMN[FA.m]} ▾</button></div>
-    <div class="fsearch">${ic("search")}<input id="faQ" placeholder="Aliment, produit ou repas" autocomplete="off" value="${esc(FA.q)}" oninput="faInput(this.value)"><button class="fbc" aria-label="Scanner un code-barres" onclick="scanOpen()">${BCI}</button></div>
-    <div id="faRes"></div>`; }
-  box.querySelector("#faRes").innerHTML=faResHtml(); faBasket(); }
+function foodAdd(m,d){ alimLoad(); FA={m:m||((d&&d!==todayStr())?"midi":momNow()),d:d||todayStr(),items:[],q:"",res:[],off:null,offQ:"",name:"",ph:null,keep:null,srch:false};   // name vide = nom automatique ; keep null = choix par défaut
+  FA.L=openSheet(`<div id="faBody"></div>`,{cls:"fam",style:"height:92vh",onClose:()=>{ FA=null; }}); faDraw(); }
+// faDraw() : tout l'écran (repas en cours) ; faDraw(true) : seulement la liste, sans toucher au champ de recherche
+function faDraw(keepInput){ if(!FA) return; const el=FA.L.el, box=el.querySelector("#faBody"); if(!box) return;
+  if(!keepInput){ FA.srch=false; el.classList.remove("srch"); el.classList.toggle("hasph",!!FA.ph);
+    box.innerHTML=faTop()+`<div id="faRes"></div><div class="fabar"><div class="fsearch">${ic("search")}<input id="faQ" placeholder="${FA.items.length?"Ajouter un aliment":"Aliment, produit ou repas"}" autocomplete="off" value="${esc(FA.q)}" onfocus="faSrch(true)" oninput="faInput(this.value)"><button class="fbc" aria-label="Scanner un code-barres" onclick="scanOpen()">${BCI}</button><button class="fsx" onclick="faSrch(false)">Fermer</button></div>
+      <button class="btn white block" id="faSv" onclick="faSave()"></button></div>`; faNums(); }
+  box.querySelector("#faRes").innerHTML=FA.items.length&&!FA.srch&&!FA.q.trim()?faItems():faResHtml(); }
+const faAuto=()=>FA.items.map(i=>i.n.split(/[,(]/)[0].trim()).join(", "), faName=()=>FA.name.trim()||faAuto(), faKeep=()=>FA.keep??FA.items.length>1;
+function faTop(){ const pen=ic("pencil");
+  return `<div id="faTop">${FA.ph?`<div class="fapi">${phImg(FA.ph)}</div>`:""}<div class="fatb"><button class="fwhen" onclick="faWhen()">${MOMN[FA.m]} ▾</button><button class="fwhen fcam" aria-label="${FA.ph?"Changer ou retirer la photo":"Prendre une photo"}" onclick="phMenu(FA.ph,id=>{ if(FA){ FA.ph=id; faDraw(); } })">${ic("camera")}${FA.ph?"":" Photo"}</button></div>
+    <div><div class="fanw"><input id="faN" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Nom du plat" placeholder="Nom du plat" value="${esc(faName())}" oninput="FA.name=this.value" onkeydown="if(event.key==='Enter')this.blur()">${pen}</div><div id="faTot" class="num"></div></div></div>`; }
+function faItems(){ return FA.items.map((it,i)=>slideRow(`<div class="fal"><span class="grow ell">${esc(it.n)}</span><span class="q"><input class="num" inputmode="decimal" value="${fmt(it.q,0).replace(/\s/g,"")}" aria-label="Grammes, ${esc(it.n)}" onfocus="this.select()" oninput="faQty(${i},this.value)" onblur="this.value=Math.round(FA?FA.items[${i}].q:0)">g</span><small class="num" id="faK${i}">${Math.round(itMac(it).kcal)} kcal</small></div>`,`faDel(${i})`)).join("")
+  +`<label class="fkeep"><input type="checkbox" ${faKeep()?"checked":""} onchange="FA.keep=this.checked"> Garder dans « Mes repas »</label>`; }
+function faQty(i,v){ const q=num(v); if(!(q>0)) return; FA.items[i].q=q; $("#faK"+i).textContent=Math.round(itMac(FA.items[i]).kcal)+" kcal"; faNums(); }
+function faDel(i){ FA.items.splice(i,1); faDraw(); }
+// totaux et bouton Enregistrer
+function faNums(){ const m={kcal:0,p:0,g:0,l:0,f:0}, n=FA.items.length; FA.items.forEach(it=>{ const x=itMac(it); MKEYS.forEach(k=>m[k]+=x[k]); });
+  $("#faTot").innerHTML=n?`<span><b>${Math.round(m.kcal)}</b> kcal</span>`+["p","g","l"].map(k=>`<span><b>${fmt(m[k],0)} g</b> ${MAC[k].s}</span>`).join(""):"";
+  const b=$("#faSv"); b.hidden=!n; b.textContent=`Enregistrer${m.p>=1?` · +${fmt(m.p,0)} g de protéines`:""}`; }
+// recherche : elle monte en haut et prend l'écran, sinon le clavier cacherait les résultats
+function faSrch(on){ if(!FA||FA.srch===on) return; if(!on){ FA.q=""; FA.off=null; FA.res=[]; document.activeElement.blur(); return faDraw(); }
+  FA.srch=true; FA.L.el.classList.add("srch"); FA.L.el.scrollTop=0; faDraw(true); }
+
+/* ---------- Photos des plats ----------
+   Dans IndexedDB « hype-photos », à part de S (ni sauvegarde du compte, ni export) : 640 × 344, 30 Ko au plus.
+   Gardées 30 jours, sauf celles de « Mes repas ». S ne contient que l'identifiant (ph) ; photo absente = rien d'affiché. */
+const PH=new Map(); let _phDb=null;
+const phDb=()=>_phDb||(_phDb=new Promise((ok,ko)=>{ const r=indexedDB.open("hype-photos",1); r.onupgradeneeded=()=>r.result.createObjectStore("p"); r.onsuccess=()=>ok(r.result); r.onerror=()=>{ _phDb=null; ko(r.error); }; }));
+const phTx=(mode,fn)=>phDb().then(db=>new Promise((ok,ko)=>{ const t=db.transaction("p",mode), q=fn(t.objectStore("p")); t.oncomplete=()=>ok(q&&q.result); t.onerror=t.onabort=()=>ko(t.error); }));
+const phImg=id=>`<img alt="" data-ph="${esc(id)}" src="${PH.get(id)||"data:,"}" onerror="phLoad(this)">`;
+async function phLoad(el){ el.onerror=null; const id=el.dataset.ph; try{ if(!PH.has(id)){ const b=await phTx("readonly",s=>s.get(id)); if(b) PH.set(id,URL.createObjectURL(new Blob([b],{type:"image/jpeg"}))); } }catch(e){}
+  if(PH.has(id)) el.src=PH.get(id); else el.parentNode&&el.parentNode.remove(); }
+async function phSave(file){ const u=URL.createObjectURL(file), im=new Image(); im.src=u; try{ await im.decode(); }finally{ URL.revokeObjectURL(u); }
+  const W=640, H=344, k=Math.max(W/im.naturalWidth,H/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k, cv=document.createElement("canvas"); cv.width=W; cv.height=H; cv.getContext("2d").drawImage(im,(W-w)/2,(H-h)/2,w,h);
+  let b; for(const q of [.65,.5,.35,.2]){ b=await new Promise(r=>cv.toBlob(r,"image/jpeg",q)); if(b.size<=30000) break; }
+  const id=uid(), buf=await b.arrayBuffer(); await phTx("readwrite",s=>s.put(buf,id)); PH.set(id,URL.createObjectURL(b)); return id; }
+function phPick(cb){ const o=$("#phIn"); if(o) o.remove(); const i=document.createElement("input"); i.type="file"; i.id="phIn"; i.accept="image/*"; i.setAttribute("capture","environment"); i.style.display="none"; document.body.appendChild(i);
+  i.onchange=async()=>{ const f=i.files[0]; i.remove(); if(!f) return; let id; try{ id=await phSave(f); }catch(e){ toast("Impossible de garder cette photo"); return; } cb(id); }; i.click(); }
+function phMenu(has,cb){ if(!has) return phPick(cb); choose("Photo du plat","",[["Reprendre","main",()=>phPick(cb)],["Retirer la photo","",()=>cb(null)],["Annuler",""]]); }
+async function phClean(){ if(FA) return; const f=F_(), lim=addDays(todayStr(),-30), keep=new Set(f.meals.map(m=>m.ph).filter(Boolean));
+  for(const d in f.days) if(d>=lim) f.days[d].forEach(e=>e.ph&&keep.add(e.ph));
+  try{ const K=await phTx("readonly",s=>s.getAllKeys()), old=K.filter(k=>!keep.has(k)); if(old.length) await phTx("readwrite",s=>{ old.forEach(k=>s.delete(k)); }); }catch(e){} }
+if(window.indexedDB) setTimeout(phClean,6000);
 const BCI=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6V3h3M17 3h3v3M20 16v3h-3M5 19H2v-3M6 7v8M9 7v8M12 7v8M15 7v8"/></svg>`;
 function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="FA.m='${k}';closeTop();faDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${FA.m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
 let _faT=null;
@@ -5726,7 +5825,7 @@ function faResHtml(){ const f=F_(), q=FA.q.trim();
   return h+`<button class="fquick" onclick="foodQuick()">Je connais les chiffres : saisie rapide</button>`; }
 const fold=s=>String(s||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"");
 function hl(n,q){ const i=fold(n).indexOf(fold(q)); if(i<0) return esc(n); return esc(n.slice(0,i))+`<span class="fhl">${esc(n.slice(i,i+q.length))}</span>`+esc(n.slice(i+q.length)); }
-function mealRow(m){ return slideRow(`<button class="fres" onclick="mealAdd('${m.id}')"><span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(m.n,FA.q.trim()):esc(m.n)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`,`mealDel('${m.id}')`,`mealRename('${m.id}')`); }
+function mealRow(m){ return slideRow(`<button class="fres" onclick="mealAdd('${m.id}')">${phTh(m)}<span class="grow" style="min-width:0"><b class="ell" style="display:block">${FA.q?hl(m.n,FA.q.trim()):esc(m.n)}</b><small class="num">${macLine(enMac(m))}</small></span><span class="fp">+</span></button>`,`mealDel('${m.id}')`,`mealRename('${m.id}')`); }
 // repas enregistrés et « souvent ajoutés » : les journées déjà notées ne bougent pas
 function mealDel(id){ const f=F_(); f.meals=f.meals.filter(m=>m.id!==id); save(); faDraw(true); toast("Retiré de « Mes repas »"); }
 async function mealRename(id){ const m=F_().meals.find(x=>x.id===id); if(!m) return; const n=await askVal("Nom du repas",m.n); if(!n) return; m.n=n; save(); faDraw(true); }
@@ -5787,29 +5886,15 @@ function qtyAdd(){ if(!(FQ.q>0)){ toast("Indique une quantité"); return; } cons
   f.freq[FQ.k]={n:((f.freq[FQ.k]||{}).n||0)+1,q:FQ.q,t:Date.now()};
   FA.items.push({k:FQ.k,n:x.n,q:FQ.q,per:{...x.per}}); closeLayer(FQ.L); FQ=null;
   FA.q=""; FA.off=null; FA.res=[]; faDraw(); }
-function faBasket(){ let b=FA.L.el.querySelector(".fbasket"); if(!FA.items.length){ if(b) b.remove(); return; }
-  if(!b){ b=document.createElement("div"); b.className="fbasket"; FA.L.el.appendChild(b); }
-  const m={kcal:0}; FA.items.forEach(it=>m.kcal+=itMac(it).kcal);
-  b.innerHTML=`<span class="grow" style="min-width:0"><b class="num">${FA.items.length} aliment${FA.items.length>1?"s":""} · ${Math.round(m.kcal)} kcal</b><small class="ell">${esc(FA.items.map(i=>i.n).join(", "))}</small></span><button onclick="faValid()">Valider</button>`; }
-
-/* ---------- Valider le repas ---------- */
-function faValid(){ FA.keep=FA.items.length>1; FA.name=FA.items.map(i=>i.n.split(/[,(]/)[0].trim()).join(", "); FA.VL=openSheet(validHtml()); }
-function validHtml(){ const m={kcal:0,p:0,g:0,l:0,f:0}; FA.items.forEach(it=>{ const x=itMac(it); MKEYS.forEach(k=>m[k]+=x[k]); });
-  return `<div class="fhd"><h2>${MOMN[FA.m]}</h2><span class="tiny muted num">${FA.d===todayStr()?new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):fdate(FA.d)}</span></div>
-    ${FA.items.map((it,i)=>`<div class="fit"><span class="grow" style="min-width:0"><span class="ell" style="display:block">${esc(it.n)}</span><small class="num">${fmt(it.q,0)} g · ${Math.round(itMac(it).kcal)} kcal</small></span><button class="ib sm" aria-label="Retirer" onclick="FA.items.splice(${i},1);if(!FA.items.length){closeTop();faDraw();}else setSheet(FA.VL,validHtml())">✕</button></div>`).join("")}
-    <button class="fadd" onclick="closeTop()">+ Ajouter un autre aliment</button>
-    ${macGrid(m)}
-    <label class="fkeep"><input type="checkbox" ${FA.keep?"checked":""} onchange="FA.keep=this.checked;document.getElementById('fkN').style.display=this.checked?'':'none'"> Garder dans « Mes repas »</label>
-    <input id="fkN" value="${esc(FA.name)}" oninput="FA.name=this.value" style="margin-top:8px;${FA.keep?"":"display:none"}" placeholder="Nom du repas">
-    <button class="btn white block" style="margin-top:14px" onclick="faSave()">Enregistrer${m.p>=1?` · +${fmt(m.p,0)} g de protéines`:""}</button>`; }
-function faSave(){ const f=F_(), name=(FA.keep&&FA.name.trim())||FA.name||FA.items[0].n;
-  const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:name,items:FA.items.map(i=>({...i}))};
+function faSave(){ const f=F_(), name=faName(), ph=FA.ph?{ph:FA.ph}:{};
+  const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:name,items:FA.items.map(i=>({...i})),...ph};
   (f.days[FA.d]=f.days[FA.d]||[]).push(e);
-  if(FA.keep&&!f.meals.some(x=>x.n===name)) f.meals.push({id:uid(),n:name,items:FA.items.map(i=>({...i})),n2:1});
-  save(); closeTop(); closeLayer(FA.L); foodRefresh(); toast("Repas enregistré"); }
-function mealAdd(id){ const f=F_(), m=f.meals.find(x=>x.id===id); if(!m) return;
-  const e={id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:m.n}; if(m.mac) e.mac={...m.mac}; else e.items=m.items.map(i=>({...i}));
-  (f.days[FA.d]=f.days[FA.d]||[]).push(e); m.n2=(m.n2||0)+1; save(); closeLayer(FA.L); foodRefresh(); toast(`${m.n} ajouté`); }
+  if(faKeep()&&!f.meals.some(x=>x.n===name)) f.meals.push({id:uid(),n:name,items:FA.items.map(i=>({...i})),n2:1,...ph});
+  save(); closeLayer(FA.L); foodRefresh(); toast("Repas enregistré"); }
+// un repas en cours n'est jamais perdu : « Mes repas » s'y ajoute, la saisie rapide s'enregistre à côté
+function mealAdd(id){ const f=F_(), m=f.meals.find(x=>x.id===id); if(!m) return; if(FA.items.length&&m.items){ FA.items.push(...m.items.map(i=>({...i}))); FA.q=""; faDraw(); return; }
+  const e={id:uid(),...(m.ph?{ph:m.ph}:{}),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n:m.n}; if(m.mac) e.mac={...m.mac}; else e.items=m.items.map(i=>({...i}));
+  (f.days[FA.d]=f.days[FA.d]||[]).push(e); m.n2=(m.n2||0)+1; save(); faEnd(); foodRefresh(); toast(`${m.n} ajouté`); }
 
 /* ---------- Saisie rapide ---------- */
 function foodQuick(){ const G=fGoals().map(g=>g.k).filter(k=>k!=="eau"), K=[...new Set(["kcal","p",...G])];
@@ -5821,9 +5906,10 @@ function foodQuick(){ const G=fGoals().map(g=>g.k).filter(k=>k!=="eau"), K=[...n
 function quickSave(){ const f=F_(), mac={}; MKEYS.forEach(k=>{ const el=$("#fq_"+k); const v=el?num(el.value):null; if(v!=null&&v>=0) mac[k]=v; });
   if(mac.kcal==null&&mac.p==null){ toast("Indique au moins les calories ou les protéines"); return; }
   const n=($("#fqN").value||"").trim()||"Saisie rapide";
-  (f.days[FA.d]=f.days[FA.d]||[]).push({id:uid(),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n,mac});
+  (f.days[FA.d]=f.days[FA.d]||[]).push({id:uid(),...(FA.ph&&!FA.items.length?{ph:FA.ph}:{}),t:FA.d===todayStr()?Date.now():new Date(FA.d+"T12:00").getTime(),m:FA.m,n,mac});
   if($("#fqKeep").checked&&!f.meals.some(x=>x.n===n)) f.meals.push({id:uid(),n,mac:{...mac},n2:1});
-  save(); closeTop(); closeLayer(FA.L); foodRefresh(); toast("Ajouté"); }
+  save(); closeTop(); faEnd(); foodRefresh(); toast("Ajouté"); }
+function faEnd(){ if(FA.items.length){ FA.q=""; faDraw(); } else closeLayer(FA.L); }
 
 /* ---------- Code-barres ---------- */
 let SC=null;
