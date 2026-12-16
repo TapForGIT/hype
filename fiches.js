@@ -74,7 +74,7 @@ window.FICHES = {
   cles:["Épaules basses, pas haussées.","Poitrine sortie, colonne neutre.","Descente contrôlée jusqu'à hauteur d'épaules."],
   err:["Décoller le dos du dossier en cambrant.","Descendre trop bas.","Verrouiller les coudes en haut."],
   src:"SmartWorkout — Presse à épaules à la machine"},
-"Rowing T poitrine appuyée prise large":{
+"Rowing T poitrine appuyée coudes ouverts":{
   exec:["Pieds sur le repose-pieds, genoux à environ 90°.","Poitrine sur le support, le haut du support sous les clavicules, épaules qui dépassent.","Poignées larges, prise paumes vers le bas, bras tendus.","Serre les omoplates puis tire jusqu'au bord du support, coudes à hauteur du dos, et redescends en 2-3 secondes."],
   cles:["Coudes écartés à 60-80° du buste.","La poitrine reste collée au support.","Ne pose pas les disques entre les répétitions."],
   err:["Décoller la poitrine pour tricher.","Tirer avec les biceps sans serrer les omoplates.","Hausser les épaules."],
@@ -160,9 +160,8 @@ Object.assign(window.FICHES, {
 "Genou vers le mur (cheville)":{exec:["Face à un mur, un pied à environ 10 cm du mur.","Avance le genou pour toucher le mur, talon au sol.","Reviens. Fais les répétitions puis change de côté."],cles:["Le talon ne décolle pas.","Le genou va dans l'axe du 2e orteil.","Recule le pied si c'est trop facile."],err:["Décoller le talon.","Genou qui rentre vers l'intérieur."],src:"Mobilité classique de cheville (rédaction Muscu PPL)"}
 });
 
-// Variantes du rowing T poitrine appuyée (v2.19) : coudes ouverts = ancienne « prise large »
+// Variante du rowing T poitrine appuyée (v2.19)
 (function(F){
-  F["Rowing T poitrine appuyée coudes ouverts"]=F["Rowing T poitrine appuyée prise large"];
   F["Rowing T poitrine appuyée coudes à 45°"]={
     exec:["Pieds sur le repose-pieds, poitrine sur le support, le haut du support sous les clavicules.","Poignées neutres ou prise à largeur d'épaules, bras tendus.","Tire en amenant les coudes vers les hanches, à environ 45° du buste, jusqu'au bord du support.","Marque un temps en haut, puis redescends en 2-3 secondes en laissant les épaules s'étirer vers l'avant."],
     cles:["Coudes à 45° du buste, pas plus écartés.","Pense à tirer avec les coudes, pas avec les mains.","La poitrine reste collée au support."],

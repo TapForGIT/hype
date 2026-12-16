@@ -938,7 +938,7 @@ const DEFAULT_EXERCISES = [
  ["Pull-over haltère","Grand dorsal","","Grand dorsal (isolation)",2],
  ["Face pull","Deltoïde postérieur","Milieu du dos","Deltoïde postérieur + coiffe",1.25],
  ["Oiseau haltères buste appuyé","Deltoïde postérieur","","Deltoïde postérieur",1],
- ["Rowing T poitrine appuyée prise large","Milieu du dos","Deltoïde postérieur","Trapèzes moyens, rhomboïdes",2.5],
+ ["Rowing T poitrine appuyée coudes ouverts","Milieu du dos","Deltoïde postérieur","Trapèzes moyens, rhomboïdes",2.5],
  ["Rowing haltères buste appuyé","Milieu du dos","Deltoïde postérieur","Haut du dos",2],
  ["Rowing machine assis poitrine appuyée","Milieu du dos","Grand dorsal","Milieu du dos, grand dorsal",2.5],
  ["Reverse pec deck","Deltoïde postérieur","","Deltoïde postérieur",2.5],
@@ -1001,7 +1001,7 @@ const DEFAULT_PROGRAM = {
   ["Pushdown unilatéral prise supination",2,12,15,null,120,"","Kickback haltère",""]],
  "Pull B":[
   ["Tirage vertical prise large",3,8,10,null,180,"","Tractions (poids du corps)",""],
-  ["Rowing T poitrine appuyée prise large",3,8,10,null,180,"","Rowing haltères buste appuyé",""],
+  ["Rowing T poitrine appuyée coudes ouverts",3,8,10,null,180,"","Rowing haltères buste appuyé",""],
   ["Reverse pec deck",3,12,15,null,120,"","Oiseau haltères buste appuyé",""],
   ["Curl pupitre",3,8,12,null,120,"","Spider curl",""],
   ["Curl inversé barre EZ",2,12,15,null,120,"","Curl marteau",""]],
@@ -1076,7 +1076,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.40";
+const APP_VERSION = "3.41";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1086,6 +1086,9 @@ function load(){
     if(raw){ try{ localStorage.setItem(KEY+"-secours-"+Date.now(), raw); }catch(e){} }
     S = defaultState(); save();
   }
+  // v3.41 : « prise large » et « coudes ouverts » sont le même rowing T ; tout passe sous « coudes ouverts » (programme, historique, séance en cours, réglages, notation des poids). Sans drapeau : couvre aussi une ancienne sauvegarde restaurée.
+  { const O='"Rowing T poitrine appuyée prise large"', N='"Rowing T poitrine appuyée coudes ouverts"', j=JSON.stringify(S);
+    if(j.includes(O)){ S=JSON.parse(j.split(O).join(N)); const n=JSON.parse(N), i=(S.exercises||[]).findIndex(e=>e.name===n); if(S.exercises) S.exercises=S.exercises.filter((e,k)=>e.name!==n||k===i); save(); } }
   S.settings = {...DEFAULT_SETTINGS, ...(S.settings||{})};
   S.body = S.body||[]; S.log = S.log||[]; S.muscles = S.muscles||[...MUSCLES];
   if(!S.stretch){ S.stretch=defaultStretch(); save(); } // v1.12 : étirements (séparés de la muscu)
@@ -1160,7 +1163,7 @@ function load(){
   if(!S.musV218){
     const FIX={"Tirage vertical prise neutre serrée":["Grand dorsal","Brachial"],"Tirage vertical prise large":["Grand dorsal","Brachial"],"Tractions (poids du corps)":["Grand dorsal","Brachial"],
       "Rowing haltère unilatéral":["Grand dorsal","Brachial"],"Tirage horizontal coudes serrés":["Grand dorsal","Trapèzes"],"Rowing machine assis poitrine appuyée":["Grand dorsal","Trapèzes"],
-      "Rowing T poitrine appuyée prise large":["Trapèzes","Deltoïde postérieur"],"Rowing haltères buste appuyé":["Trapèzes","Deltoïde postérieur"],"Face pull":["Deltoïde postérieur","Trapèzes"],
+      "Rowing T poitrine appuyée coudes ouverts":["Trapèzes","Deltoïde postérieur"],"Rowing haltères buste appuyé":["Trapèzes","Deltoïde postérieur"],"Face pull":["Deltoïde postérieur","Trapèzes"],
       "Pull-over poulie":["Grand dorsal","Triceps longue portion"],"Pull-over haltère":["Grand dorsal","Pec bas"],
       "Pec deck":["Pec milieu","Deltoïde antérieur"],"Écartés haltères banc incliné":["Pec haut","Deltoïde antérieur"],"Curl inversé barre EZ":["Brachio-radial","Brachial"]};
     S.exercises.forEach(e=>{ const f=FIX[e.name]; if(f){ e.muscle=f[0]; e.muscle2=f[1]; return; }
@@ -1168,16 +1171,9 @@ function load(){
       if(e.muscle==="Grand dorsal" && !e.muscle2){ if(/tirage vertical|traction|pulldown|pull-down/.test(t)) e.muscle2="Brachial"; else if(/rowing|tirage horizontal|row\b/.test(t)) e.muscle2="Trapèzes"; } });
     S.musV218=true; save();
   }
-  // v2.19 : rowing T poitrine appuyée en deux variantes ; « prise large » devient « coudes ouverts » (renommé partout, historique conservé)
+  // v2.19 : rowing T poitrine appuyée en deux variantes, coudes ouverts et coudes à 45°
   if(!S.rowV219){
-    const O="Rowing T poitrine appuyée prise large", N="Rowing T poitrine appuyée coudes ouverts", N2="Rowing T poitrine appuyée coudes à 45°";
-    const ren=x=>x===O?N:x;
-    const ex=S.exercises.find(e=>e.name===O);
-    if(ex && !S.exercises.some(e=>e.name===N)){ ex.name=N;
-      Object.values(S.program).forEach(a=>a.forEach(l=>{ l.ex=ren(l.ex); l.alt=ren(l.alt); }));
-      S.log.forEach(s=>s.entries.forEach(x=>{ x.ex=ren(x.ex); }));
-      if(S.draft) S.draft.entries.forEach(x=>{ x.ex=ren(x.ex); if(x.line){ x.line.ex=ren(x.line.ex); x.line.alt=ren(x.line.alt); } });
-      if(typeof _histCache!=="undefined") _histCache=null; }
+    const N="Rowing T poitrine appuyée coudes ouverts", N2="Rowing T poitrine appuyée coudes à 45°";
     const e1=S.exercises.find(e=>e.name===N); if(e1){ e1.muscle="Trapèzes"; e1.muscle2="Deltoïde postérieur"; }
     if(!S.exercises.some(e=>e.name===N2)){ const i=S.exercises.findIndex(e=>e.name===N); S.exercises.splice(i<0?S.exercises.length:i+1,0,{name:N2,muscle:"Grand dorsal",muscle2:"Trapèzes",portion:"",inc:e1?e1.inc:2.5}); }
     S.rowV219=true; save();

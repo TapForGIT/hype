@@ -5,8 +5,14 @@
 window.MUSCLES3D=(function(){
 // muscles allumés par exercice (0 à 1) ; un exercice absent garde l'ancien mannequin
 const SQ={"Vastes":1,"Droit fémoral":.8,"Grand fessier":.85,"Adducteurs":.45,"Ischios":.2,"Lombaires":.25}, HI={"Ischios":1,"Grand fessier":.9,"Adducteurs":.3,"Lombaires":.4}, FE={"Grand fessier":1,"Vastes":.85,"Droit fémoral":.6,"Moyen fessier":.4,"Adducteurs":.4,"Ischios":.25};
+const HD={"Milieu du dos":1,"Trapèzes":.8,"Deltoïde postérieur":.8,"Grand dorsal":.5,"Brachial":.3}, DO={"Grand dorsal":1,"Milieu du dos":.5,"Trapèzes":.3,"Deltoïde postérieur":.3,"Brachial":.4,"Biceps longue portion":.3,"Biceps courte portion":.3}, PO={"Grand dorsal":1,"Triceps longue portion":.45,"Deltoïde postérieur":.2}, AR={"Deltoïde postérieur":1,"Trapèzes":.5,"Milieu du dos":.5}, BI={"Biceps courte portion":1,"Biceps longue portion":.75,"Brachial":.5,"Brachio-radial":.25}, AB={"Grand droit":1,"Obliques":.45};
 const MUS={"Squat barre":SQ,"Squat Smith":SQ,"Hack squat":{...SQ,"Grand fessier":.6,"Lombaires":0},"Presse à cuisses":{...SQ,"Grand fessier":.6,"Lombaires":0},"Leg extension":{"Droit fémoral":1,"Vastes":1},"Leg curl assis":{"Ischios":1,"Gastrocnémiens":.3},"Leg curl allongé":{"Ischios":1,"Gastrocnémiens":.3},
-  "Soulevé de terre Smith":HI,"Soulevé de terre roumain haltères":HI,"Fentes bulgares":FE,"Fentes marchées haltères":FE,"Adducteurs machine":{"Adducteurs":1},"Abducteurs machine":{"Moyen fessier":1,"Abducteurs":.9,"Grand fessier":.4,"#bande":.3},"Mollets debout":{"Gastrocnémiens":1,"Soléaire":.6},"Mollets assis":{"Soléaire":1,"Gastrocnémiens":.35}};
+  "Soulevé de terre Smith":HI,"Soulevé de terre roumain haltères":HI,"Fentes bulgares":FE,"Fentes marchées haltères":FE,"Adducteurs machine":{"Adducteurs":1},"Abducteurs machine":{"Moyen fessier":1,"Abducteurs":.9,"Grand fessier":.4,"#bande":.3},"Mollets debout":{"Gastrocnémiens":1,"Soléaire":.6},"Mollets assis":{"Soléaire":1,"Gastrocnémiens":.35},
+  "Rowing T poitrine appuyée coudes ouverts":HD,"Rowing T poitrine appuyée coudes à 45°":{...DO,"Milieu du dos":.8},"Rowing haltères buste appuyé":HD,"Rowing machine assis poitrine appuyée":{...DO,"Milieu du dos":.8},"Rowing haltère unilatéral":DO,"Tirage horizontal coudes serrés":{...DO,"Milieu du dos":.8},
+  "Tirage vertical prise neutre serrée":DO,"Tirage vertical prise large":DO,"Tractions (poids du corps)":DO,"Pull-over poulie":PO,"Pull-over haltère":{...PO,"Pec bas":.5,"Pec milieu":.3},
+  "Face pull":AR,"Oiseau haltères buste appuyé":AR,"Reverse pec deck":AR,"Shrugs haltères":{"Trapèzes":1,"Milieu du dos":.45,"Fléchisseurs et extenseurs":.25},
+  "Curl haltères debout":BI,"Curl marteau":{"Brachial":1,"Brachio-radial":.9,"Biceps longue portion":.5,"Biceps courte portion":.4},"Curl inversé barre EZ":{"Brachio-radial":1,"Brachial":.8,"Fléchisseurs et extenseurs":.5,"Biceps longue portion":.3,"Biceps courte portion":.3},"Curl incliné haltères":{...BI,"Biceps longue portion":1,"Biceps courte portion":.7},"Curl pupitre":BI,"Spider curl":BI,
+  "Crunch poulie":AB,"Crunch machine":AB,"Relevés de jambes suspendu":{...AB,"Droit fémoral":.4},"Relevés de genoux chaise romaine":{...AB,"Droit fémoral":.4}};
 const C=window.CORPS3D, ECH=1.05;       // le modèle est 5 % plus petit que le squelette de exo3d.js
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), vec=a=>V(a[0],a[1],a[2]), RAD=Math.PI/180;
 const OS=C.os.map(o=>({...o,o:vec(o.o)})), N=Object.fromEntries(OS.map((o,i)=>[o.n,i])), REF=V(0,N&&OS[N.thigh_l].o.y+.04/ECH,OS[N.thigh_l].o.z);
@@ -42,20 +48,21 @@ function habille(scene,man){ const g0=geometrie(), g=new THREE.BufferGeometry(),
     const leve=Math.min(32,.5*Math.acos(Math.max(-1,Math.min(1,J.cu.y)))/RAD)*Math.max(-1,Math.min(1,-J.cn.y*4))*(P.tete===undefined?1:P.tete);       // buste penché : la tête se relève en partie, sans à-coup
     [["neck_01",.3],["neck_02",.6],["head",1]].forEach(([k,x])=>{ const i=N[k]; q[i].copy(qu).multiply(tour([1,0,0],-leve*x)); place(i); });
     for(const [k,c,s] of [["R","_l",1],["L","_r",-1]]){ const o=x=>N[x+c], sp=N.spine_05, qs=q[sp], sc=o("scapula"), ua=o("upper_arm"), fa=o("forearm"), ra=o("radius"), ha=o("hand");
-      /* main : le poing ferme sur la barre ; pouces vers l'intérieur si elle est en travers, paumes vers le corps sinon */
-      const H=J["H"+k], pole=P.elbow&&P.elbow[k]?J["E"+k].clone().sub(J["S"+k]):(P.elbowPole&&P.elbowPole[k])||J["E"+k].clone().sub(J["S"+k]), pm=C.paume[c], t0=vec(pm.along).negate(), h0=dir(ha,o("middle_01")).normalize();
-      const pouce=tenu(H)||J.cn.clone(), xt=pouce.dot(J.right), dd=H.clone().sub(J["E"+k]);
-      if(Math.abs(xt)>.6?xt*s>0:vec(pm.back).applyQuaternion(passe(t0,h0,pouce,dd)).dot(J.right)*s<0) pouce.negate();
+      /* main : le poing ferme sur la barre ; pouces vers l'intérieur si elle est en travers, paumes vers le corps sinon ; P.pouce impose la direction du pouce, P.plat ouvre la main */
+      const H=J["H"+k], pole=P.elbow&&P.elbow[k]?J["E"+k].clone().sub(J["S"+k]).addScaledVector(J.cn,-.02):(P.elbowPole&&P.elbowPole[k])||J["E"+k].clone().sub(J["S"+k]), pm=C.paume[c], t0=vec(pm.along).negate(), h0=dir(ha,o("middle_01")).normalize();
+      const plat=P.plat&&P.plat[k], impose=P.pouce&&P.pouce[k], pouce=impose?impose.clone():tenu(H)||J.cn.clone(), xt=pouce.dot(J.right), dd=H.clone().sub(J["E"+k]);
+      if(!impose&&(Math.abs(xt)>.6?xt*s>0:vec(pm.back).applyQuaternion(passe(t0,h0,pouce,dd)).dot(J.right)*s<0)) pouce.negate();
       const qh=Q(), M=H.clone(); let d=H.clone().sub(J["E"+k]);
       /* omoplate et clavicule suivent le bras levé */
-      const S0=OS[ua].o.clone().sub(OS[sp].o).multiplyScalar(ECH).applyQuaternion(qs).add(p[sp]);
-      for(let i=0;i<3;i++){ qh.copy(passe(t0,h0,pouce,d)); M.copy(H).sub(vec(pm.offset).multiplyScalar(ECH).applyQuaternion(qh)); d=M.clone().sub(milieu(S0,M,long(ua,fa),long(fa,ha),pole)); }
-      const E0=milieu(S0,M,long(ua,fa),long(fa,ha),pole), l=E0.sub(S0).normalize().applyQuaternion(qs.clone().invert()), R=C.rythme, r=x=>Math.max(0,Math.min(R.limit,(x-R.from)*R.share));
-      const up=r(Math.acos(Math.max(-1,Math.min(1,-l.y)))/RAD)-2*r(Math.max(0,Math.asin(Math.max(-1,Math.min(1,-l.z)))/RAD)), ql=tour(OS[sc].d.upward,up); q[sc].copy(qs).multiply(ql); place(sc);
-      const cl=o("clavicle"), pt=V(Math.abs(C.cle[0])*s,C.cle[1],C.cle[2]), pt2=pt.clone().sub(OS[sc].o).applyQuaternion(ql).add(OS[sc].o); q[cl].copy(qs).multiply(Q().setFromUnitVectors(pt.sub(OS[cl].o).normalize(),pt2.sub(OS[cl].o).normalize())); place(cl);
-      const S=place(ua).clone(); membre(ua,fa,ha,S,M,pole);
+      const S0=OS[ua].o.clone().sub(OS[sp].o).multiplyScalar(ECH).applyQuaternion(qs).add(p[sp]).addScaledVector(J.cu,P.shrug||0);
+      const fixe=P.elbow&&P.elbow[k]?S0.clone().add(J["E"+k].clone().sub(S0).setLength(long(ua,fa))):null;       // coude imposé : il ne bouge pas, c'est la main qui s'aligne
+      const vise=()=>{ for(let i=0;i<3;i++){ qh.copy(plat?passe(h0,vec(pm.back),plat.dir,plat.dos):passe(t0,h0,pouce,d)); M.copy(H).sub(vec(pm.offset).multiplyScalar(ECH).applyQuaternion(qh)); if(fixe) M.sub(fixe).setLength(long(fa,ha)).add(fixe); d=M.clone().sub(fixe||milieu(S0,M,long(ua,fa),long(fa,ha),pole)); } }; vise();
+      const E0=fixe?fixe.clone():milieu(S0,M,long(ua,fa),long(fa,ha),pole), l=E0.sub(S0).normalize().applyQuaternion(qs.clone().invert()), R=C.rythme, r=x=>Math.max(0,Math.min(R.limit,(x-R.from)*R.share));
+      const up=r(Math.acos(Math.max(-1,Math.min(1,-l.y)))/RAD)-2*r(Math.max(0,Math.asin(Math.max(-1,Math.min(1,-l.z)))/RAD)), ql=tour(OS[sc].d.upward,up); q[sc].copy(qs).multiply(ql); place(sc).addScaledVector(J.cu,P.shrug||0);
+      const cl=o("clavicle"), pt=V(Math.abs(C.cle[0])*s,C.cle[1],C.cle[2]), pt2=pt.clone().sub(OS[sc].o).applyQuaternion(ql).add(OS[sc].o); pt2.y+=(P.shrug||0)/ECH; q[cl].copy(qs).multiply(Q().setFromUnitVectors(pt.sub(OS[cl].o).normalize(),pt2.sub(OS[cl].o).normalize())); place(cl);
+      const S=place(ua).clone(); if(fixe){ fixe.sub(S0).add(S); vise(); pole.copy(fixe).sub(S).addScaledVector(J.cn,-.02); } membre(ua,fa,ha,S,M,pole);
       const ax=vec(OS[ra].d.supination).normalize(), rl=q[fa].clone().invert().multiply(qh), tw=2*Math.atan2(V(rl.x,rl.y,rl.z).dot(ax),rl.w), t=Math.atan2(Math.sin(tw),Math.cos(tw)); q[ra].copy(q[fa]).multiply(Q().setFromAxisAngle(ax,t)); place(ra); q[ha].copy(qh); p[ha].copy(M);
-      for(const f of ["index_0","middle_0","ring_0","little_0","thumb_0"]) for(let j=1;j<4;j++){ const i=o(f+j); q[i].copy(q[OS[i].p]).multiply(Q().fromArray(C.poing[f+j+c])); place(i); }
+      for(const f of ["index_0","middle_0","ring_0","little_0","thumb_0"]) for(let j=1;j<4;j++){ const i=o(f+j); q[i].copy(q[OS[i].p]).multiply(plat?Q().slerp(Q().fromArray(C.poing[f+j+c]),.12):Q().fromArray(C.poing[f+j+c])); place(i); }
       /* jambe */
       const th=o("thigh"), sh=o("shin"), ft=o("foot"), to=o("toes"), A=J["A"+k]; membre(th,sh,ft,place(th).clone(),A,P.kneePole[k]);
       // pied : orteils à plat quand l'avant-pied est posé ; dessus vers le haut, sauf jambe en l'air ou couchée où il reste dans le prolongement du tibia
