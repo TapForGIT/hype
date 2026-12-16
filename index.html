@@ -11,6 +11,19 @@
 <link rel="apple-touch-icon" sizes="180x180" href="hype-icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-startup-image" media="(device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash-640x1136.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1320x2868.png">
 <title>HYPE</title>
 <meta name="description" content="Ton carnet de muscu. Bats tes records, motive tes potes.">
 <meta property="og:type" content="website">
@@ -164,6 +177,12 @@ nav.drag .npill{transition:none;background:rgba(255,255,255,.14)} /* suit le doi
 @keyframes voutr{to{opacity:0;transform:translateX(30px)}}
 
 /* Minuteur de repos */
+
+/* Démarrage : logo par-dessus l'appli ; s'efface seul au bout de 6 s si le script ne l'a pas retiré */
+#boot{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:999;background:#07070C;touch-action:none;animation:bootx .3s 6s forwards}
+#boot .bt-logo{position:absolute;left:50%;top:50%;width:57.7vw;height:57.7vw;max-width:260px;max-height:260px;transform:translate(-50%,-50%)}
+#boot svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes bootx{to{opacity:0;visibility:hidden}}
 
 /* Fenêtres (glisser vers le bas pour fermer) */
 .modal-bg{overflow:hidden;overscroll-behavior:contain;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
@@ -828,6 +847,8 @@ nav .npill{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)
 </style>
 </head>
 <body>
+<!-- logo du démarrage : même taille et même place que les images de lancement iPhone (tools/splash.py lit ce SVG) -->
+<div id="boot" aria-hidden="true"><div class="bt-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(54.4 0) skewX(-12)"><g class="bt-l" fill="#5EE6FF"><rect x="64" y="179" width="38" height="16" rx="8" opacity=".45"/><rect x="48" y="225" width="54" height="16" rx="8" opacity=".7"/><rect x="64" y="271" width="38" height="16" rx="8" opacity=".45"/></g><rect class="bt-g" x="119" y="194" width="24" height="124" rx="11" fill="#F4F2F8"/><rect class="bt-d" x="379" y="194" width="24" height="124" rx="11" fill="#F4F2F8"/><g fill="#5EE6FF"><rect x="141" y="118" width="77" height="276" rx="20"/><rect x="302" y="118" width="77" height="276" rx="20"/><rect x="210" y="236" width="100" height="39"/></g></g></svg></div></div>
 <main id="view"></main>
 <div id="navbg"></div>
 <div id="dock"><svg class="skin" aria-hidden="true"><path class="ln"/><path class="bd"/><path class="dp"/></svg><nav id="nav"></nav>
@@ -1018,7 +1039,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.29";
+const APP_VERSION = "3.30";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -5944,6 +5965,17 @@ function start3D(name){
    18. DÉMARRAGE
    ===================================================================== */
 load(); render();
+// logo du démarrage « la barre se charge » : seulement au chargement complet de la page (pas au retour sur l'appli) ; un toucher la passe.
+// Elle part une fois l'appli dessinée. navigator.webdriver : les outils de test ne l'attendent pas (tools/test_demarrage.py la teste).
+function bootAnim(){ const B=$("#boot"); if(!B) return; const end=()=>B.remove();
+  if(!motionOK()||navigator.webdriver||!B.animate) return end();
+  const inn="cubic-bezier(.6,0,.9,.4)", o={duration:1000,fill:"both"}, go=(q,k)=>(q?B.querySelector(q):B).animate(k,o);
+  const dsk=s=>[{transform:"none"},{transform:`translateX(${70*s}px)`,offset:.32,easing:inn},{transform:`translateX(${-5*s}px)`,offset:.55},{transform:"none",offset:.64},{transform:"none"}];
+  go(".bt-g",dsk(-1)); go(".bt-d",dsk(1));
+  go(".bt-l",[{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.58},{opacity:1,offset:.72},{opacity:1}]);
+  go("svg",[{transform:"scale(1)"},{transform:"scale(1)",offset:.5},{transform:"scale(1.09)",offset:.6},{transform:"scale(1)",offset:.75},{transform:"scale(1.15)"}]);
+  go("",[{opacity:1},{opacity:1,offset:.76},{opacity:0}]).onfinish=end; B.addEventListener("click",end); }
+requestAnimationFrame(()=>requestAnimationFrame(bootAnim));
 if(location.hash==="#social"){ history.replaceState(null,"",location.pathname); go("plus",""); }
 if(!S.tutoDone) tutoOpen(true); else wrapAuto();
 setTimeout(renderNav,80); window.addEventListener("load",()=>renderNav());
