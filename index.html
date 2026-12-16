@@ -1076,7 +1076,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.39";
+const APP_VERSION = "3.40";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1969,7 +1969,7 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance
     const def=window.EXO3D&&EXO3D.EX[box.dataset.ex]; if(!def){ box.classList.add("none"); return; }
     sess3DStop(); box.innerHTML="<canvas></canvas>"; const cv=box.firstChild, W=box.clientWidth||320, H=box.clientHeight||200;
     const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(W,H,false);
-    const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc); sc.background=null; EXO3D.setCam(cam,def.cam,0);
+    const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc); if(window.MUSCLES3D) MUSCLES3D.monte(box.dataset.ex,sc,ex); sc.background=null; EXO3D.setCam(cam,def.cam,0);
     { const t=def.cam.target; cam.position.sub(t).multiplyScalar(1.32).add(t); cam.lookAt(t); }   // vue un peu plus large : le mouvement rentre en entier
     sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.material=o.material.clone(); o.material.color.set(0x22222b); } }); // sol fondu dans la carte
     const st={r,box,stop:false,raf:0}; _s3d=st;
@@ -2865,7 +2865,8 @@ function vReglages(){
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
     ${typeof socAccountHtml==="function"?socAccountHtml():""}
-    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · ${typeof socOn==="function"&&socOn()?"données sur ce téléphone et sauvegardées dans ton compte":"données sur ce téléphone uniquement"}</div>`;
+    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · ${typeof socOn==="function"&&socOn()?"données sur ce téléphone et sauvegardées dans ton compte":"données sur ce téléphone uniquement"}</div>
+    <div class="tiny muted" style="text-align:center;margin-top:8px">Corps 3D (modifié) : <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:inherit">human-muscle-rig</a> © 2026 Robin Neubauer, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>. Adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:inherit">BodyParts3D</a>, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</div>`;
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="ib sm" style="border:0;border-radius:9px;background:${col}22;color:${col}">${ic(i)}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
 /* Mesures du corps : carrousel dans Progrès › Bilan, détail par mesure */
@@ -3147,7 +3148,8 @@ function showFicheStretch(name){
    ===================================================================== */
 let _load3d=null, _v3d=null;
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-function load3D(){ if(!_load3d) _load3d=(window.THREE?Promise.resolve():loadScript("three.min.js")).then(()=>window.EXO3D?null:loadScript("exo3d.js")); return _load3d; }
+function load3D(){ if(!_load3d) _load3d=(window.THREE?Promise.resolve():loadScript("three.min.js")).then(()=>window.EXO3D?null:loadScript("exo3d.js"))
+  .then(()=>window.MUSCLES3D?null:loadScript("corps3d.js").then(()=>loadScript("mannequin3d.js")).catch(()=>{})); return _load3d; }   // sans le corps détaillé : ancien mannequin
 function stop3D(){ if(!_v3d) return; _v3d.stop=true; cancelAnimationFrame(_v3d.raf); try{ _v3d.r.dispose(); _v3d.r.forceContextLoss(); }catch(e){} _v3d=null; }
 function showFiche(name){
   if(document.getElementById("v3d")) stop3D();
@@ -6121,7 +6123,7 @@ function start3D(name){
   box.innerHTML='<canvas></canvas><div class="ctl"><button class="btn sm" id="v3p" style="background:#fff;color:#222;border-color:#bbb">⏸</button><span class="tiny" style="color:#444">Vue</span><input type="range" id="v3a" min="-180" max="180" value="0" style="flex:1"></div>';
   const cv=box.querySelector("canvas"), W=cv.clientWidth||340, H=260;
   const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(W,H,false);
-  const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc);
+  const cam=new THREE.PerspectiveCamera(32,W/H,0.1,50), sc=EXO3D.makeScene(), ex=def.build(sc); if(window.MUSCLES3D) MUSCLES3D.monte(name,sc,ex);
   const st={r,stop:false,raf:0,paused:false,t0:performance.now(),ph:0}; _v3d=st;
   const ang=$("#v3a"); const setC=()=>EXO3D.setCam(cam,def.cam,Number(ang.value)); ang.oninput=()=>{ setC(); if(st.paused){ ex.pose(st.ph); r.render(sc,cam);} }; setC();
   $("#v3p").onclick=()=>{ st.paused=!st.paused; $("#v3p").textContent=st.paused?"▶︎":"⏸"; if(!st.paused) st.t0=performance.now()-st.ph*0; };

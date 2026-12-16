@@ -15,6 +15,10 @@ const MAT = {
   pad: new THREE.MeshStandardMaterial({color:0x7a3b2e, roughness:0.85}),
   floor: new THREE.MeshStandardMaterial({color:0x8f8f8f, roughness:0.95}),
   cable: new THREE.MeshStandardMaterial({color:0x1c1c1c, roughness:0.6}),
+  cadre: new THREE.MeshStandardMaterial({color:0x7d8590, roughness:0.45, metalness:0.25}),
+  chrome: new THREE.MeshStandardMaterial({color:0xd5dae0, roughness:0.22, metalness:0.35}),
+  cuir: new THREE.MeshStandardMaterial({color:0x3a3f4b, roughness:0.6}),
+  fonte: new THREE.MeshStandardMaterial({color:0x2c2e33, roughness:0.55, metalness:0.2, side:THREE.DoubleSide}),
   rope: new THREE.MeshStandardMaterial({color:0x3a4a5a, roughness:0.8})
 };
 function cyl(r1,r2,len,m,seg=20){ return new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg), m); }
@@ -113,10 +117,35 @@ function bench(scene,incl,hinge){ hinge=hinge||V(0,0.44,0);
 // repère d'une personne allongée/assise sur le dossier incliné : up = vers la tête, fwd = côté poitrine
 function benchFrame(incl,hinge){ const a=incl*D; const up=V(0,Math.sin(a),-Math.cos(a)), fwd=V(0,Math.cos(a),Math.sin(a));
   const pelvis=hinge.clone().addScaledVector(up,0.10).addScaledVector(fwd,0.15); return {up,fwd,pelvis}; }
-function smithFrame(scene,zb){ for(const x of [-0.62,0.62]){ fixed(scene,0.035,V(x,0,zb),V(x,2.0,zb)); const b=box(0.08,0.04,0.9,MAT.steel); b.position.set(x,0.02,zb); scene.add(b); }
-  fixed(scene,0.035,V(-0.62,2.0,zb),V(0.62,2.0,zb));
-  const bar=rod(scene,0.016,MAT.steel), car=[box(0.07,0.1,0.07,MAT.steel),box(0.07,0.1,0.07,MAT.steel)]; car.forEach(c=>scene.add(c));
-  const plates=[]; for(const x of [-0.74,-0.79,0.74,0.79]){ const p=cyl(0.2,0.2,0.04,MAT.dark); p.rotation.z=Math.PI/2; p.userData.x=x; scene.add(p); plates.push(p); }
+// cheville d'un pied qui pivote sur l'avant-pied posé en b (point de flexion des orteils, 1,6 cm au-dessus du support) ; fd = direction du pied
+const surPointe=(b,fd)=>V(b.x,b.y-fd.y*0.12+fd.z*0.053,b.z-fd.z*0.12-fd.y*0.053);
+// poignées de machine de chaque côté de l'assise, tenues par les mains en (±x, y, z)
+function poignees(scene,x,y,z,bas){ for(const s of [-1,1]){ fixed(scene,0.016,V(s*x,y,z-0.09),V(s*x,y,z+0.09)); fixed(scene,0.016,V(s*x,y,z-0.09),V(s*Math.min(x,0.19),y-(bas||0.08),z-0.09)); } }
+// ---------------- Pièces de machine (exercices de jambes et Smith) ----------------
+// coussin aux bords arrondis : largeur x, hauteur y, épaisseur z ; le corps s'appuie sur sa face +z
+function coussin(scene,nom,w,h,e){ const a=w/2-0.01, b=h/2-0.01, q=Math.min(0.035,a*0.9,b*0.9), f=new THREE.Shape();
+  f.moveTo(-a+q,-b); f.lineTo(a-q,-b); f.quadraticCurveTo(a,-b,a,-b+q); f.lineTo(a,b-q); f.quadraticCurveTo(a,b,a-q,b); f.lineTo(-a+q,b); f.quadraticCurveTo(-a,b,-a,b-q); f.lineTo(-a,-b+q); f.quadraticCurveTo(-a,-b,-a+q,-b);
+  const g=new THREE.ExtrudeGeometry(f,{depth:e-0.02,bevelSize:0.01,bevelThickness:0.01,bevelSegments:2,curveSegments:4}); g.translate(0,0,0.01-e/2); const m=new THREE.Mesh(g,MAT.cuir); m.name=nom; scene.add(m); return m; }
+// pose un coussin : c = point du corps visé, n = direction du coussin vers le corps, d = distance entre ce point et la surface
+function appui(m,c,n,d,e,haut){ const z=n.clone().normalize(), x=V(1,0,0), y=new THREE.Vector3().crossVectors(z,x); if(haut&&y.dot(haut)<0){ x.negate(); y.negate(); } m.quaternion.copy(basisQuat(x,y,z)); m.position.copy(c).addScaledVector(z,-d-e/2); return m; }
+// tubes carrés soudés bout à bout
+function chassis(scene,l,...pts){ const out=[]; for(let i=1;i<pts.length;i++){ const a=V(...pts[i-1]), b=V(...pts[i]), u=b.clone().sub(a).normalize().multiplyScalar(l*0.45); const m=box(l,1,l,MAT.cadre); between(m,a.sub(u),b.add(u)); scene.add(m); out.push(m); } return out; }
+const tube=(scene,l)=>{ const m=box(l,1,l,MAT.cadre); scene.add(m); return m; };
+// disque de fonte avec rebord et moyeu, axe le long de x
+function disque(scene,r,e){ const g=new THREE.Group(), p=[[0.02,-0.3],[0.42,-0.3],[0.5,-0.22],[0.8,-0.22],[0.86,-0.5],[0.97,-0.5],[1,-0.35],[1,0.35],[0.97,0.5],[0.86,0.5],[0.8,0.22],[0.5,0.22],[0.42,0.3],[0.02,0.3]].map(a=>new THREE.Vector2(Math.max(0.02,a[0]*r),a[1]*e));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(p,36),MAT.fonte),cyl(0.032,0.032,e*0.8,MAT.chrome)); g.rotation.z=Math.PI/2; scene.add(g); return g; }
+// boudin de mousse sur son axe, le long de x
+function boudin(scene,nom,r,w){ const g=new THREE.Group(), m=cyl(r,r,w,MAT.cuir,26); m.name=nom; g.add(m,cyl(0.021,0.021,w+0.05,MAT.chrome)); g.rotation.z=Math.PI/2; scene.add(g); return g; }
+// colonne de charges : renvoie leve(h) qui monte les plaques sélectionnées
+function pile(scene,x,z,tourne){ const g=new THREE.Group(), H=1.42, n=16, k=6, pl=new THREE.BoxGeometry(0.25,0.029,0.11), M=new THREE.Matrix4(); g.position.set(x,0,z); g.rotation.y=tourne||0; scene.add(g);
+  chassis(g,0.05,[-0.17,0.03,0],[-0.17,H,0],[0.17,H,0],[0.17,0.03,0]); chassis(g,0.06,[-0.17,0.03,-0.14],[-0.17,0.03,0.14]); chassis(g,0.06,[0.17,0.03,-0.14],[0.17,0.03,0.14]); chassis(g,0.05,[-0.17,0.05,0],[0.17,0.05,0]);
+  for(const a of [-0.085,0.085]) fixed(g,0.009,V(a,0.06,0),V(a,H,0),MAT.chrome);
+  const bas=new THREE.InstancedMesh(pl,MAT.fonte,n-k), haut=new THREE.InstancedMesh(pl,MAT.fonte,k); for(let i=0;i<n;i++) (i<n-k?bas:haut).setMatrixAt(i<n-k?i:i-n+k,M.makeTranslation(0,0.10+i*0.033,0)); g.add(bas,haut); const c=cable(g);
+  return h=>{ haut.position.y=h; between(c,V(0,0.10+n*0.033+h,0),V(0,H,0)); }; }
+function smithFrame(scene,zb){ for(const x of [-0.62,0.62]){ chassis(scene,0.07,[x,0.035,zb+0.42],[x,0.035,zb-0.42]); chassis(scene,0.07,[x,0.035,zb-0.17],[x,2.08,zb-0.17],[x,2.08,zb+0.05]); fixed(scene,0.021,V(x,0.05,zb),V(x,2.06,zb),MAT.chrome); }
+  chassis(scene,0.07,[-0.62,2.08,zb-0.17],[0.62,2.08,zb-0.17]); chassis(scene,0.06,[-0.62,0.035,zb-0.40],[0.62,0.035,zb-0.40]);
+  const bar=rod(scene,0.016,MAT.chrome), car=[cyl(0.038,0.038,0.13,MAT.fonte),cyl(0.038,0.038,0.13,MAT.fonte)]; car.forEach(c=>scene.add(c));
+  const plates=[-0.74,-0.785,0.74,0.785].map(x=>{ const p=disque(scene,0.2,0.04); p.userData.x=x; return p; });
   return function(y){ between(bar,V(-0.92,y,zb),V(0.92,y,zb)); car[0].position.set(-0.62,y,zb); car[1].position.set(0.62,y,zb); plates.forEach(p=>p.position.set(p.userData.x,y,zb)); }; }
 function tiltVecs(deg){ const a=deg*D; return {up:V(0,Math.cos(a),Math.sin(a)), fwd:V(0,-Math.sin(a),Math.cos(a))}; }
 const STAND={pelvis:V(0,0.93,0), up:V(0,1,0), fwd:V(0,0,1)};
@@ -128,6 +157,11 @@ const toesOut={L:V(-0.15,0,1),R:V(0.15,0,1)};
 //  EXERCICES (clé = nom exact dans l'appli)
 // =====================================================================
 const EX={};
+// distance entre l'axe du corps et la surface des coussins, mesurée sur le corps détaillé (tools/test_machines.py)
+const APP={hackDos:0.116,hackEp:0.555,presseDos:0.118,presseAss:0.14,assis:0.149,assisDos:0.117,ext:0.072,curl:0.087,curlCou:0.095,maintien:0.142,couBuste:0.162,couCuisse:0.095,coupied:0.03,cuisseInt:0.092,cuisseExt:0.097,molEp:0.553,genou:0.077};
+// épaulière posée sur le dessus de l'épaule : c = centre de sa face d'appui
+function poseEp(m,c,fwd,up){ const z=up.clone().negate(); m.quaternion.copy(basisQuat(new THREE.Vector3().crossVectors(fwd,z),fwd,z)); m.position.copy(c).addScaledVector(up,0.03); }
+
 
 EX["Rowing T poitrine appuyée prise large"]={ cam:{target:V(0,0.75,0),dist:3.1,h:1.0,ang:62}, build(scene){
   floor(scene); const man=Man(scene); const pelvis=V(0,0.95,-0.35), T=tiltVecs(58);
@@ -320,12 +354,12 @@ EX["Développé épaules machine"]={ cam:{target:V(0,1.15,0),dist:3.4,h:1.4,ang:
 
 EX["Squat barre"]={ cam:{target:V(0,0.85,0),dist:3.4,h:1.25,ang:58}, build(scene){
   floor(scene); const man=Man(scene); const bar=rod(scene,0.016,MAT.steel); const plates=[];
-  for(const x of [-0.86,-0.91,0.86,0.91]){ const p=cyl(0.225,0.225,0.045,MAT.dark); p.rotation.z=Math.PI/2; p.userData.x=x; scene.add(p); plates.push(p); }
+  for(const x of [-0.86,-0.91,0.86,0.91]){ const p=disque(scene,0.225,0.045); p.userData.x=x; plates.push(p); }
   return { man, pose(t){ const tilt=lerp(8,42,t), T=tiltVecs(tilt), a=tilt*D;
-    const pelvis=V(0,lerp(0.93,0.50,t),0.03-0.5*Math.sin(a)+0.08*Math.cos(a)); const barC=pelvis.clone().addScaledVector(T.up,0.53).addScaledVector(T.fwd,-0.09);
+    const pelvis=V(0,lerp(0.95,0.50,t),0.03-0.5*Math.sin(a)+0.08*Math.cos(a)); const barC=pelvis.clone().addScaledVector(T.up,0.53).addScaledVector(T.fwd,-0.09);
     between(bar,barC.clone().add(V(-1.05,0,0)),barC.clone().add(V(1.05,0,0))); plates.forEach(p=>p.position.set(p.userData.x,barC.y,barC.z));
     man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:barC.clone().add(V(-0.43,0,0)),R:barC.clone().add(V(0.43,0,0))}, foot:{L:V(-0.17,0.07,0),R:V(0.17,0.07,0)},
-      elbowPole:{L:V(-0.3,-1,-0.6),R:V(0.3,-1,-0.6)}, kneePole:{L:V(-0.35,0,1),R:V(0.35,0,1)}, footDir:{L:V(-0.27,0,1),R:V(0.27,0,1)}}); }};
+      elbowPole:{L:V(-1.2,-1,-0.35),R:V(1.2,-1,-0.35)}, kneePole:{L:V(-0.35,0,1),R:V(0.35,0,1)}, footDir:{L:V(-0.27,0,1),R:V(0.27,0,1)}}); }};
 }};
 
 EX["Tirage vertical prise neutre serrée"]={ cam:{target:V(0,1.1,0.1),dist:3.6,h:1.4,ang:50}, build(scene){
@@ -672,119 +706,138 @@ EX["Spider curl"]={ cam:{target:V(0,0.8,0.25),dist:3.2,h:1.3,ang:75}, build(scen
 // ---------- LEGS ----------
 EX["Squat Smith"]={ cam:{target:V(0,0.95,0),dist:3.6,h:1.35,ang:60}, build(scene){
   floor(scene); const man=Man(scene); const zb=-0.05; const setBar=smithFrame(scene,zb);
-  return { man, pose(t){ const tilt=lerp(4,26,t), T=tiltVecs(tilt), a=tilt*D; const py=lerp(0.93,0.50,t);
+  return { man, pose(t){ const tilt=lerp(4,26,t), T=tiltVecs(tilt), a=tilt*D; const py=lerp(0.94,0.50,t);
     const pelvis=V(0,py,zb-0.53*Math.sin(a)+0.09*Math.cos(a)); const barC=pelvis.clone().addScaledVector(T.up,0.53).addScaledVector(T.fwd,-0.09); setBar(barC.y);
     man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.43,barC.y,zb),R:V(0.43,barC.y,zb)}, foot:{L:V(-0.18,0.07,zb+0.16),R:V(0.18,0.07,zb+0.16)},
-      elbowPole:{L:V(-0.3,-1,-0.6),R:V(0.3,-1,-0.6)}, kneePole:{L:V(-0.35,0,1),R:V(0.35,0,1)}, footDir:{L:V(-0.25,0,1),R:V(0.25,0,1)}}); }};
+      elbowPole:{L:V(-1.2,-1,-0.35),R:V(1.2,-1,-0.35)}, kneePole:{L:V(-0.35,0,1),R:V(0.35,0,1)}, footDir:{L:V(-0.25,0,1),R:V(0.25,0,1)}}); }};
 }};
 
-EX["Hack squat"]={ cam:{target:V(0,0.85,0),dist:3.6,h:1.3,ang:72}, build(scene){
-  floor(scene); const man=Man(scene); const d=V(0,Math.cos(36*D),-Math.sin(36*D)), nrm=V(0,Math.sin(36*D),Math.cos(36*D));
-  const Q=V(0,0.98,-0.12).addScaledVector(nrm,-0.27); for(const x of [-0.17,0.17]) fixed(scene,0.04,Q.clone().add(V(x,0,0)).addScaledVector(d,-0.75),Q.clone().add(V(x,0,0)).addScaledVector(d,1.0));
-  fixed(scene,0.04,Q.clone().addScaledVector(d,-0.75).add(V(-0.17,0,0)),V(-0.17,0,Q.clone().addScaledVector(d,-0.75).z)); fixed(scene,0.04,Q.clone().addScaledVector(d,-0.75).add(V(0.17,0,0)),V(0.17,0,Q.clone().addScaledVector(d,-0.75).z));
-  const plat=box(0.6,0.05,0.45,MAT.steel); plat.position.set(0,0.17,0.40); plat.rotation.x=-14*D; scene.add(plat); const base=box(0.7,0.05,1.6,MAT.steel); base.position.set(0,0.025,0); scene.add(base);
-  const back=box(0.36,0.8,0.07,MAT.pad), sh=[cyl(0.05,0.05,0.18,MAT.pad),cyl(0.05,0.05,0.18,MAT.pad)]; scene.add(back); sh.forEach(x=>{x.rotation.x=Math.PI/2; scene.add(x);});
-  const P0=V(0,0.98,-0.12); const right=V(1,0,0);
-  return { man, pose(t){ const pelvis=P0.clone().addScaledVector(d,-lerp(0.0,0.40,t)); const up=d.clone(), fwd=nrm.clone();
-    back.position.copy(pelvis.clone().addScaledVector(up,0.35).addScaledVector(fwd,-0.17)); back.quaternion.copy(basisQuat(right,up,fwd));
-    const C=pelvis.clone().addScaledVector(up,0.5); sh[0].position.copy(C.clone().add(V(-0.13,0.08,0)).addScaledVector(fwd,0.02)); sh[1].position.copy(C.clone().add(V(0.13,0.08,0)).addScaledVector(fwd,0.02));
-    const hd={L:C.clone().add(V(-0.25,0.10,0)).addScaledVector(fwd,0.10),R:C.clone().add(V(0.25,0.10,0)).addScaledVector(fwd,0.10)};
-    man.set({pelvis, up, fwd, hand:hd, foot:{L:V(-0.17,0.26,0.36),R:V(0.17,0.26,0.36)}, elbowPole:{L:V(-1,-0.5,0),R:V(1,-0.5,0)}, kneePole:{L:V(-0.3,0.3,1),R:V(0.3,0.3,1)}, footDir:{L:V(-0.2,0.24,1),R:V(0.2,0.24,1)}}); }};
+EX["Hack squat"]={ cam:{target:V(0,0.85,0),dist:3.6,h:1.3,ang:66}, build(scene){
+  floor(scene); const man=Man(scene), up=V(0,Math.cos(36*D),-Math.sin(36*D)), fwd=V(0,Math.sin(36*D),Math.cos(36*D)), P0=V(0,0.98,-0.12), right=V(1,0,0);
+  // rails inclinés, jambes de force et plateforme
+  const R=(x,u,f)=>P0.clone().add(V(x,0,0)).addScaledVector(up,u).addScaledVector(fwd,f).toArray();
+  for(const x of [-0.27,0.27]){ chassis(scene,0.06,R(x,-0.86,-0.33),R(x,0.92,-0.33)); fixed(scene,0.021,V(...R(x,-0.80,-0.285)),V(...R(x,0.90,-0.285)),MAT.chrome); const h=R(x,0.90,-0.33), b=R(x,-0.84,-0.33); chassis(scene,0.06,h,[x,0.04,h[2]-0.12]); chassis(scene,0.06,[x,0.04,h[2]-0.15],[x,0.04,0.62]); chassis(scene,0.06,b,[x,0.04,b[2]]); }
+  const h=R(0,0.90,-0.33); chassis(scene,0.06,[-0.27,h[1],h[2]],[0.27,h[1],h[2]]); chassis(scene,0.06,[-0.27,0.04,h[2]-0.15],[0.27,0.04,h[2]-0.15]); chassis(scene,0.06,[-0.27,0.04,0.62],[0.27,0.04,0.62]);
+  const plat=box(0.66,0.04,0.50,MAT.fonte); plat.position.set(0,0.172,0.42); plat.rotation.x=-14*D; scene.add(plat); for(const x of [-0.27,0.27]) chassis(scene,0.05,[x,0.04,0.60],[x,0.19,0.60]);
+  // chariot : dossier, épaulières, poignées, disques
+  const back=coussin(scene,"dossier",0.36,0.80,0.07), ep=[-1,1].map(()=>coussin(scene,"épaulière",0.11,0.24,0.06)), pg=[rod(scene,0.016,MAT.chrome),rod(scene,0.016,MAT.chrome)], br=[tube(scene,0.045),tube(scene,0.045)], tr=[tube(scene,0.05),tube(scene,0.05)], eq=[tube(scene,0.035),tube(scene,0.035)], axe=rod(scene,0.024,MAT.chrome), dq=[-0.37,-0.415,0.37,0.415].map(x=>{ const p=disque(scene,0.19,0.04); p.userData.x=x; return p; });
+  return { man, pose(t){ const pelvis=P0.clone().addScaledVector(up,-lerp(0.0,0.40,t)), A=(x,u,f)=>pelvis.clone().add(V(x,0,0)).addScaledVector(up,u).addScaledVector(fwd,f);
+    appui(back,A(0,0.30,0),fwd,APP.hackDos,0.07,up); const hd={L:A(-0.27,0.50,0.27),R:A(0.27,0.50,0.27)};
+    [-1,1].forEach((s,i)=>{ poseEp(ep[i],A(s*0.15,APP.hackEp,-0.02),fwd,up); between(br[i],A(s*0.15,APP.hackEp+0.085,-0.24),A(s*0.15,APP.hackEp+0.085,0.02)); between(eq[i],A(s*0.15,APP.hackEp+0.03,0.09),A(s*0.27,0.50,0.17)); between(pg[i],A(s*0.27,0.50,0.16),A(s*0.27,0.50,0.35)); });
+    between(tr[0],A(-0.27,0.64,-0.24),A(0.27,0.64,-0.24)); between(tr[1],A(-0.27,0.02,-0.24),A(0.27,0.02,-0.24)); const g=A(0,0.02,-0.24); between(axe,g.clone().add(V(-0.45,0,0)),g.clone().add(V(0.45,0,0))); dq.forEach(p=>p.position.copy(g).setX(p.userData.x));
+    man.set({pelvis, up, fwd, hand:hd, foot:{L:V(-0.17,0.26,0.36),R:V(0.17,0.26,0.36)}, elbowPole:{L:V(-0.35,-1,0.4),R:V(0.35,-1,0.4)}, kneePole:{L:V(-0.3,0.3,1),R:V(0.3,0.3,1)}, footDir:{L:V(-0.2,0.24,1),R:V(0.2,0.24,1)}}); }};
 }};
 
-EX["Presse à cuisses"]={ cam:{target:V(0,0.8,0.35),dist:3.8,h:1.4,ang:78}, build(scene){
-  floor(scene); const man=Man(scene); const s=V(0,Math.sin(45*D),Math.cos(45*D)), pn=V(0,Math.cos(45*D),-Math.sin(45*D));
-  const T={up:V(0,Math.sin(48*D),-Math.cos(48*D)),fwd:V(0,Math.cos(48*D),Math.sin(48*D))}; const pelvis=V(0,0.60,-0.05); const right=V(1,0,0);
-  // dossier collé au dos (épaisseur du buste ~0.14) et assise sous les fessiers
-  const back=box(0.44,0.78,0.08,MAT.pad); back.position.copy(pelvis.clone().addScaledVector(T.up,0.36).addScaledVector(T.fwd,-0.185)); back.quaternion.copy(basisQuat(right,T.up,T.fwd)); scene.add(back);
-  const sUp=V(0,Math.cos(14*D),Math.sin(14*D)), sF=V(0,-Math.sin(14*D),Math.cos(14*D));
-  const seat=box(0.44,0.08,0.40,MAT.pad); seat.position.copy(pelvis.clone().add(V(0,-0.155,0.13))); seat.quaternion.copy(basisQuat(right,sUp,sF)); scene.add(seat);
-  const bk=back.position.clone().addScaledVector(T.fwd,-0.05); fixed(scene,0.04,bk,V(0,0.05,bk.z)); fixed(scene,0.04,seat.position.clone().add(V(0,-0.05,0)),V(0,0.05,seat.position.z));
-  const base=box(0.8,0.05,2.2,MAT.steel); base.position.set(0,0.025,0.5); scene.add(base);
-  for(const x of [-0.42,0.42]) fixed(scene,0.045,V(x,0.25,0.15),V(x,0.25,0.15).addScaledVector(s,2.0));
-  const sled=box(0.7,0.06,0.55,MAT.steel); scene.add(sled); const pls=[cyl(0.22,0.22,0.05,MAT.dark),cyl(0.22,0.22,0.05,MAT.dark)]; pls.forEach(p=>scene.add(p));
-  return { man, pose(t){ const hip=pelvis.clone().add(V(0,-0.04,0.02)); const L=lerp(0.80,0.42,t); const ft=hip.clone().addScaledVector(s,L).add(V(0,0.02,0.02));
-    sled.position.copy(ft.clone().addScaledVector(s,0.06)); sled.quaternion.copy(basisQuat(V(1,0,0),pn,s));
-    pls.forEach((p,i)=>{ p.position.copy(ft.clone().addScaledVector(s,0.10).add(V(i?0.47:-0.47,0,0))); p.rotation.set(0,0,Math.PI/2); });
+EX["Presse à cuisses"]={ cam:{target:V(0,0.8,0.35),dist:3.8,h:1.4,ang:72}, build(scene){
+  floor(scene); const man=Man(scene); const s=V(0,Math.sin(45*D),Math.cos(45*D)), pn=V(0,Math.cos(45*D),-Math.sin(45*D)), right=V(1,0,0);
+  const T={up:V(0,Math.sin(48*D),-Math.cos(48*D)),fwd:V(0,Math.cos(48*D),Math.sin(48*D))}, pelvis=V(0,0.60,-0.05);
+  const back=appui(coussin(scene,"dossier",0.44,0.80,0.08),pelvis.clone().addScaledVector(T.up,0.36),T.fwd,APP.presseDos,0.08,T.up);
+  const sn=V(0,Math.cos(14*D),Math.sin(14*D)), seat=appui(coussin(scene,"assise",0.44,0.34,0.08),pelvis.clone().add(V(0,0,0.06)),sn,APP.presseAss,0.08);
+  // bâti : longerons, rails chromés, supports du siège
+  const r0=V(0,0.22,0.20), rl=(x,l,d)=>r0.clone().add(V(x,0,0)).addScaledVector(s,l).addScaledVector(pn,d||0).toArray(), bd=back.position.clone().addScaledVector(T.fwd,-0.06);
+  for(const x of [-0.40,0.40]){ chassis(scene,0.06,[x,0.04,-0.75],[x,0.04,1.50]); chassis(scene,0.07,rl(x,-0.2),rl(x,1.72)); fixed(scene,0.022,V(...rl(x,-0.05,0.05)),V(...rl(x,1.70,0.05)),MAT.chrome); const h=rl(x,1.68); chassis(scene,0.06,h,[x,0.04,h[2]]); }
+  const hh=rl(0,1.70); chassis(scene,0.06,[-0.40,hh[1],hh[2]],[0.40,hh[1],hh[2]]); for(const z of [-0.75,1.50]) chassis(scene,0.06,[-0.40,0.04,z],[0.40,0.04,z]);
+  chassis(scene,0.06,[0,0.04,-0.75],[0,bd.y-0.05,-0.62],bd.toArray()); chassis(scene,0.06,[-0.40,0.04,0.05],[0.40,0.04,0.05]); chassis(scene,0.06,[0,0.04,0.05],seat.position.clone().addScaledVector(sn,-0.07).toArray());
+  // chariot : plateau, patins sur les rails, disques
+  const sled=box(0.72,0.035,0.56,MAT.fonte), dos=[tube(scene,0.05),tube(scene,0.05)], lat=[tube(scene,0.05),tube(scene,0.05)], pat=[0,1].map(()=>{ const b=box(0.09,0.26,0.07,MAT.fonte); scene.add(b); return b; }), axe=rod(scene,0.024,MAT.chrome), pls=[-0.48,-0.525,0.48,0.525].map(x=>{ const p=disque(scene,0.22,0.042); p.userData.x=x; return p; }); scene.add(sled);
+  poignees(scene,0.29,pelvis.y-0.02,pelvis.z+0.12,0.12);
+  return { man, pose(t){ const hip=pelvis.clone().add(V(0,-0.04,0.02)), ft=hip.clone().addScaledVector(s,lerp(0.80,0.42,t)).add(V(0,0.02,0.02));
+    const c=ft.clone().addScaledVector(s,0.0875); sled.position.copy(c); sled.quaternion.copy(basisQuat(right,s,pn.clone().negate())); const g=c.clone().addScaledVector(s,0.20), a=c.clone().sub(r0), bas=a.dot(pn)-0.05;
+    [-1,1].forEach((k,i)=>{ between(dos[i],c.clone().addScaledVector(s,0.045).addScaledVector(pn,0.26).setX(k*0.22),c.clone().addScaledVector(s,0.045).addScaledVector(pn,-0.26).setX(k*0.22)); between(lat[i],g.clone().setX(k*0.33),c.clone().addScaledVector(s,0.045).addScaledVector(pn,-bas).setX(k*0.36)); pat[i].position.copy(c).addScaledVector(s,0.045).addScaledVector(pn,-bas).setX(k*0.40); pat[i].quaternion.copy(basisQuat(right,s,pn.clone().negate())); });
+    between(axe,g.clone().setX(-0.56),g.clone().setX(0.56)); pls.forEach(p=>p.position.copy(g).setX(p.userData.x));
     man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:pelvis.clone().add(V(-0.29,-0.02,0.12)),R:pelvis.clone().add(V(0.29,-0.02,0.12))}, foot:{L:ft.clone().add(V(-0.15,0,0)),R:ft.clone().add(V(0.15,0,0))},
       elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(-0.2,0.7,-0.7),R:V(0.2,0.7,-0.7)}, footDir:{L:pn.clone().add(V(-0.15,0,0)),R:pn.clone().add(V(0.15,0,0))}}); }};
 }};
-
-function legMachine(scene){ floor(scene); const man=Man(scene); seatBox(scene,0.50,0.12,0.42); const back=box(0.4,0.65,0.07,MAT.pad); back.position.set(0,0.92,-0.15); back.rotation.x=-10*D; scene.add(back);
-  for(const x of [-0.3,0.3]) fixed(scene,0.04,V(x,0,0.38),V(x,0.62,0.38)); return man; }
-EX["Leg extension"]={ cam:{target:V(0,0.6,0.2),dist:3.2,h:1.15,ang:78}, build(scene){
-  const man=legMachine(scene); const T=tiltVecs(-10), pelvis=V(0,0.63,-0.03); const pad=cyl(0.05,0.05,0.36,MAT.pad); pad.rotation.z=Math.PI/2; scene.add(pad); const lev=rod(scene,0.03,MAT.steel), arm=rod(scene,0.025,MAT.steel);
-  return { man, pose(t){ const K=V(0,0.60,0.40), th=lerp(0,82,t)*D; const d=V(0,-Math.cos(th),Math.sin(th)), n=V(0,Math.sin(th),Math.cos(th)); const ank=K.clone().addScaledVector(d,0.42);
+// leg extension et leg curl assis : siège, dossier, pivot du levier à hauteur du genou, colonne de charges derrière
+function legMachine(scene,T,pelvis){ floor(scene); const man=Man(scene);
+  appui(coussin(scene,"assise",0.42,0.40,0.07),V(0,pelvis.y,0.10),V(0,1,0),APP.assis,0.07); const back=appui(coussin(scene,"dossier",0.40,0.68,0.07),pelvis.clone().addScaledVector(T.up,0.36),T.fwd,APP.assisDos,0.07,T.up), b=back.position.clone().addScaledVector(T.fwd,-0.06), ys=pelvis.y-APP.assis-0.09;
+  chassis(scene,0.06,[0,0.04,-0.50],[0,0.04,0.42]); for(const z of [-0.50,0.42]) chassis(scene,0.06,[-0.30,0.04,z],[0.30,0.04,z]);
+  chassis(scene,0.06,[0,0.04,0.10],[0,ys,0.10]); chassis(scene,0.05,[0,ys,0.20],[0,ys,-0.30],b.toArray()); chassis(scene,0.05,[0,ys,0.18],[-0.30,ys,0.18],[-0.30,0.60,0.42]); chassis(scene,0.05,[-0.30,0.04,0.42],[-0.30,0.60,0.42]);
+  const came=cyl(0.075,0.075,0.03,MAT.fonte,28); came.rotation.z=Math.PI/2; came.position.set(-0.335,0.60,0.42); scene.add(came); chassis(scene,0.05,[0,0.04,-0.12],[-0.60,0.04,-0.12]); const leve=pile(scene,-0.64,-0.12,Math.PI/2);
+  poignees(scene,0.28,0.58,0.05); return {man,leve}; }
+const mainsSiege={L:V(-0.28,0.58,0.05),R:V(0.28,0.58,0.05)};
+EX["Leg extension"]={ cam:{target:V(0,0.62,0.12),dist:3.3,h:1.15,ang:68}, build(scene){
+  const T=tiltVecs(-10), pelvis=V(0,0.63,-0.03), {man,leve}=legMachine(scene,T,pelvis), pad=boudin(scene,"boudin",0.05,0.36), lev=tube(scene,0.045), axe=rod(scene,0.021,MAT.chrome);
+  return { man, pose(t){ const K=V(0,0.60,0.42), th=lerp(0,82,t)*D, d=V(0,-Math.cos(th),Math.sin(th)), n=V(0,Math.sin(th),Math.cos(th)), ank=K.clone().addScaledVector(d,0.42);
     // le boudin repose sur le devant du tibia, au-dessus de la cheville (pas sur le pied)
-    pad.position.copy(K.clone().addScaledVector(d,0.33).addScaledVector(n,0.10)); const pv=V(0.30,0.60,0.40); const pe=pad.position.clone().add(V(0.19,0,0));
-    between(lev,pv,pv.clone().addScaledVector(d,0.33).addScaledVector(n,0.10)); between(arm,pv.clone().addScaledVector(d,0.33).addScaledVector(n,0.10),pe);
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.28,0.58,0.05),R:V(0.28,0.58,0.05)}, foot:{L:ank.clone().add(V(-0.11,0,0)),R:ank.clone().add(V(0.11,0,0))},
-      elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:{L:n.clone().addScaledVector(d,-0.15),R:n.clone().addScaledVector(d,-0.15)}}); }};
+    pad.position.copy(K).addScaledVector(d,0.32).addScaledVector(n,APP.ext); between(lev,V(-0.30,0.60,0.42),pad.position.clone().setX(-0.30)); between(axe,pad.position.clone().setX(-0.32),pad.position.clone().setX(0.2)); leve(0.30*t);
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:mainsSiege, foot:{L:ank.clone().setX(-0.11),R:ank.clone().setX(0.11)},
+      elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:{L:n.clone().addScaledVector(d,0.15),R:n.clone().addScaledVector(d,0.15)}}); }};
 }};
-EX["Leg curl assis"]={ cam:{target:V(0,0.6,0.2),dist:3.2,h:1.15,ang:78}, build(scene){
-  const man=legMachine(scene); const T=tiltVecs(-14), pelvis=V(0,0.63,-0.03); const tp=cyl(0.055,0.055,0.40,MAT.pad); tp.rotation.z=Math.PI/2; tp.position.set(0,0.76,0.30); scene.add(tp);
-  const pad=cyl(0.05,0.05,0.36,MAT.pad); pad.rotation.z=Math.PI/2; scene.add(pad); const lev=rod(scene,0.03,MAT.steel);
-  return { man, pose(t){ const K=V(0,0.60,0.40), th=lerp(12,100,t)*D; const ank=K.clone().add(V(0,-0.42*Math.sin(th),0.42*Math.cos(th)));
-    pad.position.copy(ank.clone().add(V(0,-0.06*Math.cos(th),0.06*Math.sin(th)*-1).add(V(0,-0.02,-0.0)))); between(lev,V(0.30,0.60,0.40),pad.position.clone().add(V(0.18,0,0)));
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.28,0.58,0.05),R:V(0.28,0.58,0.05)}, foot:{L:ank.clone().add(V(-0.11,0,0)),R:ank.clone().add(V(0.11,0,0))},
-      elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:{L:V(0,0.3,1),R:V(0,0.3,1)}}); }};
+EX["Leg curl assis"]={ cam:{target:V(0,0.62,0.12),dist:3.3,h:1.15,ang:68}, build(scene){
+  const T=tiltVecs(-14), pelvis=V(0,0.63,-0.03), {man,leve}=legMachine(scene,T,pelvis), tp=boudin(scene,"maintien",0.055,0.38), pad=boudin(scene,"boudin",0.05,0.36), lev=tube(scene,0.045), axe=rod(scene,0.021,MAT.chrome);
+  tp.position.set(0,0.60+APP.maintien,0.27); chassis(scene,0.045,[-0.30,0.60,0.42],[-0.30,0.60+APP.maintien,0.27]); fixed(scene,0.021,V(-0.31,0.60+APP.maintien,0.27),V(0.2,0.60+APP.maintien,0.27),MAT.chrome);
+  return { man, pose(t){ const K=V(0,0.60,0.42), th=lerp(12,100,t)*D, d=V(0,-Math.sin(th),Math.cos(th)), n=V(0,Math.cos(th),Math.sin(th)), ank=K.clone().addScaledVector(d,0.42);
+    pad.position.copy(K).addScaledVector(d,0.345).addScaledVector(n,-APP.curl); between(lev,V(-0.30,0.60,0.42),pad.position.clone().setX(-0.30)); between(axe,pad.position.clone().setX(-0.32),pad.position.clone().setX(0.2)); leve(0.30*t);
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:mainsSiege, foot:{L:ank.clone().setX(-0.11),R:ank.clone().setX(0.11)},
+      elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:{L:n.clone().addScaledVector(d,0.15),R:n.clone().addScaledVector(d,0.15)}}); }};
 }};
-EX["Leg curl allongé"]={ cam:{target:V(0,0.7,0.2),dist:3.4,h:1.3,ang:80}, build(scene){
-  floor(scene); const man=Man(scene); const bench2=box(0.36,0.08,1.25,MAT.pad); bench2.position.set(0,0.64,-0.18); scene.add(bench2); fixed(scene,0.04,V(0,0.6,-0.5),V(0,0,-0.5)); fixed(scene,0.04,V(0,0.6,0.3),V(0,0,0.3));
-  for(const x of [-0.25,0.25]) fixed(scene,0.02,V(x,0.62,-0.72),V(x,0.68,-0.72)); const pad=cyl(0.05,0.05,0.36,MAT.pad); pad.rotation.z=Math.PI/2; scene.add(pad); const lev=rod(scene,0.03,MAT.steel);
-  const pelvis=V(0,0.80,0.18), up=V(0,0,-1), fwd=V(0,-1,0);
-  return { man, pose(t){ const K=V(0,0.74,0.58), th=lerp(4,105,t)*D; const ank=K.clone().add(V(0,0.42*Math.sin(th),0.42*Math.cos(th)));
-    pad.position.copy(ank.clone().add(V(0,0.06*Math.cos(th),-0.06*Math.sin(th)))); between(lev,V(0.30,0.74,0.58),pad.position.clone().add(V(0.18,0,0)));
-    man.set({pelvis, up, fwd, hand:{L:V(-0.25,0.70,-0.72),R:V(0.25,0.70,-0.72)}, foot:{L:ank.clone().add(V(-0.10,0,0)),R:ank.clone().add(V(0.10,0,0))},
-      elbowPole:{L:V(-0.4,-1,0),R:V(0.4,-1,0)}, kneePole:{L:V(0,-1,0),R:V(0,-1,0)}, footDir:{L:V(0,-Math.cos(th),Math.sin(th)),R:V(0,-Math.cos(th),Math.sin(th))}}); }};
+// banc cassé à la hanche : le buste descend vers l'avant, les cuisses vers les genoux, qui dépassent du coussin dans l'axe du levier
+EX["Leg curl allongé"]={ cam:{target:V(0,0.72,0),dist:3.5,h:1.45,ang:68}, build(scene){
+  floor(scene); const man=Man(scene), a=14*D, c=8*D, up=V(0,-Math.sin(a),-Math.cos(a)), fwd=V(0,-Math.cos(a),Math.sin(a)), pelvis=V(0,0.90,0.08), P=(x,u,f)=>pelvis.clone().add(V(x,0,0)).addScaledVector(up,u).addScaledVector(fwd,f);
+  const hip=P(0,-0.04,0), cu=V(0,-Math.sin(c),Math.cos(c)), K=hip.clone().addScaledVector(cu,0.443), cn=V(0,Math.cos(c),Math.sin(c));
+  const bu=appui(coussin(scene,"buste",0.27,0.56,0.07),P(0,0.24,0),fwd.clone().negate(),APP.couBuste,0.07), cs=appui(coussin(scene,"cuisses",0.40,0.30,0.07),hip.clone().addScaledVector(cu,0.17),cn,APP.couCuisse,0.07);
+  const b1=bu.position.clone().addScaledVector(fwd,0.06), b2=cs.position.clone().addScaledVector(cn,-0.06);
+  chassis(scene,0.06,[0,0.04,-0.62],[0,0.04,0.62]); for(const z of [-0.62,0.62]) chassis(scene,0.06,[-0.30,0.04,z],[0.30,0.04,z]); chassis(scene,0.06,[0,0.04,b1.z],b1.toArray(),b2.toArray(),[0,0.04,b2.z]);
+  chassis(scene,0.05,[0,0.04,K.z],[-0.28,0.04,K.z],[-0.28,K.y,K.z]); const came=cyl(0.075,0.075,0.03,MAT.fonte,28); came.rotation.z=Math.PI/2; came.position.set(-0.315,K.y,K.z); scene.add(came); chassis(scene,0.05,[0,0.04,0.02],[-0.60,0.04,0.02]); const leve=pile(scene,-0.64,0.02,Math.PI/2);
+  // poignées sous l'avant du banc
+  const m={L:P(0.25,0.60,0.34),R:P(-0.25,0.60,0.34)};       // sur le ventre, la gauche du corps est du côté +x
+  for(const g of [m.L,m.R]){ fixed(scene,0.016,g.clone().addScaledVector(up,-0.09),g.clone().addScaledVector(up,0.08),MAT.chrome); const q=g.clone().addScaledVector(up,-0.09); fixed(scene,0.016,q,V(0,q.y,q.z),MAT.chrome); } { const q=m.L.clone().addScaledVector(up,-0.09); chassis(scene,0.05,[0,q.y,q.z],b1.toArray()); }
+  const pad=boudin(scene,"boudin",0.05,0.34), lev=tube(scene,0.045), axe=rod(scene,0.021,MAT.chrome);
+  return { man, pose(t){ const th=lerp(6,112,t)*D-c, d=V(0,Math.sin(th),Math.cos(th)), n=V(0,-Math.cos(th),Math.sin(th)), ank=K.clone().addScaledVector(d,0.42);
+    pad.position.copy(K).addScaledVector(d,0.345).addScaledVector(n,-APP.curlCou); between(lev,V(-0.28,K.y,K.z),pad.position.clone().setX(-0.28)); between(axe,pad.position.clone().setX(-0.30),pad.position.clone().setX(0.19)); leve(0.32*t);
+    const fd=n.clone().addScaledVector(d,0.35); man.set({pelvis, up, fwd, tete:0.35, hand:m, foot:{L:ank.clone().setX(0.10),R:ank.clone().setX(-0.10)}, elbowPole:{L:V(1,0.1,0.5),R:V(-1,0.1,0.5)}, kneePole:{L:V(0,-1,0),R:V(0,-1,0)}, footDir:{L:fd,R:fd.clone()}}); }};
 }};
-
 function hinge(scene,smith){ floor(scene); const man=Man(scene); const zf=0.0, zb=0.13; let setBar=null, dbs=null;
   if(smith) setBar=smithFrame(scene,zb); else dbs=[dumbbell(scene),dumbbell(scene)];
-  return { man, pose(t){ const tilt=lerp(3,74,t), T=tiltVecs(tilt); const pelvis=V(0,lerp(0.915,0.86,t),lerp(zf-0.02,zf-0.30,t));
+  return { man, pose(t){ const tilt=lerp(3,74,t), T=tiltVecs(tilt); const pelvis=V(0,lerp(0.95,0.86,t),lerp(zf-0.02,zf-0.30,t));
     const C=pelvis.clone().addScaledVector(T.up,0.5); const L=0.575; const hz=zb; const h={};
     for(const [k,s] of [['L',-1],['R',1]]){ const S=C.clone().add(V(0.2*s,0,0)); const dz=hz-S.z, dx=0.03*s; const hy=S.y-Math.sqrt(Math.max(0.01,L*L-dz*dz-dx*dx)); h[k]=V(S.x-dx,hy,hz); }
     if(smith){ setBar(h.L.y); h.L.x=-0.22; h.R.x=0.22; } else { h.L.x=-0.17; h.R.x=0.17; placeDB(dbs[0],h.L,V(1,0,0)); placeDB(dbs[1],h.R,V(1,0,0)); }
     man.set({pelvis, up:T.up, fwd:T.fwd, hand:h, foot:{L:V(-0.13,0.07,zf-0.03),R:V(0.13,0.07,zf-0.03)}, elbowPole:{L:V(-0.3,0,-1),R:V(0.3,0,-1)}, kneePole:{L:V(-0.1,0,1),R:V(0.1,0,1)}, footDir:{L:V(-0.08,0,1),R:V(0.08,0,1)}}); }}; }
-EX["Soulevé de terre Smith"]={ cam:{target:V(0,0.85,0),dist:3.7,h:1.3,ang:72}, build(scene){ return hinge(scene,true); }};
+EX["Soulevé de terre Smith"]={ cam:{target:V(0,0.85,0),dist:3.7,h:1.3,ang:50}, build(scene){ return hinge(scene,true); }};
 EX["Soulevé de terre roumain haltères"]={ cam:{target:V(0,0.85,0),dist:3.4,h:1.3,ang:72}, build(scene){ return hinge(scene,false); }};
 
-EX["Fentes bulgares"]={ cam:{target:V(0,0.8,0),dist:3.4,h:1.25,ang:75}, build(scene){
-  floor(scene); const man=Man(scene); const b=box(0.30,0.07,0.6,MAT.pad); b.position.set(0,0.44,-0.78); scene.add(b); fixed(scene,0.035,V(0,0.4,-0.78),V(0,0,-0.78)); const dbs=[dumbbell(scene),dumbbell(scene)];
-  return { man, pose(t){ const T=tiltVecs(lerp(8,16,t)), pelvis=V(0,lerp(0.90,0.56,t),lerp(-0.12,-0.16,t)); const C=pelvis.clone().addScaledVector(T.up,0.5);
-    const h={L:C.clone().add(V(-0.25,-0.58,0.03)),R:C.clone().add(V(0.25,-0.58,0.03))}; placeDB(dbs[0],h.L,V(0,0,1)); placeDB(dbs[1],h.R,V(0,0,1));
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:h, foot:{L:V(-0.12,0.07,0.38),R:V(0.12,0.52,-0.62)}, elbowPole:{L:V(-1,0,-0.3),R:V(1,0,-0.3)}, kneePole:{L:V(-0.1,0,1),R:V(0,-1,0.3)}, footDir:{L:V(-0.1,0,1),R:V(0,-0.2,-1)}}); }};
+EX["Fentes bulgares"]={ cam:{target:V(0,0.8,-0.05),dist:3.4,h:1.25,ang:75}, build(scene){
+  floor(scene); const man=Man(scene), yb=0.44; appui(coussin(scene,"banc",1.05,0.27,0.08),V(0,yb,-0.64),V(0,1,0),0,0.08);       // banc plat en travers, le dessus du pied arrière posé dessus
+  for(const x of [-0.36,0.36]){ chassis(scene,0.05,[x,0.03,-0.64],[x,yb-0.10,-0.64]); chassis(scene,0.05,[x,0.03,-0.82],[x,0.03,-0.46]); } chassis(scene,0.05,[-0.45,yb-0.10,-0.64],[0.45,yb-0.10,-0.64]); const dbs=[dumbbell(scene),dumbbell(scene)];
+  return { man, pose(t){ const T=tiltVecs(lerp(6,16,t)), pelvis=V(0,lerp(0.885,0.56,t),lerp(0.02,-0.07,t)), C=pelvis.clone().addScaledVector(T.up,0.5);
+    const h={L:C.clone().add(V(-0.28,-0.57,0.03)),R:C.clone().add(V(0.28,-0.57,0.03))}; placeDB(dbs[0],h.L,V(0,0,1)); placeDB(dbs[1],h.R,V(0,0,1));
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:h, foot:{L:V(-0.12,0.07,0.27),R:V(0.12,yb+APP.coupied,-0.50)}, elbowPole:{L:V(-1,0,-0.3),R:V(1,0,-0.3)}, kneePole:{L:V(-0.1,0,1),R:V(0,-1,0.3)}, footDir:{L:V(-0.1,0,1),R:V(0,-0.12,-1)}}); }};
 }};
-EX["Fentes marchées haltères"]={ loop:6.0, cam:{target:V(0,0.75,0),dist:4.3,h:1.3,ang:78}, build(scene){
-  floor(scene); const man=Man(scene); const dbs=[dumbbell(scene),dumbbell(scene)]; const SL=0.85;
-  function step(s,z0){ // s : 0..1 d'un pas ; renvoie bassin, pied avant, pied arrière (repères relatifs)
-    let pz,py,lead,trail,tdir;
-    if(s<0.35){ const a=ease(s/0.35); pz=lerp(0,0.42,a); py=lerp(0.93,0.82,a); lead=V(0,0.07+0.13*Math.sin(Math.PI*a),lerp(0,SL,a)); trail=V(0,lerp(0.07,0.09,a),0); tdir=slerpDir(V(0,0,1),V(0,-0.35,1),a); }
-    else if(s<0.60){ const b=ease((s-0.35)/0.25); pz=lerp(0.42,0.45,b); py=lerp(0.82,0.56,b); lead=V(0,0.07,SL); trail=V(0,lerp(0.09,0.11,b),0); tdir=slerpDir(V(0,-0.35,1),V(0,-0.62,1),b); }
-    else if(s<0.80){ const c=ease((s-0.60)/0.20); pz=lerp(0.45,0.62,c); py=lerp(0.56,0.80,c); lead=V(0,0.07,SL); trail=V(0,lerp(0.11,0.16,c),0); tdir=slerpDir(V(0,-0.62,1),V(0,-1,0.55),c); }
-    else { const d=ease((s-0.80)/0.20); pz=lerp(0.62,SL,d); py=lerp(0.80,0.93,d); lead=V(0,0.07,SL); trail=V(0,lerp(0.16,0.07,d)+0.12*Math.sin(Math.PI*d),lerp(0,SL,d)); tdir=slerpDir(V(0,-1,0.55),V(0,0,1),d); }
-    return {pelvis:V(0,py,z0+pz), lead:lead.add(V(0,0,z0)), trail:trail.add(V(0,0,z0)), tdir, low:s>=0.35&&s<0.80};
-  }
-  return { man, pose(t){ const first=t<0.5, s=first?t*2:(t-0.5)*2, z0=first?-SL:0; const r=step(s,z0);
-    const LK=first?'L':'R', TK=first?'R':'L'; const foot={}, fdir={}, kp={};
-    foot[LK]=r.lead.clone().setX(LK==='L'?-0.12:0.12); foot[TK]=r.trail.clone().setX(TK==='L'?-0.12:0.12);
-    fdir[LK]=V(0,0,1); fdir[TK]=r.tdir; kp[LK]=V(0,0.3,1); kp[TK]=V(0,-1,0.35);
-    const T=tiltVecs(4), C=r.pelvis.clone().addScaledVector(T.up,0.5);
-    const h={L:C.clone().add(V(-0.25,-0.58,0.02)),R:C.clone().add(V(0.25,-0.58,0.02))}; placeDB(dbs[0],h.L,V(0,0,1)); placeDB(dbs[1],h.R,V(0,0,1));
-    man.set({pelvis:r.pelvis, up:T.up, fwd:T.fwd, hand:h, foot, elbowPole:{L:V(-1,0,-0.3),R:V(1,0,-0.3)}, kneePole:kp, footDir:fdir}); }};
+// un pas = du bas d'une fente au bas de la suivante, sans arrêt debout ; le corps reste au centre et le sol défile sous lui
+EX["Fentes marchées haltères"]={ loop:5.6, cam:{target:V(0,0.75,0),dist:3.9,h:1.3,ang:72}, build(scene){
+  floor(scene); const man=Man(scene), dbs=[dumbbell(scene),dumbbell(scene)], SL=0.88, doux=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+  const raies=Array.from({length:9},()=>{ const b=box(1,0.004,0.025,MAT.fonte); scene.add(b); return b; });
+  const avance=s=>SL*(s-0.5*Math.sin(2*Math.PI*s)/(2*Math.PI));       // plus lent en bas de la fente
+  // pied posé en z depuis « age » pas : à plat, puis le talon se lève et le pied pivote sur l'avant-pied
+  const appuiPied=(z,age)=>{ const a=66*D*doux((age-0.5)/0.72), d=V(0,-Math.sin(a),Math.cos(a)); return {p:surPointe(V(0,0.016,z+0.12),d),d}; };
+  return { man, pose(t){ const pas=(t%1)*2, gauche=pas<1, s=pas%1, av=avance(s), LEVE=0.22, POSE=0.80;
+    const avant=appuiPied(SL,s); let arr, pli=1;       // pli : orteils à plat au sol (1) ou relâchés en l'air (0)
+    if(s<LEVE) arr=appuiPied(0,1+s);
+    else if(s<POSE){ const u=(s-LEVE)/(POSE-LEVE); pli=1-doux(u/0.4); const o=appuiPied(0,1+LEVE), f=appuiPied(2*SL,0), k=doux(u), a=66*D*(1-doux(u/0.75))-14*D*Math.sin(Math.PI*doux((u-0.45)/0.55)); arr={p:o.p.lerp(f.p,k).add(V(0,0.13*Math.sin(Math.PI*u),0)),d:V(0,-Math.sin(a),Math.cos(a))}; }
+    else arr=appuiPied(2*SL,0);
+    const z0=0.47+av, T=tiltVecs(5), pelvis=V(0,0.565+0.385*Math.sin(Math.PI*s)**2,0), C=pelvis.clone().addScaledVector(T.up,0.5), A=gauche?"L":"R", B=gauche?"R":"L", x={L:-0.11,R:0.11}, foot={}, fd={};
+    for(const [k,q] of [[A,avant],[B,arr]]){ foot[k]=q.p.clone().add(V(x[k],0,-z0)); fd[k]=q.d; }
+    raies.forEach((b,i)=>{ const z=((i*SL/2-z0)%(4.5*SL)+4.5*SL)%(4.5*SL)-2.25*SL, w=Math.min(1.1,2*Math.sqrt(Math.max(0,3.4-z*z))); b.position.set(0,0.002,z); b.scale.x=Math.max(0.001,w); });
+    const h={L:C.clone().add(V(-0.28,-0.57,0.03)),R:C.clone().add(V(0.28,-0.57,0.03))}; placeDB(dbs[0],h.L,V(0,0,1)); placeDB(dbs[1],h.R,V(0,0,1));
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:h, foot, elbowPole:{L:V(-1,0,-0.3),R:V(1,0,-0.3)}, kneePole:{L:V(0,0,1),R:V(0,0,1)}, footDir:fd, orteils:{[A]:1,[B]:pli}}); }};
 }};
 
 // Soulevé de terre roumain : genoux légèrement fléchis et fixes, hanches vers l'arrière, dos plat, charge qui frôle les jambes
 
-function adMachine(scene,abduct){ floor(scene); const man=Man(scene); seatBox(scene,0.50,0.05,0.42); const back=box(0.4,0.65,0.07,MAT.pad); back.position.set(0,0.95,-0.18); back.rotation.x=-12*D; scene.add(back);
-  const pads=[box(0.06,0.22,0.16,MAT.pad),box(0.06,0.22,0.16,MAT.pad)]; pads.forEach(p=>scene.add(p)); const fr=[rod(scene,0.03,MAT.steel),rod(scene,0.03,MAT.steel)];
-  const T=tiltVecs(-12), pelvis=V(0,0.63,-0.02);
-  return { man, pose(t){ const ph=(abduct?lerp(6,38,t):lerp(38,6,t))*D; const f={}; let i=0;
-    for(const [k,s] of [['L',-1],['R',1]]){ const hip=V(0.1*s,0.59,-0.0); const K=hip.clone().add(V(s*0.43*Math.sin(ph),0.0,0.43*Math.cos(ph))); f[k]=K.clone().add(V(s*0.05,-0.36,0.06));
-      pads[i].position.copy(K.clone().add(V(s*(abduct?0.08:-0.08),0,-0.04))); pads[i].rotation.y=s*ph; between(fr[i],pads[i].position.clone().add(V(0,-0.1,0)),V(0.12*s,0.30,0.20)); i++; }
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.27,0.58,0.12),R:V(0.27,0.58,0.12)}, foot:f, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(-0.3,1,0.3),R:V(0.3,1,0.3)}, footDir:toesOut}); }}; }
+// adducteurs / abducteurs : bras pivotant sous la hanche, coussin contre la cuisse et repose-pied au bout
+function adMachine(scene,abduct){ floor(scene); const man=Man(scene), T=tiltVecs(-12), pelvis=V(0,0.63,-0.02), e=abduct?1:-1, ep=abduct?APP.cuisseExt:APP.cuisseInt;
+  appui(coussin(scene,"assise",0.40,0.36,0.07),V(0,pelvis.y,0.04),V(0,1,0),APP.assis,0.07); const back=appui(coussin(scene,"dossier",0.40,0.70,0.07),pelvis.clone().addScaledVector(T.up,0.37),T.fwd,APP.assisDos,0.07,T.up), b=back.position.clone().addScaledVector(T.fwd,-0.06), ys=pelvis.y-APP.assis-0.09;
+  chassis(scene,0.06,[0,0.04,-0.62],[0,0.04,0.30]); chassis(scene,0.06,[-0.28,0.04,0.30],[0.28,0.04,0.30]); chassis(scene,0.07,[0,0.04,0.04],[0,ys,0.04]); chassis(scene,0.05,[0,ys,0.10],[0,ys,-0.32],b.toArray()); const leve=pile(scene,0,-0.62,0);
+  const pads=[0,1].map(()=>coussin(scene,"cuisse",0.22,0.17,0.06)), bras=[tube(scene,0.045),tube(scene,0.045)], mont=[tube(scene,0.04),tube(scene,0.04)], desc=[tube(scene,0.035),tube(scene,0.035)], pied=[0,1].map(()=>{ const m=box(0.12,0.025,0.27,MAT.fonte); scene.add(m); return m; }); poignees(scene,0.29,0.57,0.02);
+  return { man, pose(t){ const ph=(abduct?lerp(8,38,t):lerp(38,12,t))*D, f={}, fd={}, kp={}; leve(0.28*t);
+    [["L",-1],["R",1]].forEach(([k,s],i)=>{ const hip=V(0.092*s,0.591,-0.012), u=V(s*Math.sin(ph),0,Math.cos(ph)), l=V(s*Math.cos(ph),0,-Math.sin(ph)), K=hip.clone().addScaledVector(u,0.443), c=hip.clone().addScaledVector(u,0.33); f[k]=K.clone().add(V(0,-0.405,0)).addScaledVector(u,0.10); fd[k]=u; kp[k]=V(0,1,0).addScaledVector(u,0.3);
+      const n=l.clone().multiplyScalar(-e), q=c.clone().addScaledVector(n,-ep-0.03); pads[i].position.copy(q); pads[i].quaternion.copy(basisQuat(new THREE.Vector3().crossVectors(V(0,1,0),n),V(0,1,0),n));
+      const o=c.clone().addScaledVector(n,-ep-0.03), bas=V(o.x,ys-0.03,o.z), p=V(0.05*s,ys-0.03,0.06); between(bras[i],p,bas); between(mont[i],bas.clone().add(V(0,-0.02,0)),o); pied[i].position.copy(f[k]).add(V(0,-0.0825,0)).addScaledVector(u,0.05); pied[i].rotation.y=s*ph; between(desc[i],bas,pied[i].position.clone().add(V(0,-0.02,0)).addScaledVector(n,-0.05)); });
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.29,0.57,0.02),R:V(0.29,0.57,0.02)}, foot:f, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:kp, footDir:fd}); }}; }
 EX["Adducteurs machine"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.6,ang:20}, build(scene){ return adMachine(scene,false); }};
-EX["Abducteurs machine"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.6,ang:20}, build(scene){ return adMachine(scene,true); }};
+EX["Abducteurs machine"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.6,ang:48}, build(scene){ return adMachine(scene,true); }};
 
 EX["Crunch poulie"]={ cam:{target:V(0,0.7,0.2),dist:3.4,h:1.25,ang:75}, build(scene){
   floor(scene); const man=Man(scene); const P=tower(scene,0,1.12,2.05,0); const c=cable(scene), r1=rod(scene,0.012,MAT.rope), r2=rod(scene,0.012,MAT.rope);
@@ -817,24 +870,27 @@ EX["Relevés de genoux chaise romaine"]={ cam:{target:V(0,1.2,0),dist:3.8,h:1.5,
     const f={L:K.L.clone().add(V(0,-0.41,0.06)),R:K.R.clone().add(V(0,-0.41,0.06))};
     man.set({pelvis, up, fwd, hand:{L:V(-0.24,1.37,0.25),R:V(0.24,1.37,0.25)}, elbow:{L:V(-0.24,1.36,-0.02),R:V(0.24,1.36,-0.02)}, foot:f, elbowPole:{L:V(0,-1,0),R:V(0,-1,0)}, kneePole:{L:V(0,0.3,1),R:V(0,0.3,1)}, footDir:{L:V(0,-0.3,1),R:V(0,-0.3,1)}}); }};
 }};
-EX["Mollets debout"]={ cam:{target:V(0,0.9,0),dist:3.4,h:1.3,ang:75}, build(scene){
-  floor(scene); const man=Man(scene); const step=box(0.5,0.12,0.18,MAT.steel); step.position.set(0,0.06,0.10); scene.add(step);
-  for(const x of [-0.45,0.45]) fixed(scene,0.04,V(x,0,-0.2),V(x,1.9,-0.2)); const pads=[cyl(0.05,0.05,0.16,MAT.pad),cyl(0.05,0.05,0.16,MAT.pad)]; pads.forEach(p=>{p.rotation.x=Math.PI/2; scene.add(p);}); const yoke=rod(scene,0.03,MAT.steel);
-  return { man, pose(t){ const b=lerp(-22,32,t)*D; const ball={L:V(-0.12,0.15,0.13),R:V(0.12,0.15,0.13)}; const A={}, fd={};
-    for(const k of ['L','R']){ A[k]=ball[k].clone().add(V(0,0.15*Math.sin(b),-0.15*Math.cos(b))); fd[k]=ball[k].clone().sub(A[k]).normalize(); }
-    const pelvis=V(0,A.L.y+0.85,A.L.z+0.02); const C=pelvis.clone().add(V(0,0.5,0)); pads[0].position.copy(C.clone().add(V(-0.13,0.09,0))); pads[1].position.copy(C.clone().add(V(0.13,0.09,0)));
-    between(yoke,C.clone().add(V(-0.45,0.11,-0.02)),C.clone().add(V(0.45,0.11,-0.02)));
-    man.set({pelvis, up:V(0,1,0), fwd:V(0,0,1), hand:{L:C.clone().add(V(-0.30,0.12,0.05)),R:C.clone().add(V(0.30,0.12,0.05))}, foot:A, elbowPole:{L:V(-1,-1,0),R:V(1,-1,0)}, kneePole:kneeFwd, footDir:fd}); }};
+EX["Mollets debout"]={ cam:{target:V(0,0.9,-0.05),dist:3.5,h:1.3,ang:62}, build(scene){
+  floor(scene); const man=Man(scene), right=V(1,0,0), up=V(0,1,0), fwd=V(0,0,1); const step=box(0.56,0.12,0.20,MAT.fonte); step.position.set(0,0.06,0.207); scene.add(step);
+  for(const x of [-0.27,0.27]){ chassis(scene,0.06,[x,0.04,-0.72],[x,0.04,0.28]); chassis(scene,0.06,[x,0.04,-0.34],[x,2.02,-0.34]); } chassis(scene,0.06,[-0.27,2.02,-0.34],[0.27,2.02,-0.34]); chassis(scene,0.06,[-0.27,0.04,-0.34],[0.27,0.04,-0.34]); const leve=pile(scene,0,-0.52,0);
+  const ep=[0,1].map(()=>coussin(scene,"épaulière",0.11,0.24,0.06)), br=[tube(scene,0.045),tube(scene,0.045)], tr=tube(scene,0.06), pg=[rod(scene,0.016,MAT.chrome),rod(scene,0.016,MAT.chrome)], eq=[tube(scene,0.035),tube(scene,0.035)];
+  return { man, pose(t){ const b=lerp(22,-38,t)*D, ball={L:V(-0.12,0.136,0.13),R:V(0.12,0.136,0.13)}, A={}, fd={};
+    for(const k of ['L','R']){ fd[k]=V(0,Math.sin(b),Math.cos(b)); A[k]=surPointe(ball[k],fd[k]); }
+    const pelvis=V(0,A.L.y+0.88,A.L.z+0.02), B=(x,u,f)=>pelvis.clone().add(V(x,u,f)), hd={L:B(-0.27,0.47,0.26),R:B(0.27,0.47,0.26)}, zm=-0.27-pelvis.z;
+    [-1,1].forEach((s,i)=>{ poseEp(ep[i],B(s*0.15,APP.molEp,0),fwd,up); between(br[i],B(s*0.15,APP.molEp+0.085,zm),B(s*0.15,APP.molEp+0.085,0.02)); between(eq[i],B(s*0.15,APP.molEp+0.03,0.11),B(s*0.27,0.47,0.16)); between(pg[i],B(s*0.27,0.47,0.15),B(s*0.27,0.47,0.34)); }); between(tr,B(-0.30,APP.molEp+0.085,zm),B(0.30,APP.molEp+0.085,zm)); leve(0.02+0.14*t);
+    man.set({pelvis, up, fwd, hand:hd, foot:A, elbowPole:{L:V(-0.5,-1,0),R:V(0.5,-1,0)}, kneePole:kneeFwd, footDir:fd, orteils:true}); }};
 }};
-EX["Mollets assis"]={ cam:{target:V(0,0.5,0.15),dist:3.0,h:1.1,ang:78}, build(scene){
-  floor(scene); const man=Man(scene); seatBox(scene,0.48,-0.02); const plat=box(0.5,0.1,0.16,MAT.steel); plat.position.set(0,0.11,0.50); scene.add(plat);
-  const kp=box(0.42,0.06,0.16,MAT.pad); scene.add(kp); fixed(scene,0.035,V(0.3,0.1,0.50),V(0.3,0.75,0.38)); const pelvis=V(0,0.61,-0.04);
-  return { man, pose(t){ const b=lerp(-22,30,t)*D; const ball={L:V(-0.12,0.18,0.53),R:V(0.12,0.18,0.53)}; const A={}, fd={};
-    for(const k of ['L','R']){ A[k]=ball[k].clone().add(V(0,0.15*Math.sin(b),-0.15*Math.cos(b))); fd[k]=ball[k].clone().sub(A[k]).normalize(); }
-    const J=man.set({pelvis, up:V(0,1,0), fwd:V(0,0,1), hand:{L:V(-0.18,0.71,0.28),R:V(0.18,0.71,0.28)}, foot:A, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:fd});
-    kp.position.copy(J.KL.clone().add(J.KR).multiplyScalar(0.5).add(V(0,0.09,-0.06))); }};
+// le coussin, au bout d'un levier chargé de disques, pousse sur les genoux ; les mains restent sur les poignées fixes du siège
+EX["Mollets assis"]={ cam:{target:V(0,0.6,0.22),dist:3.1,h:1.15,ang:66}, build(scene){
+  floor(scene); const man=Man(scene), pelvis=V(0,0.61,-0.04); appui(coussin(scene,"assise",0.38,0.32,0.07),V(0,pelvis.y,0),V(0,1,0),APP.assis,0.07); const ys=pelvis.y-APP.assis-0.09;
+  const plat=box(0.50,0.06,0.18,MAT.fonte); plat.position.set(0,0.13,0.527); scene.add(plat); chassis(scene,0.06,[0,0.04,-0.28],[0,0.04,0.92]); for(const z of [-0.28,0.92]) chassis(scene,0.06,[-0.28,0.04,z],[0.28,0.04,z]); chassis(scene,0.07,[0,0.04,0],[0,ys,0]); for(const x of [-0.2,0.2]) chassis(scene,0.05,[0,0.04,0.53],[x,0.08,0.53]);
+  const pv=V(0,0.56,0.86); chassis(scene,0.06,[0,0.04,0.86],[0,0.56,0.86]); const ax=cyl(0.04,0.04,0.11,MAT.chrome); ax.rotation.z=Math.PI/2; ax.position.copy(pv); scene.add(ax);
+  const kp=coussin(scene,"genoux",0.42,0.15,0.07), lev=tube(scene,0.05), axe=rod(scene,0.022,MAT.chrome), dq=[-0.09,-0.13,0.09,0.13].map(x=>{ const p=disque(scene,0.15,0.036); p.userData.x=x; return p; }); poignees(scene,0.26,0.56,0.04);
+  return { man, pose(t){ const b=lerp(20,-34,t)*D, ball={L:V(-0.12,0.176,0.46),R:V(0.12,0.176,0.46)}, A={}, fd={};
+    for(const k of ['L','R']){ fd[k]=V(0,Math.sin(b),Math.cos(b)); A[k]=surPointe(ball[k],fd[k]); }
+    const J=man.set({pelvis, up:V(0,1,0), fwd:V(0,0,1), hand:{L:V(-0.26,0.56,0.04),R:V(0.26,0.56,0.04)}, foot:A, elbowPole:{L:V(-1,0,-0.6),R:V(1,0,-0.6)}, kneePole:{L:V(0,1,0.2),R:V(0,1,0.2)}, footDir:fd, orteils:true});
+    const K=J.KL.clone().setX(0), u=K.clone().sub(pelvis).setX(0).normalize(), n=V(0,-u.z,u.y); appui(kp,K.clone().addScaledVector(u,-0.07),n,APP.genou,0.07); const h=kp.position.clone().addScaledVector(n,-0.06); between(lev,pv,h); const g=pv.clone().lerp(h,0.34).add(V(0,0.02,0)); between(axe,g.clone().setX(-0.17),g.clone().setX(0.17)); dq.forEach(p=>p.position.copy(g).setX(p.userData.x)); }};
 }};
-
 // =====================================================================
 //  ÉTIREMENTS ET MOBILITÉ (côté droit montré pour les étirements unilatéraux)
 // =====================================================================
