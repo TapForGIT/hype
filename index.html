@@ -1039,7 +1039,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.31";
+const APP_VERSION = "3.33";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3508,9 +3508,9 @@ function socStart(){
   .catch(()=>{ SOC.st="offline"; socRender(); });
 }
 async function socAfterAuth(){
-  const u=SOC.user; if(!u||!u.emailVerified) return;
+  const u=SOC.user; if(!u||!u.emailVerified) return; SOC.noProf=false;
   try{ const p=await _fb.get("users/"+u.uid);
-    if(!p){ SOC.prof=null; socRender(); profileSheet(true); return; }
+    if(!p){ SOC.prof=null; SOC.noProf=true; socRender(); profileSheet(true); return; }
     if(p.code){ const c=p.code; delete p.code; _fb.set("users/"+u.uid,p).then(()=>_fb.del("codes/"+c)).catch(()=>{}); } // code ami de la v2.43 retiré
     SOC.prof=p; SL.prof=p; slSave(); socRender();
     await backupCheck(); socLoadReq(); socPushSoon(1500); pushResync(); setTimeout(pushNag,2500);
@@ -3541,22 +3541,31 @@ function vPlus(){
   if(s.startsWith("duel:")) return vDuel(s.slice(5));
   const v=$("#view"), u=SOC.user;
   if(!SL.uid&&!u){ v.innerHTML=socHead()+lvlCard(null)+loginCard(); return; }
-  if(SOC.st!=="ready"&&!u){ const off=SOC.st==="offline";
-    v.innerHTML=socHead()+(SOC.prof?profCard(SOC.prof,off?"Hors ligne · tes données restent sur le téléphone":"Connexion…"):"")+
-      `<div class="gl" style="padding:16px;margin-top:10px;text-align:center"><div class="small muted">${off?"Pas de connexion internet. Le reste de l'appli marche normalement.":"Chargement…"}</div>${off?`<button class="btn sm" style="margin-top:10px" onclick="SOC.st='off';socStart()">Réessayer</button>`:""}</div>`; return; }
+  const off=SOC.st==="offline";
+  if(!off&&(!u||u.emailVerified&&!SOC.prof&&!SOC.noProf)&&(SOC.st!=="ready"||u)){ v.innerHTML=socSkel(); return; }
+  if(off&&(!u||!SOC.prof)){
+    v.innerHTML=socHead()+(SOC.prof?profCard(SOC.prof,"Hors ligne · tes données restent sur le téléphone"):"")+
+      `<div class="gl" style="padding:16px;margin-top:10px;text-align:center"><div class="small muted">Pas de connexion internet. Le reste de l'appli marche normalement.</div><button class="btn sm" style="margin-top:10px" onclick="SOC.st='off';socStart()">Réessayer</button></div>`; return; }
   if(!u){ v.innerHTML=socHead()+lvlCard(null)+loginCard(); return; }
   if(!u.emailVerified){ v.innerHTML=socHead()+verifyCard(u); return; }
   if(!SOC.prof){ v.innerHTML=socHead()+`<div class="gl" style="padding:18px;margin-top:12px;text-align:center"><div style="font-weight:800">Crée ton profil</div><div class="small muted" style="margin:4px 0 12px">Choisis ton prénom, ton pseudo et ta photo</div><button class="btn white" onclick="profileSheet(true)">Créer mon profil</button></div>`; return; }
-  if(Date.now()-SOC.loadedAt>60000) socLoadReq();
-  const p=SOC.prof, nf=SOC.friends?SOC.friends.length:null, nr=SOC.reqIn.length;
+  if(Date.now()-SOC.loadedAt>60000&&Date.now()-(SOC.loadErr||0)>15000) socLoadReq();   // après un échec, on attend 15 s (sinon le rendu relance en boucle)
+  const p=SOC.prof, nr=SOC.reqIn.length;
   socProfSync();
-  v.innerHTML=socHead()+lvlCard(p,SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"")+`
-   <div class="sp-fr"><button class="tap" onclick="go('plus','amis')">${ic("users")}<div><b>Mes amis</b><span class="s">${nf===null?"…":nf+" ami"+(nf>1?"s":"")}</span></div>${nr?`<span class="bdg" aria-label="${nr} demande${nr>1?"s":""}">${nr}</span>`:""}</button>
+  v.innerHTML=socHead()+lvlCard(p,syncTxt())+`
+   <div class="sp-fr"><button class="tap" onclick="go('plus','amis')">${ic("users")}<div><b>Mes amis</b>${nfHtml()}</div>${nr?`<span class="bdg" aria-label="${nr} demande${nr>1?"s":""}">${nr}</span>`:""}</button>
     <button class="tap" onclick="addFriendSheet()">${ic("plus")}<div><b>Ajouter</b><span class="s">par pseudo</span></div></button></div>
    ${liveHtml()}${duelsHtml()}${pushCard()}${feedHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div><div style="height:24px"></div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
+// chargement : même mise en page que la page finale, avec ce qu'on connaît déjà (profil, niveau, nombre d'amis), le reste en squelette
+const syncTxt=()=>SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"";
+const nfHtml=()=>{ const F=SOC.friends||SL.friends; return F?`<span class="s">${F.length} ami${F.length>1?"s":""}</span>`:`<i class="sk" style="width:52px;height:10px;margin-top:5px"></i>`; };
+const frSkel=n=>SOC.loadErr?`<div class="small muted" style="text-align:center;padding:16px 6px">Impossible de charger tes amis.<br><button class="btn sm" style="margin-top:10px" onclick="SOC.loadErr=0;socLoadReq();render()">Réessayer</button></div>`:`<div role="status" aria-label="Chargement">${skelRows(n,true)}</div>`;
+function socSkel(){ const p=SOC.prof; return socHead()+`<div style="pointer-events:none">${p?lvlCard(p,syncTxt()):`<div class="gl" style="padding:6px 15px;margin-top:12px">${skelRows(1,true)}<i class="sk" style="height:8px;margin:4px 0 14px"></i></div>`}
+   <div class="sp-fr"><button tabindex="-1">${ic("users")}<div><b>Mes amis</b>${nfHtml()}</div></button><button tabindex="-1">${ic("plus")}<div><b>Ajouter</b><span class="s">par pseudo</span></div></button></div>
+   ${p?duelsHtml():""}<div class="sp-sec">Activité</div>${frSkel(4)}</div>`; }
 function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
   <div style="display:flex;justify-content:center;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;font-size:30px">${ic("users")}</span></div>
   <div style="font-weight:800;font-size:20px;letter-spacing:-.02em">Entraîne-toi avec tes amis</div>
@@ -3733,10 +3742,10 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const
     SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:s}; }));
     SOC.blocked=await Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await _fb.get("users/"+x.id).catch(()=>null)})));
     SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
-    SOC.loadedAt=Date.now();
+    SOC.loadedAt=Date.now(); SOC.loadErr=0;
     SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null}})); slSave(); // gardés pour le bouton ping à la réouverture
     pingBtnRefresh();
-  }catch(e){ } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
+  }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
 const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
 function friendLine(f){ const s=f.stats||{}, lv=liveOf(f); if(lv) return `<span style="color:var(--good);font-weight:700">● En séance</span> · ${esc(lv.session)}`; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
 function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
@@ -3746,7 +3755,7 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
    (I.length?`<div class="sec">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
      <button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
    `<div class="sec">Amis${F?" · "+F.length:""}</div>`+
-   (F===null?`<div class="gl" style="padding:6px 14px" aria-label="Chargement">${skelRows(3,true)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
+   (F===null?`<div class="gl" style="padding:6px 14px">${frSkel(3)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
    `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
      return `<button class="mrow" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}${f.prof.lvl?` <span class="tiny" style="color:var(--gold);font-weight:800">Niv. ${+f.prof.lvl}${f.prof.title?" · "+esc(f.prof.title):""}</span>`:""}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
      ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden"><span style="flex:none">↑</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
@@ -3792,7 +3801,7 @@ function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\
 
 /* ---------- Fiche d'un ami ---------- */
 function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid);
-  if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div style="margin-top:20px" aria-label="Chargement">${skelRows(4,true)}</div>`; socLoadReq(); } else go("plus","amis"); return; }
+  if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div style="margin-top:20px">${frSkel(4)}</div>`; if(!SOC.loadErr) socLoadReq(); } else go("plus","amis"); return; }
   const p=f.prof, s=f.stats||{}, ym=todayStr().slice(0,7), cur=s.ym===ym, mine=socStats().rec, d=f.since?new Date(f.since):null;
   const common=Object.keys(s.rec||{}).filter(ex=>mine[ex]).sort((a,b)=>{ const ha=hist(a), hb=hist(b); return (hb.length?hb[hb.length-1].date:"").localeCompare(ha.length?ha[ha.length-1].date:""); });
   const tile=(a,b)=>`<div class="gl" style="flex:1;padding:10px 6px;text-align:center;min-width:0"><div style="font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</div><div class="tiny muted">${b}</div></div>`;
@@ -5091,7 +5100,7 @@ function liveHtml(){ const L=(SOC.friends||[]).map(f=>({f,lv:liveOf(f)})).filter
   return `<div class="sp-sec">En séance maintenant <small>${L.length} ami${L.length>1?"s":""}</small></div><div class="sp-live"><div class="h"><i></i>En direct</div>${L.map(({f,lv})=>{
     const since=Math.max(1,Math.round((Date.now()-lv.start)/60000)), pc=lv.end>lv.start?Math.min(100,Math.max(4,100*(Date.now()-lv.start)/(lv.end-lv.start))):50, left=lv.end?Math.round((lv.end-Date.now())/60000):null;
     return `<div class="sp-lr"><span class="av">${avHtml(f.prof,44)}</span><div class="t"><b>${esc(f.prof.name)}</b><span>${esc(lv.session)} · depuis ${since} min${left>0?` · fini vers ${hhmm(lv.end)}`:""}</span><div class="bar"><em style="width:${pc}%"></em></div></div><button onclick="motivSheet('${esc(f.uid)}')">Motiver</button></div>`; }).join("")}</div>`; }
-function feedHtml(){ const me=SOC.user.uid, I=[];
+function feedHtml(){ if(!SOC.friends) return `<div class="sp-sec">Activité</div>${frSkel(4)}`; const me=SOC.user.uid, I=[];
   (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); });
   (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
   (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel").forEach(p=>I.push({at:p.at,ping:p}));
@@ -5995,7 +6004,8 @@ clearNotifs(); document.addEventListener("visibilitychange",()=>{ if(document.vi
 setTimeout(()=>{ try{ xpWelcome(); }catch(e){} },2500);
 let _lastW = window.innerWidth;
 window.addEventListener("resize",()=>{ if(window.innerWidth===_lastW) return; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(!document.activeElement || document.activeElement.tagName!=="INPUT") render(); },250); });
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){ const had=!!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(had) toast("Mise à jour prête : elle s'ouvrira au prochain lancement"); }); }
 
 // Glisser depuis le bord de l'écran pour changer d'onglet (gauche → onglet précédent, droite → suivant).
 // Seulement depuis les 22 px du bord : les carrousels, qui démarrent plus à l'intérieur, ne sont pas touchés.
