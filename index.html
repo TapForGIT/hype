@@ -1103,7 +1103,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.65";
+const APP_VERSION = "3.66";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1646,6 +1646,14 @@ function cardLift(L){ const vv=window.visualViewport; if(!vv) return; let up=fal
     L.bg.style.paddingBottom=on?Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px":""; L.el.style.marginBottom=on?"var(--nb)":mb; L.el.style.maxHeight=on?vv.height-24+"px":""; };
   vv.addEventListener("resize",f); vv.addEventListener("scroll",f); L.off=()=>{ vv.removeEventListener("resize",f); vv.removeEventListener("scroll",f); }; }
 const motionOK=()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&(typeof animMode!=="function"||animMode()!=="none");
+// liste redessinée en douceur : les éléments data-k gardés glissent à leur nouvelle place, les nouveaux apparaissent, les disparus s'effacent
+function listFx(draw){ if(!motionOK()) return draw();
+  const all=()=>new Map([...document.querySelectorAll("[data-k]")].map(e=>[e.dataset.k,{e,r:e.getBoundingClientRect(),p:(e.parentElement.closest("[data-k]")||{dataset:{}}).dataset.k}]));
+  const A=all(); draw(); const B=all(), EZ="cubic-bezier(.2,.8,.2,1)", dy=k=>A.has(k)&&B.has(k)?A.get(k).r.top-B.get(k).r.top:0;
+  B.forEach(({e,p},k)=>{ if(!A.has(k)){ if(!p||A.has(p)) e.animate([{opacity:0,transform:"translateY(-8px)"},{opacity:1,transform:"none"}],{duration:300,delay:110,easing:EZ,fill:"backwards"}); return; }
+    const d=dy(k)-(p?dy(p):0); if(Math.abs(d)>.5) e.animate([{transform:`translateY(${d}px)`},{transform:"none"}],{duration:340,easing:EZ}); });
+  A.forEach(({e,r,p},k)=>{ if(B.has(k)||p&&!B.has(p)) return; e.removeAttribute("data-k"); e.inert=true; e.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:48;pointer-events:none`; document.body.appendChild(e);
+    e.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.96)"}],{duration:180,easing:"ease-out",fill:"forwards"}); setTimeout(()=>e.remove(),180); }); }
 // chiffres qui montent de 0 à leur valeur (éléments data-cu="valeur" data-dec="décimales")
 function countUp(root,D=900){ if(!motionOK()||!root) return; const els=[...root.querySelectorAll("[data-cu]")], t0=performance.now();
   const f=t=>{ const p=Math.max(0,Math.min(1,(t-t0)/D)), e=1-Math.pow(1-p,3); els.forEach(el=>{ el.textContent=fmt(+el.dataset.cu*e,+el.dataset.dec||0); }); if(p<1) requestAnimationFrame(f); };
@@ -1657,7 +1665,10 @@ function drawIn(els,dur=900){ if(!motionOK()) return; [...els].forEach((e,i)=>e.
 const skelRows=(n,av)=>`<div class="skw">${Array.from({length:n},(_,i)=>`<div class="skr">${av?'<i class="sk" style="width:40px;height:40px;border-radius:50%"></i>':""}<div style="flex:1"><i class="sk" style="width:${[62,48,70][i%3]}%;height:13px"></i><i class="sk" style="width:${[38,30,44][i%3]}%;height:10px;margin-top:8px"></i></div></div>`).join("")}</div>`;
 function setSheet(L,html){ L.el.innerHTML=(L.o.nograb?"":'<div class="grab"></div>')+html; }
 function tryClose(L){ if(L.o.guard && !L.o.guard()){ L.el.style.transition="transform .2s"; L.el.style.transform=""; L.bg.style.background=""; return; } closeLayer(L); }
-function closeLayer(L){ const k=LAYERS.indexOf(L); if(k<0) return; LAYERS.splice(k,1); if(L.off) L.off(); const a=document.activeElement; if(a&&L.bg.contains(a)) a.blur(); L.bg.remove(); if(L.o.onClose) L.o.onClose(); }
+function closeLayer(L){ const k=LAYERS.indexOf(L); if(k<0) return; LAYERS.splice(k,1); if(L.off) L.off(); const a=document.activeElement; if(a&&L.bg.contains(a)) a.blur();
+  if(L.o.fade&&motionOK()&&!L.el.style.transform){ const o={duration:200,easing:"ease-in",fill:"forwards"}; L.bg.inert=true; L.bg.style.pointerEvents="none"; L.el.animate([{transform:"none"},{transform:"translateY(48px)"}],o); L.bg.animate([{opacity:1},{opacity:0}],o); setTimeout(()=>L.bg.remove(),200); }   // o.fade : sortie en douceur
+  else L.bg.remove();
+  if(L.o.onClose) L.o.onClose(); }
 function closeTop(){ if(LAYERS.length) closeLayer(LAYERS[LAYERS.length-1]); }
 function closeModal(){ while(LAYERS.length) closeLayer(LAYERS[LAYERS.length-1]); }
 function modal(html,locked){ closeModal(); return openSheet(html,{locked}); }
@@ -1682,7 +1693,7 @@ function choose(title, text, buttons, style){
 // carte en bas, à la place de confirm : await ask(titre, texte, action, {no, soft, input, at = bouton touché : l'action se place à sa hauteur}) -> true / false (ou le texte saisi / null avec input)
 function ask(title, text, ok, o={}){ return new Promise(res=>{ let out=o.input?null:false; const inp=o.input;
   const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
-    <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,onClose:()=>res(out)});
+    <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,fade:o.fade,onClose:()=>res(out)});
   const [n,y]=L.el.querySelectorAll(".askb button"), i=L.el.querySelector(".aski");
   if(o.at){ const a=o.at.getBoundingClientRect(), b=y.getBoundingClientRect(), up=innerHeight-(a.top+a.bottom)/2-(L.el.getBoundingClientRect().bottom-(b.top+b.bottom)/2);   // sous le doigt, sans descendre plus bas que d'habitude
     L.el.style.marginBottom=`max(var(--nb),${up}px)`; }
@@ -3856,20 +3867,32 @@ function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,up
     rec:map(s.rec,x=>{ x=Array.isArray(x)?x:[]; return [frNb(x[0]),frNb(x[1]),frNb(x[2]),...(x.length>3?wn(x.slice(3)):[])]; }), du:map(s.du,frNb),
     acts:(Array.isArray(s.acts)?s.acts:[]).map(frOb).map(a=>({at:frNb(a.at),rx:rxOnly(map(a.rx,frNb)),...(a.t==="up"?{t:"up",ex:frTx(a.ex),a:frNb(a.a),b:frNb(a.b),n:Array.isArray(a.n)?wn(a.n):null}
       :{t:"sess",s:frTx(a.s),n:frNb(a.n),m:a.m==null?null:frNb(a.m),ton:frNb(a.ton)})}))}; }
-async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const me=SOC.user.uid;
+async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=1; return; } SOC.busy=true; const me=SOC.user.uid, rev=SOC.rev;
   try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>[])]).then(r=>{ SOC._bl=r[4]; return r; });
+    const P=u=>_fb.get("users/"+u).catch(()=>null).then(frProf);
+    const [F,Bl]=await Promise.all([Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([P(x.id),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:frStats(s)}; })),
+      Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await P(x.id)})))]);
+    if(rev!==SOC.rev){ SOC.busy=false; SOC.rel=1; return socRel(); }   // bloqué, débloqué ou retiré pendant le chargement : ces données sont dépassées
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
     const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel");
     if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; if(pushState()!=="on") toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
-    SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:frProf(p),stats:frStats(s)}; }));
-    Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:frProf(await _fb.get("users/"+x.id).catch(()=>null))}))).then(b=>{ SOC.blocked=b; });
-    SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
+    SOC.blocked=Bl; SOC.friends=F.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
     SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null,frame:f.prof.frame||"",lvl:f.prof.lvl||0,title:f.prof.title||""}})); slSave(); // gardés pour le bouton ping à la réouverture
     pingBtnRefresh();
   }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
+// Bloquer, débloquer, retirer : la liste change tout de suite, le message vient quand le serveur a répondu. En cas d'échec, tout revient comme avant.
+// SOC.wr = envois en cours, SOC.rev = change à chaque action, SOC.rel = rechargement à faire après
+function socRel(){ if(SOC.rel&&!SOC.wr){ SOC.rel=0; return socLoadReq(); } }
+async function socDo(change,write,done){ if(navigator.onLine===false){ toast("Pas de connexion internet."); return; }
+  const old=[SOC.friends,SOC.reqIn,SOC.reqOut,SOC.blocked], onA=()=>view==="plus"&&sub.plus==="amis", slow=setTimeout(()=>toast("Réseau faible, l'envoi continue"),8000);
+  SOC.rev=(SOC.rev||0)+1; SOC.wr=(SOC.wr||0)+1; LAYERS.forEach(L=>L.el.style.visibility="hidden");   // sous la carte qui s'efface : pas deux fenêtres superposées
+  closeModal(); if(onA()) listFx(()=>{ change(); render(); }); else { change(); go("plus","amis"); }
+  try{ await write(); toast(done); }
+  catch(e){ SOC.rev++; SOC.rel=1; const back=()=>{ [SOC.friends,SOC.reqIn,SOC.reqOut,SOC.blocked]=old; if(view==="plus"&&sub.plus!=="reglages") render(); }; onA()?listFx(back):back(); toast(socErr(e)); }
+  clearTimeout(slow); SOC.wr--; socRel(); }
 // Social affiché : les stats des amis arrivent en direct (séance commencée, finie…), sans attendre le prochain chargement complet
 const _wt={}; let _wtT=null;
 function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view==="plus", want=new Set(on?(SOC.friends||SL.friends||[]).map(f=>f.uid):[]);
@@ -3886,16 +3909,16 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
   if(Date.now()-SOC.loadedAt>30000) socLoadReq();
   const F=SOC.friends, I=SOC.reqIn, O=SOC.reqOut;
   v.innerHTML=backHead("","Mes amis",`<button class="ib" aria-label="Ajouter un ami" onclick="addFriendSheet()">${ic("plus")}</button>`)+
-   (I.length?`<div class="sec">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
+   (I.length?`<div class="sec" data-k="dem">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" data-k="r:${esc(r.from)}" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
      <button class="ib sm" aria-label="Plus d'actions" style="color:var(--muted)" onclick="friendMenu('${esc(r.from)}')">${ic("dots")}</button><button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
-   `<div class="sec">Amis${F?" · "+F.length:""}</div>`+
-   (F===null?`<div class="gl" style="padding:6px 14px">${frSkel(3)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
-   `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
-     return `<button class="mrow" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}${f.prof.lvl?` <span class="tiny" style="color:var(--gold);font-weight:800">Niv. ${+f.prof.lvl}${f.prof.title?" · "+esc(f.prof.title):""}</span>`:""}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
+   `<div class="sec" data-k="ami">Amis${F?" · "+F.length:""}</div>`+
+   (F===null?`<div class="gl" style="padding:6px 14px">${frSkel(3)}</div>`:!F.length?`<div class="gl" data-k="ami0" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
+   `<div class="gl" data-k="amiL" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
+     return `<button class="mrow" data-k="f:${esc(f.uid)}" style="padding:11px 12px;gap:11px" onclick="go('plus','ami:${esc(f.uid)}')">${avHtml(f.prof,40)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}${f.prof.lvl?` <span class="tiny" style="color:var(--gold);font-weight:800">Niv. ${+f.prof.lvl}${f.prof.title?" · "+esc(f.prof.title):""}</span>`:""}</span><span class="tiny muted" style="display:block">${friendLine(f)}</span></span>
      ${r?`<span class="tiny" style="color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;text-align:right;max-width:130px;overflow:hidden"><span style="flex:none">↑</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ex)} ${fmt(r.w,2)} kg</span></span>`:""}${ic("chevR","color:var(--muted)")}</button>`; }).join("")}</div>`)+
-   (O.length?`<div class="sec">En attente</div><div class="gl" style="overflow:hidden">${O.map(r=>`<div class="mrow" style="padding:10px 12px;gap:11px"><span class="grow small">@${esc(r.toHandle||"")} <span class="muted">n'a pas encore répondu</span></span><button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="reqCancel('${esc(r.to)}')">Annuler</button></div>`).join("")}</div>`:"")+
-   ((SOC.blocked||[]).length?`<div class="sec">Bloqués</div><div class="gl" style="overflow:hidden">${SOC.blocked.map(b=>`<div class="mrow" style="padding:10px 12px;gap:11px">${avHtml(b.prof||{name:"?"},32)}<span class="grow small">${b.prof?`${esc(b.prof.name)} <span class="muted">@${esc(b.prof.handle)}</span>`:`<span class="muted">Compte supprimé</span>`}</span><button class="btn sm" style="padding:7px 12px" onclick="unblock('${esc(b.uid)}')">Débloquer</button></div>`).join("")}</div>
-    <div class="tiny muted" style="margin-top:8px;line-height:1.45">Un compte bloqué ne peut pas t'envoyer de demande d'ami. Après déblocage, il faudra vous rajouter.</div>`:"");
+   (O.length?`<div class="sec" data-k="att">En attente</div><div class="gl" data-k="attL" style="overflow:hidden">${O.map(r=>`<div class="mrow" data-k="o:${esc(r.to)}" style="padding:10px 12px;gap:11px"><span class="grow small">@${esc(r.toHandle||"")} <span class="muted">n'a pas encore répondu</span></span><button class="tiny" style="background:none;border:0;color:var(--muted)" onclick="reqCancel('${esc(r.to)}')">Annuler</button></div>`).join("")}</div>`:"")+
+   ((SOC.blocked||[]).length?`<div class="sec" data-k="blo">Bloqués</div><div class="gl" data-k="bloL" style="overflow:hidden">${SOC.blocked.map(b=>`<div class="mrow" data-k="b:${esc(b.uid)}" style="padding:10px 12px;gap:11px">${avHtml(b.prof||{name:"?"},32)}<span class="grow small">${b.prof?`${esc(b.prof.name)} <span class="muted">@${esc(b.prof.handle)}</span>`:`<span class="muted">Compte supprimé</span>`}</span><button class="btn sm" style="padding:7px 12px" onclick="unblock('${esc(b.uid)}')">Débloquer</button></div>`).join("")}</div>
+    <div class="tiny muted" data-k="bloT" style="margin-top:8px;line-height:1.45">Un compte bloqué ne peut pas t'envoyer de demande d'ami. Après déblocage, il faudra vous rajouter.</div>`:"");
 }
 async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now();
   try{ if(yes) await _fb.del(`requests/${me}_${from}`).catch(()=>{});   // ma demande croisée : oubliée en base, elle laisserait l'autre revenir après un retrait (refus si elle n'existe pas : normal)
@@ -3909,7 +3932,7 @@ function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
    <div id="afRes" style="min-height:8px"></div>
    <div class="tiny muted" style="text-align:center;margin:16px 0 10px">ou</div>
    <button class="btn" style="width:100%;justify-content:center;gap:8px;padding:13px;background:var(--tile);border:.5px solid var(--tb)" onclick="shareMyCode()">${ic("share")} Envoyer mon pseudo à un ami</button>
-   <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`);
+   <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`,{fade:1});
   setTimeout(()=>{ const i=$("#afQ"); if(i) i.focus(); },250); }
 // « @ » est affiché devant le champ : un « @ » tapé ou collé est retiré, ainsi que les majuscules et caractères interdits
 function afInput(el){ const v=el.value, w=v.toLowerCase().replace(/\s/g,"").replace(/^@+/,"").replace(/[^a-z0-9._]/g,"").slice(0,20); if(w!==v) el.value=w; }
@@ -3961,13 +3984,14 @@ function friendMenu(uid){ const f=persOf(uid); if(!f) return;
   openSheet(`<div class="row" style="gap:12px;align-items:center;margin:2px 2px 18px">${avHtml(f.prof,44)}<div style="min-width:0"><div style="font-weight:800;font-size:20px;letter-spacing:-.02em">${esc(f.prof.name)}</div><div class="tiny muted">@${esc(f.prof.handle||"")}</div></div></div><div class="gl" style="overflow:hidden">
    ${isFriend(uid)?`<button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',false)">${ic("x")}<span class="grow">Retirer de mes amis</span></button>`:""}
    <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',true)">${ic("minus")}<span class="grow">Bloquer</span></button></div>
-   <div class="tiny muted" style="margin-top:10px;line-height:1.45">Bloquer : il ne pourra plus t'envoyer de demande. Il n'est pas prévenu.</div>`); }
+   <div class="tiny muted" style="margin-top:10px;line-height:1.45">Bloquer : il ne pourra plus t'envoyer de demande. Il n'est pas prévenu.</div>`,{fade:1}); }
 async function friendRemove(uid,block){ const f=persOf(uid), me=SOC.user.uid;
-  if(!await ask(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`,block?"Cette personne ne pourra plus t'envoyer de demande. Elle n'est pas prévenue.":"Vous ne verrez plus vos activités.",block?"Bloquer":"Retirer")) return;
-  try{ const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
-    await _fb.batch(ops); await Promise.all([`${me}_${uid}`,`${uid}_${me}`].map(id=>_fb.del("requests/"+id).catch(()=>{})));   // demandes en cours, ou anciennes restées en base
-    closeModal(); if(SOC.friends) SOC.friends=SOC.friends.filter(x=>x.uid!==uid); SOC.reqIn=SOC.reqIn.filter(x=>x.from!==uid); SOC.reqOut=SOC.reqOut.filter(x=>x.to!==uid);
-    if(block) SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid).concat({uid,prof:f&&f.prof}); if(sub.plus==="amis") render(); else go("plus","amis"); toast(block?"Bloqué":"Ami retiré"); }catch(e){ toast(socErr(e)); } }
+  if(!await ask(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`,block?"Cette personne ne pourra plus t'envoyer de demande. Elle n'est pas prévenue.":"Vous ne verrez plus vos activités.",block?"Bloquer":"Retirer",{fade:1})) return;
+  const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
+  socDo(()=>{ if(SOC.friends) SOC.friends=SOC.friends.filter(x=>x.uid!==uid); SOC.reqIn=SOC.reqIn.filter(x=>x.from!==uid); SOC.reqOut=SOC.reqOut.filter(x=>x.to!==uid);
+      if(block) SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid).concat({uid,prof:f&&f.prof}); },
+    async()=>{ await _fb.batch(ops); await Promise.all([`${me}_${uid}`,`${uid}_${me}`].map(id=>_fb.del("requests/"+id).catch(()=>{})));   // demandes en cours, ou anciennes restées en base
+    }, block?"Bloqué":"Ami retiré"); }
 
 /* ---------- Compte (dans Réglages) ---------- */
 function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
@@ -4056,8 +4080,8 @@ function motivAdd(){ const i=$("#mvNew"), t=(i&&i.value||"").replace(/\s+/g," ")
 async function motivDel(i){ if(!await ask("Supprimer la phrase ?",(S.motivPerso||[])[i],"Supprimer")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
 function motivSend(uid,tab,i){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i], now=Date.now(); if(!msg) return;
   sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"motiv",msg}), ()=>notify("ping",[uid],myName(),msg), "Message envoyé"); }
-async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true})) return;
-  try{ await _fb.del(`users/${SOC.user.uid}/blocked/${uid}`); SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); render(); toast("Débloqué"); }catch(e){ toast(socErr(e)); } }
+async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true,fade:1})) return;
+  socDo(()=>{ SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); },()=>_fb.del(`users/${SOC.user.uid}/blocked/${uid}`),"Débloqué"); }
 
 /* ---------- Notifications (Cloudflare Worker « hype-push » + Web Push) ---------- */
 const PUSH_URL="https://hype-push.procontact-hype.workers.dev", VAPID_PUB="BBdhmlviFKT4x2IJijuowchzrWa58OZWOCMwCm6RohUd2XbFzWDfqj29IUJVa_m9Z3PsyqbXOBHDlFHYkciKKRk";
