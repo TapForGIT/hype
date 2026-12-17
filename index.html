@@ -884,6 +884,11 @@ html,body{overscroll-behavior-y:none}
 
 /* v3.28 barre d'onglets en goutte : la matière est dans .skin, la barre et le minuteur n'ont que leur contenu */
 #dock{position:fixed;bottom:var(--nb);left:16px;right:16px;max-width:560px;height:56px;margin:0 auto;z-index:31;pointer-events:none;-webkit-user-select:none;user-select:none;transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+/* iPhone, appli installée (app5.js) : hauteur réelle de l'écran, pas celle annoncée par iOS */
+html.plein #dock{bottom:auto;top:calc(var(--eh) - var(--nb) - 56px)}
+html.plein body{min-height:var(--eh)}
+html.plein .ff{min-height:calc(var(--eh) - var(--nb) - 82px)}
+html.plein #car>.pg:has(#finP){height:calc(var(--eh) - var(--nb) - 82px)}
 #dock:has(nav.drag){transform:scale(1.02)}
 #dock .skin{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .skin .ln{stroke:#38383f;stroke-width:1;fill:#38383f}.skin .bd,.skin .dp{fill:#16161E}.skin .dp{transition:fill .22s}
@@ -1098,7 +1103,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.62";
+const APP_VERSION = "3.63";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4142,6 +4147,10 @@ function restSync(){ const x=restDiff(); if(!x||!socOn()||!_fb) return;
 // en quittant l'onglet Social, on revient à son accueil la prochaine fois (pas à « Mes amis » ni à la fiche d'un ami)
 go=(f=>function(v){ if(view==="plus"&&v!=="plus") sub.plus=""; const r=f.apply(this,arguments); restSync(); return r; })(go);
 document.addEventListener("visibilitychange",restSync);
+// iPhone, appli installée : iOS annonce parfois (ouverture, retour) un écran trop court, et tout ce qui est calé sur le bas reste trop haut.
+// La page couvre tout l'écran : on se cale sur la hauteur réelle de l'écran (--eh, style.css), sauf couché ou en fenêtre partagée.
+if(isIOS&&navigator.standalone){ const H=document.documentElement, f=()=>{ const on=innerWidth===screen.width; H.classList.toggle("plein",on); H.style.setProperty("--eh",screen.height+"px"); };
+  f(); window.addEventListener("resize",f); }
 // iPhone : après la fermeture du clavier (ou un retour sur l'appli), les éléments fixés en bas restent parfois à la hauteur du clavier. Un pixel de défilement les remet en place.
 if(isIOS){ const fix=()=>setTimeout(()=>{ if(_isField(document.activeElement)||document.hidden) return; const y=window.scrollY, D=$("#dock");
     window.scrollTo(0,y>0?y-1:1); window.scrollTo(0,y); D.style.display="none"; void D.offsetHeight; D.style.display=""; },350);
