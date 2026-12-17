@@ -392,7 +392,7 @@ button.etile{-webkit-appearance:none;font:inherit}button.etile:active{transform:
 .pfb svg.i{font-size:16px}
 
 /* Réglages : panneau par-dessus la barre d'onglets */
-#setp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
+#setp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
 #setp.on{transform:none}#setp.out{transform:translateX(100%);transition:transform .24s ease-in}
 #setpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
 body.setpo{overflow:hidden}
@@ -481,14 +481,14 @@ html.fxdemo #fxgarl{z-index:44}html.fxdemo #fxamb{display:none}
 .tm{display:block;position:relative;width:132px;height:264px;overflow:hidden;border-radius:20px;border:.5px solid var(--gb);background:var(--bg);content-visibility:auto}.tm .in{position:absolute;left:0;top:0;width:390px;height:780px;transform:scale(.3385);transform-origin:0 0;pointer-events:none}.tm.no .in{opacity:.45}
 .tm .lk{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:13px}
 .rh{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px}.rh h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.025em}.rh button{display:flex;align-items:center;gap:4px;min-height:40px;background:none;border:0;padding:0;color:var(--muted);font-size:13px;font-weight:700}
-.rr{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:5px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rr::-webkit-scrollbar{display:none}.rr .btn{flex:none;font-size:14px}.rr.ry{gap:8px}
+.rr{display:flex;gap:12px;overflow-x:auto;margin:0 -14px;padding:5px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rr::-webkit-scrollbar{display:none}.rr .btn{flex:none;font-size:14px}.rr.ry{gap:8px}
 .rt{flex:none;background:none;border:0;padding:0;color:var(--text);text-align:center;font-size:13px;font-weight:700}.rt>small{display:block;margin-top:1px;font-size:11px;font-weight:600;color:var(--muted)}.rt .tm{margin:0 auto 8px}.rt.on .tm{outline:2px solid #fff;outline-offset:2px}.rt.on>small{color:var(--text)}
 .rf{gap:8px;padding-top:12px}.rf .rt{width:82px;color:var(--text)}.rf .rt[disabled]{opacity:.4}.rf .av{display:flex;justify-content:center;margin-bottom:14px}
 .tgr{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px;margin-top:18px}.tgr .tm{width:100px;height:200px;border-radius:16px}.tgr .in{transform:scale(.2565)}
 .rwb{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:11px 14px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:#fff;text-align:left}.rwb b{display:block;font-size:14px;font-weight:800}.rwb small{display:block;font-size:12px;color:var(--muted)}.rwb svg:first-child{font-size:20px;color:var(--c)}.rwb svg:last-child{color:var(--muted)}
 #fxdemo .tc{margin:0;padding:0;gap:0;display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.tc::-webkit-scrollbar{display:none}.ts{flex:none;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
 .ts .sv{padding:calc(62px + env(safe-area-inset-top)) 18px calc(142px + var(--nb))}
-.tt{position:absolute;left:14px;right:14px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}.tt .ib{width:40px;height:40px;background:#16161e}.tt span{font-weight:700}
+#fxdemo .tt{position:absolute;left:14px;right:14px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}#fxdemo .tt .ib{width:40px;height:40px;background:#16161e}#fxdemo .tt span{font-weight:700}
 .tb{position:absolute;left:12px;right:12px;bottom:var(--nb);max-width:560px;margin:0 auto;background:var(--sheet);border:.5px solid var(--gb);border-radius:28px;padding:16px 16px 14px 20px}.tb h2{margin:0 0 2px;font-size:22px;font-weight:800;letter-spacing:-.025em}.tb .btn{flex:none}.tb .btn[disabled]{color:var(--muted)}
 .td{display:flex;justify-content:center;gap:7px;margin-top:14px}.td i{width:7px;height:7px;border-radius:99px;opacity:.45;transition:width .2s}.td i.on{width:20px;opacity:1}
 html.fxdemo #fxg{z-index:47}
@@ -515,9 +515,9 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 .wke{display:flex;align-items:baseline;justify-content:space-between;min-height:44px;margin-top:14px;padding-top:14px;border-top:.5px solid var(--line);font-size:14px;color:var(--muted)}.wke b{font-size:24px;font-weight:800;color:var(--text);letter-spacing:-.02em}
 
 /* sous-pages de Social dans un panneau (v2.66), même comportement que Réglages */
-#subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
+#subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
 #subp.on{transform:none}
-body:has(#subp[data-s^="ami:"]:not(.out)) #dock{visibility:hidden}   /* derrière une fiche, « Mes amis » n'a pas la barre */
+body:has(#subp:is([data-s^="ami:"],[data-s^="recomp:"]):not(.out)) #dock{opacity:0}   /* la page de derrière est aussi un panneau, sans barre ; opacity car le chrono force visibility:visible */
 #subp.out{transform:translateX(100%);transition:transform .24s ease-in}
 #subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
 
@@ -1086,7 +1086,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.48";
+const APP_VERSION = "3.49";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4112,6 +4112,9 @@ document.addEventListener("visibilitychange",restSync);
 if(isIOS){ const fix=()=>setTimeout(()=>{ if(_isField(document.activeElement)||document.hidden) return; const y=window.scrollY, D=$("#dock");
     window.scrollTo(0,y>0?y-1:1); window.scrollTo(0,y); D.style.display="none"; void D.offsetHeight; D.style.display=""; },350);
   document.addEventListener("focusout",e=>{ if(_isField(e.target)) fix(); }); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) fix(); }); }
+// iPhone : secouer proposait « Annuler la saisie » longtemps après un texte tapé. Une fois le champ quitté, retirer une iframe vide efface cet historique (WebKit, FrameLoader::closeURL).
+if(isIOS){ let t=0; const clr=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(_isField(document.activeElement)) return clr(); const f=document.createElement("iframe"); f.hidden=true; document.body.appendChild(f); f.remove(); },500); };
+  document.addEventListener("input",e=>{ if(_isField(e.target)) clr(); },true); }
 window.addEventListener("pagehide",restSync);
 
 /* ---------- Réglages : panneau plein écran par-dessus la barre d'onglets, fermé en glissant vers la droite ---------- */
