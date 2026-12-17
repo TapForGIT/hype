@@ -1086,7 +1086,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.51";
+const APP_VERSION = "3.52";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2403,12 +2403,11 @@ function vBilan(){
     <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}</div></div></div></div>
       <button class="pmini" onclick="progGo('muscles')" aria-label="Muscles travaillés cette semaine">${(()=>{ const c=setsByMuscle(weekStart(today)); return muscleMapSvg(c,groupSets(c)).replace('id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos"','viewBox="0 0 200 474" style="height:128px;width:auto;display:block" aria-hidden="true"'); })()}<span>Muscles ›</span></button></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
-    <div class="gl" style="padding:12px 0;margin-top:7px">
-      <div class="car" id="bcCar" style="margin:0">${[["cB","Tonnage par semaine"],["cS","Séances par semaine"]].map(([id,t])=>`<div class="pg"><b style="font-size:15px">${t}</b><canvas id="${id}" style="margin-top:10px;cursor:pointer"></canvas></div>`).join("")}</div>
-      <div class="pdots" id="bcDots"><i class="${bc==="ton"?"on":""}"></i><i class="${bc==="ses"?"on":""}"></i></div>
-      <div style="padding:0 14px"><div class="tile row between" style="margin-top:8px;padding:9px 11px" id="bInfo"></div></div></div>
-    <div class="gl" style="padding:12px 14px;margin-top:7px">
-      <div class="row between"><b style="font-size:15px">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
+    <div style="margin-top:28px">
+      <div class="car" id="bcCar" style="margin:0">${[["cB","Tonnage par semaine"],["cS","Séances par semaine"]].map(([id,t])=>`<div class="pg" style="padding:0 2px"><b style="font-size:20px;letter-spacing:-.02em">${t}</b><div class="row" style="gap:10px;align-items:baseline;margin-top:2px"><span class="n" style="font-weight:800;font-size:40px;letter-spacing:-.04em;line-height:1.1"></span><span class="tiny muted w"></span></div><canvas id="${id}" style="margin-top:10px;cursor:pointer"></canvas></div>`).join("")}</div>
+      <div class="pdots" id="bcDots"><i class="${bc==="ton"?"on":""}"></i><i class="${bc==="ses"?"on":""}"></i></div></div>
+    <div style="margin-top:22px;padding:22px 2px 0;border-top:.5px solid var(--line)">
+      <div class="row between"><b style="font-size:20px;letter-spacing:-.02em">À surveiller</b><span class="chip ${stag.length?"bad":"good"}">${stag.length}</span></div>
       ${stag.length?stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · meilleur 1RM ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="#FF6B6B" style="width:70px"></canvas></div>`).join("")
         +`<div class="tiny muted" style="margin-top:8px">Pistes : vérifie sommeil et récup, fais une semaine plus légère (−1 série par exercice) ou passe à l'alternative prévue.</div>`:`<div class="small muted" style="margin-top:6px">Aucune stagnation.</div>`}</div>`;
   if(fresh&&motionOK()) document.querySelectorAll("#pv .duo .rg").forEach((c,i)=>c.animate([{strokeDashoffset:c.dataset.l},{strokeDashoffset:c.getAttribute("stroke-dashoffset")}],{duration:1000,delay:i*120,easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"}));
@@ -2416,9 +2415,9 @@ function vBilan(){
   const pick=(i,g)=>{ sub.bweek=weeks[i];
     barChart($("#cB"), ton, weeks.map(w=>fdate(w)), 150, i, v=>fmt(v/1000,1)+" t", pick, g);
     barChart($("#cS"), nses, weeks.map(w=>fdate(w)), 150, i, v=>String(v), pick, g);
-    $("#bInfo").innerHTML=`<div><div class="tiny muted">${i===weeks.length-1?"Cette semaine":"Semaine du "+fdate(weeks[i])+" au "+fdate(addDays(weeks[i],6))}</div></div>
-      <div class="row" style="gap:14px"><div style="text-align:right"><b style="font-size:17px">${fmt(ton[i]/1000,1)}</b><span class="muted small"> t</span><div class="tiny muted">tonnage</div></div>
-      <div style="text-align:right"><b style="font-size:17px">${nses[i]}</b><span class="muted small">/${S.settings.objWeek}</span><div class="tiny muted">séances</div></div></div>`; };
+    const u=x=>`<small style="font-size:17px;color:var(--muted);letter-spacing:0">${x}</small>`, n=document.querySelectorAll("#bcCar .n");
+    n[0].innerHTML=fmt(ton[i]/1000,1)+u(" t"); n[1].innerHTML=nses[i]+u("/"+S.settings.objWeek);
+    document.querySelectorAll("#bcCar .w").forEach(e=>e.textContent=i===weeks.length-1?"cette semaine":"du "+fdate(weeks[i])+" au "+fdate(addDays(weeks[i],6))); };
   const bcc=$("#bcCar"); bcc.scrollLeft=(bc==="ses"?1:0)*bcc.clientWidth; pick(wi,fresh);
   bcc.addEventListener("scroll",()=>{ const k=Math.round(bcc.scrollLeft/bcc.clientWidth); sub.bchart=k?"ses":"ton"; document.querySelectorAll("#bcDots i").forEach((d,j)=>d.classList.toggle("on",j===k)); },{passive:true});
   bodyWire();
