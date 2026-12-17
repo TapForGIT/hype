@@ -1103,7 +1103,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.66";
+const APP_VERSION = "3.67";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3868,34 +3868,40 @@ function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,up
     acts:(Array.isArray(s.acts)?s.acts:[]).map(frOb).map(a=>({at:frNb(a.at),rx:rxOnly(map(a.rx,frNb)),...(a.t==="up"?{t:"up",ex:frTx(a.ex),a:frNb(a.a),b:frNb(a.b),n:Array.isArray(a.n)?wn(a.n):null}
       :{t:"sess",s:frTx(a.s),n:frNb(a.n),m:a.m==null?null:frNb(a.m),ton:frNb(a.ton)})}))}; }
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=1; return; } SOC.busy=true; const me=SOC.user.uid, rev=SOC.rev;
-  try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>[])]).then(r=>{ SOC._bl=r[4]; return r; });
+  try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>null)]).then(r=>{ SOC._bl=r[4]; return r; });
     const P=u=>_fb.get("users/"+u).catch(()=>null).then(frProf);
     const [F,Bl]=await Promise.all([Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([P(x.id),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:frStats(s)}; })),
-      Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await P(x.id)})))]);
+      SOC._bl&&Promise.all(SOC._bl.map(async x=>({uid:x.id,prof:await P(x.id)})))]);
     if(rev!==SOC.rev){ SOC.busy=false; SOC.rel=1; return socRel(); }   // bloqué, débloqué ou retiré pendant le chargement : ces données sont dépassées
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
-    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel");
+    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel"&&!(Bl||[]).some(b=>b.uid===x.from));
     if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; if(pushState()!=="on") toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
-    SOC.blocked=Bl; SOC.friends=F.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
+    if(Bl){ SOC.blocked=Bl; SL.blk=Bl.map(x=>x.uid); }   // lecture ratée : on garde la liste connue
+    SOC.friends=F.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
     SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null,frame:f.prof.frame||"",lvl:f.prof.lvl||0,title:f.prof.title||""}})); slSave(); // gardés pour le bouton ping à la réouverture
     pingBtnRefresh();
-  }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus!=="reglages") render(); }
-// Bloquer, débloquer, retirer : la liste change tout de suite, le message vient quand le serveur a répondu. En cas d'échec, tout revient comme avant.
+  }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus==="amis") listFx(render); else if(view==="plus"&&sub.plus!=="reglages") render(); }
+// Personne bloquée : ses réactions et ses messages sont masqués, pas effacés (débloquer les ramène). SL.blk : liste gardée pour l'ouverture et sans réseau
+const isBlk=uid=>SOC.blocked?SOC.blocked.some(x=>x.uid===uid):(SL.blk||[]).includes(uid);
+// Bloquer, débloquer, retirer, répondre à une demande, en envoyer une : la liste change tout de suite, le message vient quand le serveur a répondu. En cas d'échec, tout revient comme avant.
 // SOC.wr = envois en cours, SOC.rev = change à chaque action, SOC.rel = rechargement à faire après
 function socRel(){ if(SOC.rel&&!SOC.wr){ SOC.rel=0; return socLoadReq(); } }
-async function socDo(change,write,done){ if(navigator.onLine===false){ toast("Pas de connexion internet."); return; }
+// stay : la fenêtre ouverte reste (envoi depuis la recherche). Renvoie true si c'est passé.
+async function socDo(change,write,done,stay){ if(navigator.onLine===false){ toast("Pas de connexion internet."); return false; } let ok=true;
   const old=[SOC.friends,SOC.reqIn,SOC.reqOut,SOC.blocked], onA=()=>view==="plus"&&sub.plus==="amis", slow=setTimeout(()=>toast("Réseau faible, l'envoi continue"),8000);
-  SOC.rev=(SOC.rev||0)+1; SOC.wr=(SOC.wr||0)+1; LAYERS.forEach(L=>L.el.style.visibility="hidden");   // sous la carte qui s'efface : pas deux fenêtres superposées
-  closeModal(); if(onA()) listFx(()=>{ change(); render(); }); else { change(); go("plus","amis"); }
-  try{ await write(); toast(done); }
-  catch(e){ SOC.rev++; SOC.rel=1; const back=()=>{ [SOC.friends,SOC.reqIn,SOC.reqOut,SOC.blocked]=old; if(view==="plus"&&sub.plus!=="reglages") render(); }; onA()?listFx(back):back(); toast(socErr(e)); }
-  clearTimeout(slow); SOC.wr--; socRel(); }
+  SOC.rev=(SOC.rev||0)+1; SOC.wr=(SOC.wr||0)+1; if(!stay) LAYERS.forEach(L=>L.el.style.visibility="hidden");   // sous la carte qui s'efface : pas deux fenêtres superposées
+  if(!stay) closeModal(); if(onA()) listFx(()=>{ change(); render(); }); else { change(); if(!stay) go("plus","amis"); }
+  try{ await write(); if(done) toast(done); }
+  catch(e){ ok=false; SOC.rev++; SOC.rel=1; const back=()=>{ [SOC.friends,SOC.reqIn,SOC.reqOut,SOC.blocked]=old; if(view==="plus"&&sub.plus!=="reglages") render(); }; onA()?listFx(back):back(); toast(e.msg||socErr(e)); }
+  clearTimeout(slow); if(SOC.blocked){ SL.blk=SOC.blocked.map(x=>x.uid); slSave(); } SOC.wr--; socRel(); return ok; }
+// mes réactions affichées chez mes amis suivent aussi le blocage
+const blkPush=()=>{ SL.sdue=1; slSave(); socPushSoon(1200); };
 // Social affiché : les stats des amis arrivent en direct (séance commencée, finie…), sans attendre le prochain chargement complet
 const _wt={}; let _wtT=null;
-function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view==="plus", want=new Set(on?(SOC.friends||SL.friends||[]).map(f=>f.uid):[]);
+function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view==="plus", want=new Set(on?(SOC.friends||SL.friends||[]).filter(f=>!f.pend).map(f=>f.uid):[]);
   for(const u in _wt) if(!want.has(u)){ _wt[u](); delete _wt[u]; }
   want.forEach(u=>{ if(_wt[u]) return; _wt[u]=_fb.watch("stats/"+u,d=>{ d=frStats(d); if(!d) return;
     if(!SOC.friends) SOC.friends=(SL.friends||[]).map(f=>({...f,stats:null}));      // premier affichage : amis déjà connus du téléphone
@@ -3904,7 +3910,7 @@ function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view===
 render=(f=>function(){ const r=f.apply(this,arguments); socWatch(); return r; })(render);
 document.addEventListener("visibilitychange",socWatch);
 const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
-function friendLine(f){ const s=f.stats||{}, lv=liveOf(f); if(lv) return `<span style="color:var(--good);font-weight:700">● En séance</span> · ${esc(lv.session)}`; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
+function friendLine(f){ if(f.pend) return "Ajout en cours…"; const s=f.stats||{}, lv=liveOf(f); if(lv) return `<span style="color:var(--good);font-weight:700">● En séance</span> · ${esc(lv.session)}`; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
 function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
   if(Date.now()-SOC.loadedAt>30000) socLoadReq();
   const F=SOC.friends, I=SOC.reqIn, O=SOC.reqOut;
@@ -3920,12 +3926,13 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
    ((SOC.blocked||[]).length?`<div class="sec" data-k="blo">Bloqués</div><div class="gl" data-k="bloL" style="overflow:hidden">${SOC.blocked.map(b=>`<div class="mrow" data-k="b:${esc(b.uid)}" style="padding:10px 12px;gap:11px">${avHtml(b.prof||{name:"?"},32)}<span class="grow small">${b.prof?`${esc(b.prof.name)} <span class="muted">@${esc(b.prof.handle)}</span>`:`<span class="muted">Compte supprimé</span>`}</span><button class="btn sm" style="padding:7px 12px" onclick="unblock('${esc(b.uid)}')">Débloquer</button></div>`).join("")}</div>
     <div class="tiny muted" data-k="bloT" style="margin-top:8px;line-height:1.45">Un compte bloqué ne peut pas t'envoyer de demande d'ami. Après déblocage, il faudra vous rajouter.</div>`:"");
 }
-async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now();
-  try{ if(yes) await _fb.del(`requests/${me}_${from}`).catch(()=>{});   // ma demande croisée : oubliée en base, elle laisserait l'autre revenir après un retrait (refus si elle n'existe pas : normal)
-    await _fb.batch(yes?[{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]:[{p:"requests/"+id}]);
-    toast(yes?"Ami ajouté":"Demande refusée"); if(yes){ socPushNow(true).catch(()=>{}); notify("acc",[from],"HYPE",`${SOC.prof.name} a accepté ta demande d'ami`); } }catch(e){ toast(socErr(e)); }
-  SOC.loadedAt=0; socLoadReq(); }
-async function reqCancel(to){ try{ await _fb.del(`requests/${SOC.user.uid}_${to}`); }catch(e){ toast(socErr(e)); } SOC.loadedAt=0; socLoadReq(); }
+function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now(), f=persOf(from);
+  socDo(()=>{ SOC.reqIn=SOC.reqIn.filter(x=>x.from!==from); if(yes){ SOC.reqOut=SOC.reqOut.filter(x=>x.to!==from); if(SOC.friends&&f) SOC.friends=[{uid:from,since:now,prof:f.prof,stats:null,pend:1},...SOC.friends.filter(x=>x.uid!==from)]; SOC.rel=1; } },   // rel : ses séances se chargent une fois l'amitié enregistrée
+    async()=>{ if(!yes) return _fb.del("requests/"+id);
+      await _fb.del(`requests/${me}_${from}`).catch(()=>{});   // ma demande croisée : oubliée en base, elle laisserait l'autre revenir après un retrait (refus si elle n'existe pas : normal)
+      await _fb.batch([{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]);
+      socPushNow(true).catch(()=>{}); notify("acc",[from],"HYPE",`${SOC.prof.name} a accepté ta demande d'ami`); }, yes?"Ami ajouté":"Demande refusée"); }
+function reqCancel(to){ socDo(()=>{ SOC.reqOut=SOC.reqOut.filter(x=>x.to!==to); },()=>_fb.del(`requests/${SOC.user.uid}_${to}`),"Demande annulée"); }
 function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
   openSheet(`<div style="padding:4px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em;margin-bottom:12px">Ajouter un ami</div>
    <div class="gl" style="padding:12px 14px;display:flex;align-items:center;gap:2px"><span class="muted" style="font-size:16px;font-weight:700">@</span><input id="afQ" placeholder="son pseudo" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="afInput(this)" style="flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;font-family:inherit" onkeydown="if(event.key==='Enter')afSearch()"><button class="btn sm white" style="padding:7px 12px;margin-left:8px" onclick="afSearch()">Chercher</button></div>
@@ -3935,25 +3942,27 @@ function addFriendSheet(){ if(!socOn()) return; const p=SOC.prof;
    <div class="tiny muted" style="text-align:center;margin-top:10px;line-height:1.45">Ton pseudo : <b style="color:#fff">@${esc(p.handle)}</b><br>Il devra accepter ta demande. Il ne verra que tes séances et tes records.</div></div>`,{fade:1});
   setTimeout(()=>{ const i=$("#afQ"); if(i) i.focus(); },250); }
 // « @ » est affiché devant le champ : un « @ » tapé ou collé est retiré, ainsi que les majuscules et caractères interdits
-function afInput(el){ const v=el.value, w=v.toLowerCase().replace(/\s/g,"").replace(/^@+/,"").replace(/[^a-z0-9._]/g,"").slice(0,20); if(w!==v) el.value=w; }
-let _afU=null;
-async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().replace(/^@+/,"").replace(/[^a-z0-9._]/g,""), r=$("#afRes"), me=SOC.user.uid; if(!q) return;
-  r.innerHTML=`<div class="small muted" style="padding:12px 4px">Recherche…</div>`;
+function afInput(el){ const v=el.value, w=v.toLowerCase().replace(/\s/g,"").replace(/^@+/,"").replace(/[^a-z0-9._]/g,"").slice(0,20); if(w!==v) el.value=w;
+  clearTimeout(_afT); _afN++; const r=$("#afRes"); if(w.length<3){ r.innerHTML=""; return; } if(!r.querySelector(".sk")) r.innerHTML=afSkel(); _afT=setTimeout(afSearch,350); }   // la recherche part seule dès qu'on arrête de taper
+let _afU=null, _afT=0, _afN=0;
+const AFROW=`class="gl" style="padding:11px 13px;margin-top:10px;display:flex;align-items:center;gap:11px"`, afSkel=()=>`<div ${AFROW} role="status" aria-label="Recherche"><i class="sk" style="width:38px;height:38px;border-radius:50%;flex:none"></i><div class="grow"><i class="sk" style="width:45%;height:13px"></i><i class="sk" style="width:30%;height:10px;margin-top:8px"></i></div></div>`;
+async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().replace(/^@+/,"").replace(/[^a-z0-9._]/g,""), r=$("#afRes"), me=SOC.user.uid, n=++_afN; clearTimeout(_afT); if(!q) return;
   try{ if(!handleOk(q)){ r.innerHTML=`<div class="small muted" style="padding:12px 4px">Un pseudo fait 3 à 20 caractères.</div>`; return; }
-    const k=await _fb.get("handles/"+q);
+    if(!r.querySelector(".sk")) r.innerHTML=afSkel();
+    const k=await _fb.get("handles/"+q); if(n!==_afN) return;   // le pseudo a changé entre-temps
     const msg=t=>`<div class="small muted" style="padding:12px 4px">${t}</div>`;
     if(!k){ r.innerHTML=msg("Personne avec ce pseudo. Vérifie l'orthographe."); return; }
     if(k.uid===me){ r.innerHTML=msg("C'est toi 🙂"); return; }
-    const p=frProf(await _fb.get("users/"+k.uid)); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
+    const p=frProf(await _fb.get("users/"+k.uid)); if(n!==_afN) return; if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
     _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid), bl=(SOC.blocked||[]).some(x=>x.uid===k.uid);
-    r.innerHTML=`<div class="gl" style="padding:11px 13px;margin-top:10px;display:flex;align-items:center;gap:11px">${avHtml(p,38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}</div></div>
-      ${friend||bl?"":`<button class="ib sm" aria-label="Plus d'actions" style="color:var(--muted)" onclick="friendMenu('${esc(k.uid)}')">${ic("dots")}</button>`}${friend?`<span class="tiny muted">Déjà ami</span>`:bl?`<span class="tiny muted">Bloqué</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="closeModal();reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
-  }catch(e){ r.innerHTML=`<div class="small" style="color:var(--bad);padding:12px 4px">${esc(socErr(e))}</div>`; } }
-async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=true;
-  try{ await _fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle});
-    b.outerHTML=`<span class="tiny muted">Demande envoyée</span>`; SOC.reqOut.push({to:t.uid,toHandle:t.p.handle});
-    notify("req",[t.uid],"HYPE",`${p.name} (@${p.handle}) veut t'ajouter en ami`); }
-  catch(e){ b.disabled=false; toast(e.code==="permission-denied"?"Demande impossible (déjà envoyée ?)":socErr(e)); } }
+    r.innerHTML=`<div ${AFROW}>${avHtml(p,38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}</div></div>
+      ${friend||bl?"":`<button class="ib sm" aria-label="Plus d'actions" style="color:var(--muted)" onclick="friendMenu('${esc(k.uid)}')">${ic("dots")}</button>`}${friend?`<span class="tiny muted">Déjà ami</span>`:bl?`<span class="tiny muted">Bloqué</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
+  }catch(e){ if(n!==_afN) return; r.innerHTML=`<div class="small" style="color:var(--bad);padding:12px 4px">${esc(socErr(e))}</div>`; } }
+async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU, o=document.createElement("span"); o.className="tiny muted"; o.textContent="En attente"; b.replaceWith(o);
+  const ok=await socDo(()=>{ SOC.reqOut=[...SOC.reqOut.filter(x=>x.to!==t.uid),{from:me,to:t.uid,toHandle:t.p.handle}]; },
+    ()=>_fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle})
+      .then(()=>notify("req",[t.uid],"HYPE",`${p.name} (@${p.handle}) veut t'ajouter en ami`),e=>{ throw e.code==="permission-denied"?{msg:"Demande impossible (déjà envoyée ?)"}:e; }),"Demande envoyée",true);
+  if(!ok&&o.isConnected) o.replaceWith(b); }
 function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\n${location.origin+location.pathname.replace(/[^/]*$/,"")}`;
   if(navigator.share) navigator.share({text:t}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Copié")).catch(()=>{}); }
 
@@ -3990,7 +3999,7 @@ async function friendRemove(uid,block){ const f=persOf(uid), me=SOC.user.uid;
   const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
   socDo(()=>{ if(SOC.friends) SOC.friends=SOC.friends.filter(x=>x.uid!==uid); SOC.reqIn=SOC.reqIn.filter(x=>x.from!==uid); SOC.reqOut=SOC.reqOut.filter(x=>x.to!==uid);
       if(block) SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid).concat({uid,prof:f&&f.prof}); },
-    async()=>{ await _fb.batch(ops); await Promise.all([`${me}_${uid}`,`${uid}_${me}`].map(id=>_fb.del("requests/"+id).catch(()=>{})));   // demandes en cours, ou anciennes restées en base
+    async()=>{ await _fb.batch(ops); await Promise.all([`${me}_${uid}`,`${uid}_${me}`].map(id=>_fb.del("requests/"+id).catch(()=>{}))); if(block) blkPush();   // demandes en cours, ou anciennes restées en base
     }, block?"Bloqué":"Ami retiré"); }
 
 /* ---------- Compte (dans Réglages) ---------- */
@@ -4081,7 +4090,7 @@ async function motivDel(i){ if(!await ask("Supprimer la phrase ?",(S.motivPerso|
 function motivSend(uid,tab,i){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i], now=Date.now(); if(!msg) return;
   sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"motiv",msg}), ()=>notify("ping",[uid],myName(),msg), "Message envoyé"); }
 async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true,fade:1})) return;
-  socDo(()=>{ SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); },()=>_fb.del(`users/${SOC.user.uid}/blocked/${uid}`),"Débloqué"); }
+  socDo(()=>{ SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); },()=>_fb.del(`users/${SOC.user.uid}/blocked/${uid}`).then(blkPush),"Débloqué"); }
 
 /* ---------- Notifications (Cloudflare Worker « hype-push » + Web Push) ---------- */
 const PUSH_URL="https://hype-push.procontact-hype.workers.dev", VAPID_PUB="BBdhmlviFKT4x2IJijuowchzrWa58OZWOCMwCm6RohUd2XbFzWDfqj29IUJVa_m9Z3PsyqbXOBHDlFHYkciKKRk";
@@ -5224,7 +5233,7 @@ finishSession=(f=>function(){ const ids=new Set(S.log.map(x=>x.id)), ed=!!(S.dra
 // l'activité, les réactions reçues et les scores de duel sont publiés avec les stats (visibles par les amis)
 socStats=(f=>function(){ const s=f.apply(this,arguments); s.acts=(SL.acts||[]).slice(-15).map(a=>({...a,rx:rxCount(a)})); s.du=duelScores(); return s; })(socStats);
 const rxOnly=o=>Object.fromEntries(Object.entries(o).filter(([e,n])=>n>0&&RX.some(r=>r.e===e)));   // seulement les emojis de l'appli : le reste vient d'un client trafiqué
-const rxCount=a=>{ const c={}; Object.values(a.rxBy||{}).forEach(e=>c[e]=(c[e]||0)+1); return rxOnly(c); };
+const rxCount=a=>{ const c={}; Object.entries(a.rxBy||{}).forEach(([u,e])=>{ if(!isBlk(u)) c[e]=(c[e]||0)+1; }); return rxOnly(c); };
 
 // ---------- Réactions ----------
 function reactSheet(uid,at){ const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===+at); if(!f||!a) return;
@@ -5254,7 +5263,7 @@ function socProcessPings(){ if(!socOn()) return; const me=SOC.user.uid, P=SOC.pi
     else if(x.kind==="duel"){ duelMsg(x); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
     else keep.push(x); });
   SOC.pings=keep; if(touched){ slSave(); socPushSoon(1200); if(view==="plus"&&!sub.plus) render(); } duelTick(); rxShow(); }
-function rxShow(){ const Q=(SL.rxQ||[]).filter(q=>RX.some(r=>r.e===q.e)); if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
+function rxShow(){ const Q=(SL.rxQ||[]).filter(q=>RX.some(r=>r.e===q.e)&&!isBlk(q.from)); if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
   SL.rxQ=[]; slSave(); rxConfetti(Q.map(q=>q.e));
   const by={}; Q.forEach(q=>{ (by[q.from]=by[q.from]||{name:q.name,e:[],lab:new Set()}).e.push(q.e); by[q.from].lab.add(q.lab); });
   setTimeout(()=>openSheet(`<h2>${Q.length} réaction${Q.length>1?"s":""} reçue${Q.length>1?"s":""}</h2>
@@ -5273,7 +5282,7 @@ function liveHtml(){ const L=(SOC.friends||[]).map(f=>({f,lv:liveOf(f)})).filter
 function feedHtml(){ if(!SOC.friends) return `<div class="sp-sec">Activité</div>${frSkel(4)}`; const me=SOC.user.uid, I=[];
   (SOC.friends||[]).forEach(f=>{ const s=f.stats; if(!s||s.hidden) return; (s.acts||[]).forEach(a=>I.push({at:a.at,f,a})); });
   (SL.acts||[]).forEach(a=>I.push({at:a.at,mine:true,a}));
-  (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel").forEach(p=>I.push({at:p.at,ping:p}));
+  (SOC.pings||[]).filter(p=>p.kind!=="react"&&p.kind!=="duel"&&!isBlk(p.from)).forEach(p=>I.push({at:p.at,ping:p}));
   const old=Date.now()-14*864e5, L=I.filter(x=>x.at>old).sort((a,b)=>b.at-a.at).slice(0,10);
   if(!L.length) return `<div class="sp-sec">Activité</div><div class="small muted" style="padding:6px 2px;line-height:1.45">Rien pour l'instant. Les séances finies et les poids montés de tes amis apparaîtront ici.</div>`;
   const rxRow=(a,uid,mine)=>{ const c=mine?rxCount(a):Object.assign({},a.rx||{}), my=!mine&&(SL.myRx||{})[uid+"_"+a.at];
