@@ -778,15 +778,14 @@ EX["Adducteurs machine"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.6,ang:20}, buil
 EX["Abducteurs machine"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.6,ang:48}, build(scene){ return adMachine(scene,true); }};
 
 // ---------- ABDOS : le bassin ne bouge presque pas, c'est le dos qui s'enroule (bend) ----------
-// la corde monte toujours vers la poulie : pouces en haut, boules sous les poings ; main, avant-bras et coude gardent toute la répétition la position qu'ils ont en bas, c'est le dos qui s'enroule
+// prise marteau à hauteur de tête (paumes face à face, pouces en haut, boules en bas) : mains, poignets et coudes sont fixes par rapport à la tête, le dos s'enroule et c'est la corde, souple, qui plie au-dessus du poing
 EX["Crunch poulie"]={ cam:{target:V(0,0.8,0.2),dist:3.8,h:1.4,ang:62}, build(scene){
-  floor(scene); const man=Man(scene), {P,leve}=poste(scene,0.98,2.0), c=cable(scene), co=[0,1].map(()=>rod(scene,0.016,MAT.rope)), bo=[0,1].map(()=>{ const b=sph(0.026,MAT.fonte); scene.add(b); return b; }), no=sph(0.022,MAT.chrome), tapis=box(0.62,0.02,0.95,MAT.cuir); tapis.position.set(0,0.01,-0.22); scene.add(tapis,no);
+  floor(scene); const man=Man(scene), {P,leve}=poste(scene,0.88,2.0), c=cable(scene), co=[0,1].map(()=>rod(scene,0.016,MAT.rope)), bt=[0,1].map(()=>rod(scene,0.016,MAT.rope)), pli=[0,1].map(()=>{ const b=sph(0.016,MAT.rope); scene.add(b); return b; }), bo=[0,1].map(()=>{ const b=sph(0.026,MAT.fonte); scene.add(b); return b; }), no=sph(0.022,MAT.chrome), tapis=box(0.62,0.02,0.95,MAT.cuir); tapis.position.set(0,0.01,-0.22); scene.add(tapis,no);
   const bas={pelvis:V(0,0.545,-0.06), foot:{L:V(-0.12,0.085,-0.47),R:V(0.12,0.085,-0.47)}, kneePole:{L:V(-0.05,-1,1),R:V(0.05,-1,1)}, footDir:{L:V(0,-0.35,-1),R:V(0,-0.35,-1)}, tete:0};
-  const buste=t=>{ const T=tiltVecs(lerp(10,26,t)), q={...bas, up:T.up, fwd:T.fwd, bend:lerp(4,48,t)*D}, J=man.set({...q,hand:{L:V(-0.1,1,0.3),R:V(0.1,1,0.3)},elbowPole:{L:V(-1,-1,0.5),R:V(1,-1,0.5)}}), B=J.pelvis.clone().addScaledVector(T.up,0.25); return {q,J,A:(x,u,f)=>B.clone().addScaledVector(J.right,x).addScaledVector(J.cu,u).addScaledVector(J.cn,f)}; };
-  const noeud=m=>m.clone().addScaledVector(P.clone().sub(m).normalize(),0.46), R={}; { const {J,A}=buste(1), k0=noeud(A(0,0.48,0.18)); for(const [k,s] of COTES){ const S=A(0.169*s,0.239,0), H=A(0.165*s,0.48,0.18), po=J.right.clone().multiplyScalar(0.8*s).addScaledVector(J.cu,-0.6).addScaledVector(J.cn,0.25), d=k0.clone().sub(H).normalize(), a=H.clone().sub(ik3(S,H,BRAS,AVB,po)).normalize(); R[k]={dh:H.clone().sub(S),po,pc:slerpDir(d,d.clone().addScaledVector(a,-d.dot(a)).normalize(),0.42)}; } }
-  return { man, pose(t){ const {q,A}=buste(t), h={}; for(const [k,s] of COTES) h[k]=A(0.169*s,0.239,0).add(R[k].dh); const k0=noeud(h.L.clone().add(h.R).multiplyScalar(0.5));
-    COTES.forEach(([k,s],i)=>{ const f=h[k].clone().addScaledVector(k0.clone().sub(h[k]).normalize(),-0.08); between(co[i],k0,f); bo[i].position.copy(f); }); no.position.copy(k0); between(c,P,k0); leve(0.04+0.3*t);
-    man.set({...q,hand:h,pouce:{L:R.L.pc,R:R.R.pc},elbowPole:{L:R.L.po,R:R.R.po}}); }};
+  return { man, pose(t){ const T=tiltVecs(lerp(10,24,t)), q={...bas, up:T.up, fwd:T.fwd, bend:lerp(10,46,t)*D}, J=man.set({...q,hand:{L:V(-0.1,1,0.3),R:V(0.1,1,0.3)},elbowPole:{L:V(-1,-1,0.5),R:V(1,-1,0.5)}});
+    const B=J.pelvis.clone().addScaledVector(T.up,0.25), dir=(x,u,f)=>J.right.clone().multiplyScalar(x).addScaledVector(J.cu,u).addScaledVector(J.cn,f), m=B.clone().add(dir(0,0.49,0.21)), k0=m.clone().addScaledVector(P.clone().sub(m).normalize(),0.50), h={}, pc={}, po={};
+    COTES.forEach(([k,s],i)=>{ h[k]=B.clone().add(dir(0.165*s,0.49,0.21)); pc[k]=dir(-0.08*s,0.87,-0.5).normalize(); po[k]=dir(0.5*s,-0.8,0.4); const bas=h[k].clone().addScaledVector(pc[k],-0.08), haut=h[k].clone().addScaledVector(pc[k],0.055); between(bt[i],bas,haut); bo[i].position.copy(bas); between(co[i],haut,k0); pli[i].position.copy(haut); });
+    no.position.copy(k0); between(c,P,k0); leve(0.04+0.3*t); man.set({...q,hand:h,pouce:pc,elbowPole:po}); }};
 }};
 // un cadre rigide articulé à hauteur du nombril porte le coussin du haut du dos et les poignées qui passent par-dessus les épaules ; le dos s'enroule avec lui
 EX["Crunch machine"]={ cam:{target:V(0,0.86,0.0),dist:3.7,h:1.4,ang:62}, build(scene){
