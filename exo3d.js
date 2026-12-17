@@ -218,6 +218,9 @@ function corde(scene,P,n){ const R=m=>[...Array(n)].map(()=>rod(scene,0.015,m)),
 // poignée simple : barre dans la main (axe ax), deux sangles, câble vers la poulie
 function etrier(scene,P){ const g=rod(scene,0.0165,MAT.cuir), v=[0,1].map(()=>rod(scene,0.007,MAT.chrome)), c=cable(scene);
   return (H,ax)=>{ const a=H.clone().addScaledVector(ax,0.065), b=H.clone().addScaledVector(ax,-0.065), k=H.clone().addScaledVector(P.clone().sub(H).normalize(),0.15); between(g,b,a); between(v[0],a,k); between(v[1],b,k); between(c,P,k); }; }
+// sans poignée : la main tient le mousqueton au bout du câble, butée juste au-dessus du poing
+function attache(scene,P){ const m=rod(scene,0.011,MAT.chrome), b=sph(0.026,MAT.fonte), a=sph(0.015,MAT.chrome), c=cable(scene); scene.add(b,a);
+  return q=>{ const h=q.H.clone().addScaledVector(q.pouce,0.085), l=q.H.clone().addScaledVector(q.pouce,-0.05); between(m,l,h); a.position.copy(l); b.position.copy(h); between(c,P,h); }; }
 // personne sur banc : inc = angle du dossier
 function surBanc(scene,inc){ const yb=0.44, z=inc?0.20:0.28, B=bancR(scene,inc,yb,z,true), p=V(0,yb,z).addScaledVector(B.u,inc?(APP.assis-APP.assisDos*Math.cos(inc*D))/Math.sin(inc*D):-0.06).addScaledVector(B.n,APP.assisDos), F=repere(p,B.u,B.n), x=inc?0.19:0.24;
   F.bas={foot:{L:V(-x,0.07,p.z+0.50),R:V(x,0.07,p.z+0.50)}, kneePole:{L:V(-0.2,1,0.5),R:V(0.2,1,0.5)}, footDir:toesOut, tete:inc?0.3:0.15}; return F; }
@@ -239,10 +242,10 @@ EX["Écartés haltères banc incliné"]={ cam:{target:V(0,0.85,0.05),dist:3.5,h:
 }};
 // deux colonnes à poulie face à face, poulies à la hauteur y
 function visAVis(scene,y,z){ chassis(scene,0.06,[-1.02,2.15,z],[1.02,2.15,z]); return COTES.map(([k,s])=>{ const leve=pile(scene,1.02*s,z,Math.PI/2,2.15), b=box(0.07,0.14,0.09,MAT.fonte), c=poulie(scene,0.90*s,y,z); b.position.set(0.95*s,y,z); scene.add(b); return {leve,tire:etrier(scene,c)}; }); }
-function ecartes(y,ti,d0,d1,p0,p1){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(ti), F=repere(V(0,0.93,0.02),T.up,T.fwd), vv=visAVis(scene,y,-0.22); F.bas={foot:{L:V(-0.14,0.07,0.20),R:V(0.14,0.07,-0.16)}, kneePole:kneeFwd, footDir:toesOut, tete:0.5};
-  return { man, pose(t){ pose2(man,F,COTES.map(([k,s],i)=>{ const m=a=>V(a[0]*s,a[1],a[2]), d=slerpDir(m(d0),m(d1),t), H=epauleLevee(F,s,d).addScaledVector(d,0.58), pouce=ortho(V(0,1,0.35),d); vv[i].tire(H,pouce); vv[i].leve(0.05+0.5*t); return {H,pouce,pole:m(p0).lerp(m(p1),t)}; })); }}; }; }
+function ecartes(y,ti,d0,d1,p0,p1,paumeHaut){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(ti), F=repere(V(0,0.93,0.02),T.up,T.fwd), vv=visAVis(scene,y,-0.22); F.bas={foot:{L:V(-0.14,0.07,0.20),R:V(0.14,0.07,-0.16)}, kneePole:kneeFwd, footDir:toesOut, tete:0.5};
+  return { man, pose(t){ pose2(man,F,COTES.map(([k,s],i)=>{ const m=a=>V(a[0]*s,a[1],a[2]), d=slerpDir(m(d0),m(d1),t), H=epauleLevee(F,s,d).addScaledVector(d,0.58), pouce=ortho(paumeHaut?V(s,0,0):V(0,1,0.35),d); vv[i].tire(H,pouce); vv[i].leve(0.05+0.5*t); return {H,pouce,pole:m(p0).lerp(m(p1),t)}; })); }}; }; }
 EX["Écartés poulie haute vers basse"]={ cam:{target:V(0,1.08,0),dist:4.5,h:1.55,ang:24}, build:ecartes(1.95,12,[0.97,0.06,0.12],[-0.17,-0.72,0.68],[0.1,0.1,-1],[1,0.4,-0.3]) };
-EX["Écartés poulie basse vers haute"]={ cam:{target:V(0,1.08,0),dist:4.5,h:1.4,ang:24}, build:ecartes(0.20,3,[0.62,-0.78,0.05],[-0.17,0.0,0.98],[0.4,0.1,-1],[1,-0.5,-0.2]) };
+EX["Écartés poulie basse vers haute"]={ cam:{target:V(0,1.08,0),dist:4.5,h:1.4,ang:24}, build:ecartes(0.20,3,[0.55,-0.82,0.12],[-0.10,0.0,0.99],[0.2,0,-1],[0.35,-1,-0.1],true) };
 // main libre sur la hanche, pour les exercices à un bras (côté left)
 const HANCHE=F=>({H:F.pelvis.clone().add(F.d(-0.175,0.075,0.045)), plat:{dir:F.d(0.25,-0.55,0.8),dos:F.d(-1,0.1,0.25)}, pole:F.d(-1,0,-0.55)});
 const unBras=(man,F,b,plus)=>{ const l=HANCHE(F); return man.set({pelvis:F.pelvis, up:F.up, fwd:F.fwd, hand:{L:l.H,R:b.H}, plat:{L:l.plat}, elbowPole:{L:l.pole,R:b.pole}, pouce:{R:b.pouce}, ...F.bas, ...plus}); };
@@ -266,12 +269,12 @@ EX["Pushdown corde"]={ cam:{target:V(0,1.08,0.15),dist:4.0,h:1.45,ang:62}, build
   floor(scene); const man=Man(scene), T=tiltVecs(14), F=repere(V(0,0.93,-0.10),T.up,T.fwd), {P,leve}=poste(scene,0.66,2.0), tire=corde(scene,P,2); F.bas={foot:{L:V(-0.14,0.07,-0.02),R:V(0.14,0.07,-0.02)},kneePole:kneeFwd,footDir:toesOut,tete:0.4};
   return { man, pose(t){ const l=COTES.map(([k,s])=>plie(F,s,V(0.10*s,-1,0.10),V(0,0,1),lerp(92,7,t),lerp(-0.44,-0.10,t))); tire(l); leve(0.04+0.45*t); pose2(man,F,l,{elbow:{L:l[0].E,R:l[1].E}}); }};
 }};
-function pushdownUn(neutre){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(4), F=repere(V(-0.19,0.945,-0.06),T.up,T.fwd), {P,leve}=poste(scene,0.60,2.0), tire=neutre?corde(scene,P,1):etrier(scene,P); F.bas={foot:{L:V(-0.32,0.07,-0.03),R:V(-0.06,0.07,-0.03)},kneePole:kneeFwd,footDir:toesOut,tete:0.4};
-  return { man, pose(t){ const q=plie(F,1,V(0.08,-1,0.06),V(0,0,1),lerp(90,7,t),0); if(neutre) tire([q]); else { q.pouce=ortho(V(1,0,0),q.fa); tire(q.H,q.pouce); } leve(0.04+0.45*t); unBras(man,F,q,{elbow:{R:q.E}}); }}; }; }
+function pushdownUn(neutre){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(4), F=repere(V(-0.19,0.945,-0.06),T.up,T.fwd), {P,leve}=poste(scene,0.60,2.0), tire=(neutre?attache:etrier)(scene,P); F.bas={foot:{L:V(-0.32,0.07,-0.03),R:V(-0.06,0.07,-0.03)},kneePole:kneeFwd,footDir:toesOut,tete:0.4};
+  return { man, pose(t){ const q=plie(F,1,V(0.08,-1,0.06),V(0,0,1),lerp(90,7,t),0); if(neutre) tire(q); else { q.pouce=ortho(V(1,0,0),q.fa); tire(q.H,q.pouce); } leve(0.04+0.45*t); unBras(man,F,q,{elbow:{R:q.E}}); }}; }; }
 EX["Pushdown unilatéral prise supination"]={ cam:{target:V(0,1.08,0.1),dist:4.0,h:1.45,ang:58}, build:pushdownUn(false) };
 EX["Pushdown unilatéral prise neutre"]={ cam:{target:V(0,1.08,0.1),dist:4.0,h:1.45,ang:58}, build:pushdownUn(true) };
 // machine guidée : les poignées tournent autour d'un axe à hauteur G.k de la ligne de poussée ; G.a et G.b = mains au départ et à l'arrivée, depuis l'épaule (écart, haut, avant)
-function presse(G){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(-G.ti), F=repere(V(0,0.61,-0.04),T.up,T.fwd), ys=F.pelvis.y-APP.assis-0.09, S=epaule(F.pelvis,F.up,F.fwd,1), A=S.clone().add(V(...G.a)), B=S.clone().add(V(...G.b)), P=A.clone().add(B).multiplyScalar(0.5).add(V(0,B.z-A.z,A.y-B.y).setLength(G.k)), ang=v=>Math.atan2(v.z-P.z,v.y-P.y), R=Math.hypot(A.y-P.y,A.z-P.z), a0=ang(A), da=ang(B)-a0, a1=a0+Math.atan2(Math.sin(da),Math.cos(da)), xp=0.50, zm=Math.min(G.zm,P.z);
+function presse(G){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(-G.ti), F=repere(V(0,0.61,-0.04),T.up,T.fwd), ys=F.pelvis.y-APP.assis-0.09, S=epaule(F.pelvis,F.up,F.fwd,1), A=S.clone().add(V(...G.a)), B=S.clone().add(V(...G.b)), P=A.clone().add(B).multiplyScalar(0.5).add(V(0,B.z-A.z,A.y-B.y).setLength(G.k)), ang=v=>Math.atan2(v.z-P.z,v.y-P.y), R=Math.hypot(A.y-P.y,A.z-P.z), a0=ang(A), da=ang(B)-a0, a1=a0+Math.atan2(Math.sin(da),Math.cos(da)), xp=G.xp||0.50, zm=Math.min(G.zm,P.z);
   F.bas={foot:{L:V(-0.20,0.07,0.44),R:V(0.20,0.07,0.44)}, kneePole:{L:V(-0.25,0.4,1),R:V(0.25,0.4,1)}, footDir:toesOut, tete:0.2};
   appui(coussin(scene,"assise",0.36,0.30,0.07),V(0,F.pelvis.y,-0.05),V(0,1,0),APP.assis,0.07); const dos=appui(coussin(scene,"dossier",0.28,0.70,0.07),F.pelvis.clone().addScaledVector(F.up,0.37),F.fwd,APP.assisDos,0.07,F.up), q=dos.position.clone().addScaledVector(F.fwd,-0.06), zp=zm-0.22, leve=pile(scene,0,zp,0,1.5);
   chassis(scene,0.07,[0,0.04,zp],[0,0.04,0.29]); chassis(scene,0.07,[0,0.04,-0.05],[0,ys,-0.05]); chassis(scene,0.06,[0,q.y,zm],q.toArray()); for(const [x,z] of [[xp,zm],[0.26,0.29]]) chassis(scene,0.06,[-x,0.04,z],[x,0.04,z]);
@@ -281,10 +284,10 @@ function presse(G){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVe
     pose2(man,F,COTES.map(([k,s],i)=>{ const H=V(x*s,y,z), pouce=G.neutre?V(0,0,1):V(-s,0,0), e=H.clone().add(G.neutre?V(0,0,0.10):V(0.10*s,0,0)), Q=e.clone().setX((x+0.15)*s); between(gr[i],H.clone().addScaledVector(pouce,G.neutre?-0.08:0.08),e); between(tr[i],e,Q); between(lev[i],V(s*xp,P.y,P.z),Q); return {H,pouce,pole:V(G.po[0]*s,G.po[1],G.po[2])}; })); }}; }; }
 EX["Chest press"]={ cam:{target:V(0,1.0,0.1),dist:4.1,h:1.5,ang:58}, build:presse({ti:6,a:[0.20,-0.09,0.12],b:[0.05,0.02,0.57],k:0.85,zm:-0.46,po:[1,-0.6,-0.5]}) };
 EX["Développé incliné machine"]={ cam:{target:V(0,1.05,0.05),dist:4.2,h:1.5,ang:56}, build:presse({ti:28,a:[0.20,0.05,0.17],b:[0.04,0.44,0.38],k:0.60,zm:-0.70,po:[0.8,-1,-0.2]}) };
-EX["Développé épaules machine"]={ cam:{target:V(0,1.12,0.05),dist:4.2,h:1.5,ang:48}, build:presse({ti:8,a:[0.22,0.07,0.10],b:[0.04,0.60,0.05],k:0.60,zm:-0.50,po:[0.8,-1,0.3]}) };
+EX["Développé épaules machine"]={ cam:{target:V(0,1.12,0.05),dist:4.2,h:1.5,ang:48}, build:presse({ti:8,a:[0.25,0.13,0.08],b:[0.07,0.60,0.05],k:0.60,xp:0.60,zm:-0.50,po:[0.8,-1,0.3]}) };
 EX["Dips machine assis"]={ cam:{target:V(0,0.95,0.05),dist:4.0,h:1.45,ang:54}, build:presse({ti:8,neutre:true,a:[0.11,-0.27,0.10],b:[0.09,-0.585,0.04],k:-0.60,zm:-0.50,po:[0.25,0,-1]}) };
 // bras horizontaux articulés au-dessus des épaules, poignées verticales, dos au dossier
-EX["Pec deck"]={ cam:{target:V(0,1.0,0.05),dist:4.1,h:1.6,ang:32}, build(scene){
+EX["Pec deck"]={ cycle:4.2, cam:{target:V(0,1.0,0.05),dist:4.1,h:1.6,ang:32}, build(scene){
   floor(scene); const man=Man(scene), T=tiltVecs(-4), F=repere(V(0,0.60,-0.02),T.up,T.fwd), ys=F.pelvis.y-APP.assis-0.09, zp=-0.48, leve=pile(scene,0,zp,0,1.80), z0=epaule(F.pelvis,F.up,F.fwd,1).z, ya=1.70; F.bas={foot:{L:V(-0.19,0.07,0.42),R:V(0.19,0.07,0.42)},kneePole:{L:V(-0.25,0.4,1),R:V(0.25,0.4,1)},footDir:toesOut,tete:0.2};
   appui(coussin(scene,"assise",0.36,0.30,0.07),V(0,F.pelvis.y,-0.02),V(0,1,0),APP.assis,0.07); const dos=appui(coussin(scene,"dossier",0.28,0.70,0.07),F.pelvis.clone().addScaledVector(F.up,0.37),F.fwd,APP.assisDos,0.07,F.up), q=dos.position.clone().addScaledVector(F.fwd,-0.06);
   chassis(scene,0.07,[0,0.04,zp],[0,0.04,0.28]); chassis(scene,0.06,[-0.26,0.04,0.28],[0.26,0.04,0.28]); chassis(scene,0.07,[0,0.04,-0.02],[0,ys,-0.02]); chassis(scene,0.05,[0,q.y,zp+0.05],q.toArray()); chassis(scene,0.06,[0,1.80,zp],[0,1.80,z0]); chassis(scene,0.06,[-0.17,1.80,z0],[0.17,1.80,z0]);
@@ -306,8 +309,8 @@ function nuque(un){ return scene=>{ floor(scene); const man=Man(scene), F=repere
   appui(coussin(scene,"assise",0.34,0.30,0.07),V(0,F.pelvis.y,0),V(0,1,0),APP.assis,0.07); const dos=appui(coussin(scene,"dossier",0.28,0.36,0.07),F.pelvis.clone().add(V(0,0.16,0)),F.fwd,APP.assisDos,0.07,F.up), q=dos.position.clone().add(V(0,0,-0.06));
   chassis(scene,0.06,[0,0.04,-0.40],[0,0.04,0.30]); for(const z of [-0.40,0.30]) chassis(scene,0.06,[-0.24,0.04,z],[0.24,0.04,z]); chassis(scene,0.07,[0,0.04,0],[0,yb-0.09,0]); chassis(scene,0.06,[0,yb-0.10,0.12],[0,yb-0.10,q.z],q.toArray());
   return { man, pose(t){ if(un){ const b=plie(F,1,F.d(0.05,1,0.10),F.d(-0.45,0,-1),lerp(112,22,t),0); placeDB(db,b.H,b.pouce); unBras(man,F,b); return; }
-    const l=COTES.map(([k,s])=>plie(F,s,F.d(0.10*s,1,0.16),F.d(0,0,-1),lerp(112,15,t),0)), G=l[0].H.clone().add(l[1].H).multiplyScalar(0.5), fa=ortho(l[1].fa,V(1,0,0)), ax=fa.clone().multiplyScalar(0.5).add(V(0,0.6,0)).normalize(), h={}, pl={}, po={};
-    placeDB(db,G.clone().addScaledVector(ax,-0.005),ax); COTES.forEach(([k,s],i)=>{ h[k]=G.clone().add(V(0.058*s,0,0)).addScaledVector(ax,-0.005); pl[k]={dir:V(-s*0.8,0,0).addScaledVector(ax,0.6),dos:ax.clone().multiplyScalar(-0.8).add(V(-s*0.6,0,0))}; po[k]=l[i].pole; }); man.set({pelvis:F.pelvis, up:F.up, fwd:F.fwd, ...F.bas, hand:h, plat:pl, elbowPole:po}); }}; }; }
+    const l=COTES.map(([k,s])=>plie(F,s,F.d(0.26*s,1,0.16),F.d(0,0,-1),lerp(112,30,t),0)), G=l[0].H.clone().add(l[1].H).multiplyScalar(0.5), ax=V(0,1,0), h={}, pl={}, po={};
+    placeDB(db,G.clone().addScaledVector(ax,-0.03),ax); COTES.forEach(([k,s],i)=>{ h[k]=G.clone().add(V(0.058*s,0,0)); pl[k]={dir:V(-s*0.55,lerp(0.1,0.45,t),-0.8),dos:V(0,-1,-0.5*t)}; po[k]=l[i].pole; }); man.set({pelvis:F.pelvis, up:F.up, fwd:F.fwd, ...F.bas, hand:h, plat:pl, elbowPole:po}); }}; }; }
 EX["Extension nuque haltère deux mains"]={ cam:{target:V(0,1.05,0),dist:3.9,h:1.6,ang:118}, build:nuque(false) };
 EX["Extension nuque unilatérale haltère"]={ cam:{target:V(0,1.05,0),dist:3.9,h:1.6,ang:128}, build:nuque(true) };
 // barres parallèles : les épaules passent devant les mains en bas, coudes vers l'arrière
@@ -413,7 +416,7 @@ EX["Rowing machine assis poitrine appuyée"]={ cam:{target:V(0,0.8,0.12),dist:3.
 }};
 
 // bras horizontaux articulés au-dessus des épaules, poignées verticales
-EX["Reverse pec deck"]={ cam:{target:V(0,1.05,0.1),dist:3.8,h:1.75,ang:150}, build(scene){
+EX["Reverse pec deck"]={ cycle:4.2, cam:{target:V(0,1.05,0.1),dist:3.8,h:1.75,ang:150}, build(scene){
   floor(scene); const man=Man(scene), T=tiltVecs(5), pelvis=V(0,0.585,-0.12), ys=pelvis.y-APP.assis-0.09; appui(coussin(scene,"assise",0.36,0.32,0.07),V(0,pelvis.y,-0.12),V(0,1,0),APP.assis,0.07);
   const pad=appui(coussin(scene,"buste",0.26,0.44,0.07),pelvis.clone().addScaledVector(T.up,0.32),T.fwd.clone().negate(),APP.couBuste,0.07), b=pad.position.clone().addScaledVector(T.fwd,0.06), leve=pile(scene,0,0.62,0,1.80);
   chassis(scene,0.06,[0,0.04,-0.42],[0,0.04,0.62]); chassis(scene,0.06,[-0.26,0.04,-0.42],[0.26,0.04,-0.42]); chassis(scene,0.07,[0,0.04,-0.12],[0,ys,-0.12]); chassis(scene,0.05,[0,b.y,0.62],b.toArray());
@@ -751,7 +754,9 @@ function checkCables(scene,man){ const out=[]; const caps=man.capsules();
     for(const c of caps){ const d=segDist(a,b2,c.a,c.b); if(d<c.r) out.push(c.n+' ('+(d-c.r).toFixed(3)+')'); } });
   return out; }
 
-window.EXO3D={EX, D, V, checkCables, makeScene(){ const s=new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff,0x5a5a5a,1.25));
+// avancement du geste à l'instant ts (ms) : aller-retour en def.cycle secondes (2,8 par défaut), ou geste continu en def.loop secondes
+const phase=(def,ts)=>def.loop?(ts/(def.loop*1000))%1:(1-Math.cos(ts/(def.cycle||2.8)/1000*2*Math.PI))/2;
+window.EXO3D={EX, D, V, phase, checkCables, makeScene(){ const s=new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff,0x5a5a5a,1.25));
   const d=new THREE.DirectionalLight(0xffffff,1.6); d.position.set(2,4,3); s.add(d); const d2=new THREE.DirectionalLight(0xffffff,0.5); d2.position.set(-3,2,-2); s.add(d2); return s; },
   setCam(cam,c,off){ const a=(c.ang+(off||0))*D; cam.position.set(c.target.x+c.dist*Math.sin(a), c.h, c.target.z+c.dist*Math.cos(a)); cam.lookAt(c.target); }};
 })();

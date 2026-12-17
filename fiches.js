@@ -25,7 +25,7 @@ window.FICHES = {
   err:["Plier les coudes pendant le mouvement (ça devient un développé).","Se pencher trop en avant.","Laisser les poignées tirer les bras trop loin en arrière au retour."],
   src:"SmartWorkout — Écartés à la poulie"},
 "Écartés poulie basse vers haute":{
-  exec:["Poulies réglées en bas, une poignée dans chaque main.","Debout au milieu, un léger pas en avant, bras tendus vers le bas sur les côtés.","Monte les mains vers l'avant et vers le haut en arc de cercle jusqu'à hauteur des épaules.","Serre le haut des pecs, puis redescends lentement."],
+  exec:["Poulies réglées en bas, une poignée dans chaque main.","Debout au milieu, un léger pas en avant, bras tendus vers le bas sur les côtés.","Paumes vers le haut, monte les mains vers l'avant en arc de cercle jusqu'à hauteur des épaules.","Serre le haut des pecs, puis redescends lentement."],
   cles:["Coudes légèrement fléchis et fixes.","Les mains finissent devant, à hauteur d'épaules, sans dépasser.","Buste droit, épaules basses."],
   err:["Monter trop haut (les épaules prennent le relais).","Tirer avec les bras en pliant les coudes.","Se cambrer."],
   src:"SmartWorkout — Écarté à un bras de bas en haut avec câble"},
@@ -55,7 +55,7 @@ window.FICHES = {
   err:["Coude qui s'écarte du corps.","Se pencher sur le côté.","Poignet cassé."],
   src:"SmartWorkout — Extension triceps unilatérale en prise inversée à la poulie"},
 "Pushdown unilatéral prise neutre":{
-  exec:["Poignée simple (ou un bout de corde) à la poulie haute, prise marteau : pouce vers le haut.","Debout, droit, coude collé au corps, l'autre main sur la hanche.","Pars avant-bras parallèle au sol.","Tends le bras vers le bas jusqu'à extension complète, puis remonte lentement."],
+  exec:["Poulie haute sans poignée : prends directement l'attache du câble, prise marteau, pouce vers le haut.","Debout, droit, coude collé au corps, l'autre main sur la hanche.","Pars avant-bras parallèle au sol.","Tends le bras vers le bas jusqu'à extension complète, puis remonte lentement."],
   cles:["Seul l'avant-bras bouge, le coude reste fixe.","Poignet aligné avec l'avant-bras.","Termine un bras puis change."],
   err:["Coude qui avance ou s'écarte du corps.","Pencher le buste pour aider.","Remonter trop haut (le coude décolle)."],
   src:"Rédigé pour l'appli (consignes classiques, à valider)"},

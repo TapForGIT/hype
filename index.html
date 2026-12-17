@@ -1076,7 +1076,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.45";
+const APP_VERSION = "3.46";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1970,7 +1970,7 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance
     sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.material=o.material.clone(); o.material.color.set(0x22222b); } }); // sol fondu dans la carte
     const st={r,box,stop:false,raf:0}; _s3d=st;
     const loop=ts=>{ if(st.stop) return; if(!document.body.contains(box)){ sess3DStop(); return; }
-      if(!LAYERS.length && !document.hidden){ ex.pose(def.loop?(ts/(def.loop*1000))%1:(1-Math.cos(ts/2800*2*Math.PI))/2); r.render(sc,cam); }
+      if(!LAYERS.length && !document.hidden){ ex.pose(EXO3D.phase(def,ts)); r.render(sc,cam); }
       st.raf=requestAnimationFrame(loop); };
     st.raf=requestAnimationFrame(loop); }).catch(()=>box.classList.add("none")); }
 // conseil du jour en encadré (même style que le tutoriel)
@@ -6123,7 +6123,7 @@ function start3D(name){
   const st={r,stop:false,raf:0,paused:false,t0:performance.now(),ph:0}; _v3d=st;
   const ang=$("#v3a"); const setC=()=>EXO3D.setCam(cam,def.cam,Number(ang.value)); ang.oninput=()=>{ setC(); if(st.paused){ ex.pose(st.ph); r.render(sc,cam);} }; setC();
   $("#v3p").onclick=()=>{ st.paused=!st.paused; $("#v3p").textContent=st.paused?"▶︎":"⏸"; if(!st.paused) st.t0=performance.now()-st.ph*0; };
-  const loop=ts=>{ if(st.stop) return; if(!st.paused){ st.ph=def.loop ? (ts/(def.loop*1000))%1 : (1-Math.cos(ts/2800*2*Math.PI))/2; ex.pose(st.ph); r.render(sc,cam); } st.raf=requestAnimationFrame(loop); };
+  const loop=ts=>{ if(st.stop) return; if(!st.paused){ st.ph=EXO3D.phase(def,ts); ex.pose(st.ph); r.render(sc,cam); } st.raf=requestAnimationFrame(loop); };
   st.raf=requestAnimationFrame(loop);
 }
 

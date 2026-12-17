@@ -68,7 +68,7 @@ function habille(scene,man){ const g0=geometrie(), g=new THREE.BufferGeometry(),
       const up=r(Math.acos(Math.max(-1,Math.min(1,-l.y)))/RAD)-2*r(Math.max(0,Math.asin(Math.max(-1,Math.min(1,-l.z)))/RAD)), ql=tour(OS[sc].d.upward,up); q[sc].copy(qs).multiply(ql); place(sc).addScaledVector(J.cu,P.shrug||0);
       const cl=o("clavicle"), pt=V(Math.abs(C.cle[0])*s,C.cle[1],C.cle[2]), pt2=pt.clone().sub(OS[sc].o).applyQuaternion(ql).add(OS[sc].o); pt2.y+=(P.shrug||0)/ECH; q[cl].copy(qs).multiply(Q().setFromUnitVectors(pt.sub(OS[cl].o).normalize(),pt2.sub(OS[cl].o).normalize())); place(cl);
       const S=place(ua).clone(); if(fixe){ fixe.sub(S0).add(S); vise(); pole.copy(fixe).sub(S).addScaledVector(J.cn,-.02); } membre(ua,fa,ha,S,M,pole);
-      const ax=vec(OS[ra].d.supination).normalize(), rl=q[fa].clone().invert().multiply(qh), tw=2*Math.atan2(V(rl.x,rl.y,rl.z).dot(ax),rl.w), t=Math.atan2(Math.sin(tw),Math.cos(tw)); q[ra].copy(q[fa]).multiply(Q().setFromAxisAngle(ax,t)); place(ra); q[ha].copy(qh); p[ha].copy(M);
+      const ax=vec(OS[ra].d.supination).normalize(), rl=q[fa].clone().invert().multiply(qh), tw=2*Math.atan2(V(rl.x,rl.y,rl.z).dot(ax),rl.w), t=Math.atan2(Math.sin(tw+Math.PI/2),Math.cos(tw+Math.PI/2))-Math.PI/2; q[ra].copy(q[fa]).multiply(Q().setFromAxisAngle(ax,t)); place(ra); q[ha].copy(qh); p[ha].copy(M);
       for(const f of ["index_0","middle_0","ring_0","little_0","thumb_0"]) for(let j=1;j<4;j++){ const i=o(f+j); q[i].copy(q[OS[i].p]).multiply(plat?Q().slerp(Q().fromArray(C.poing[f+j+c]),.12):Q().fromArray(C.poing[f+j+c])); place(i); }
       /* jambe */
       const th=o("thigh"), sh=o("shin"), ft=o("foot"), to=o("toes"), A=J["A"+k]; membre(th,sh,ft,place(th).clone(),A,P.kneePole[k]);
