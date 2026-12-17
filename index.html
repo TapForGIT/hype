@@ -501,9 +501,13 @@ html.fxdemo #fxg{z-index:47}
 /* v2.62 : les pastilles de séries validées prennent la couleur du thème (HYPE garde la couleur de la séance) */
 html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--taccT)}
 /* notation des poids (v2.65) */
-.wmb{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:99px;border:.5px solid var(--tb);background:var(--tile);color:var(--muted);font:700 12px inherit;font-family:inherit;white-space:nowrap;flex:none}
-.wmb.on{color:#fff;border-color:rgba(255,255,255,.35)}
-.wmbase{display:flex;align-items:center;gap:6px;margin-top:6px}.wmbase input{width:64px;padding:6px 8px;text-align:center}
+.wkb{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;min-height:36px;background:none;border:0;padding:6px 0;font-size:13px;font-weight:600;color:var(--muted);text-align:left}.wkb b{color:var(--text);font-weight:700}.wkb svg{width:13px;height:13px;flex:none}
+.wkt{display:flex;justify-content:space-between;margin:16px -6px 6px}.wkt button{background:none;border:0;border-radius:99px;padding:9px 11px;font-size:13px;font-weight:700;color:var(--muted)}.wkt button.on{background:#fff;color:var(--bg)}@media(max-width:380px){.wkt button{padding:9px 7px}}
+.wkl button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:.5px solid var(--line);padding:13px 0;color:var(--text)}.wkl button:last-child{border:0}.wkl b{display:block;font-size:15px;font-weight:700}.wkl small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.wkl .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--gb);flex:none;display:grid;place-items:center}.wkl .ck svg{width:13px;height:13px;opacity:0}.wkl .on .ck{background:var(--c);border-color:var(--c);color:var(--on)}.wkl .on .ck svg{opacity:1}
+.dw{width:84px;height:44px;flex:none}.dw .f{fill:#3A3A48}.dw .s{stroke:#3A3A48;fill:none;stroke-width:4;stroke-linecap:round}.dw .h.f{fill:#A0A0B0}.dw .h.s{stroke:#A0A0B0}.on .dw .h.f{fill:var(--c)}.on .dw .h.s{stroke:var(--c)}
+.wkv{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px;font-weight:600}.wkv div{display:flex;gap:4px}.wkv button,.wkv input{background:var(--tile);border:.5px solid var(--tb);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--text)}.wkv input{width:66px;padding:8px 6px;text-align:center;font-size:16px}.wkv .on{background:#fff;color:var(--bg)}
+.wke{display:flex;align-items:baseline;justify-content:space-between;min-height:44px;margin-top:14px;padding-top:14px;border-top:.5px solid var(--line);font-size:14px;color:var(--muted)}.wke b{font-size:24px;font-weight:800;color:var(--text);letter-spacing:-.02em}
 
 /* sous-pages de Social dans un panneau (v2.66), même comportement que Réglages */
 #subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
@@ -1076,7 +1080,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.46";
+const APP_VERSION = "3.47";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1178,6 +1182,7 @@ function load(){
     if(!S.exercises.some(e=>e.name===N2)){ const i=S.exercises.findIndex(e=>e.name===N); S.exercises.splice(i<0?S.exercises.length:i+1,0,{name:N2,muscle:"Grand dorsal",muscle2:"Trapèzes",portion:"",inc:e1?e1.inc:2.5}); }
     S.rowV219=true; save();
   }
+  wmMigrate();   // notation des poids (app7.js)
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -1929,7 +1934,7 @@ function pageHtml(e,i){
     ${alt?`<button class="xalt" onclick="swapAlt(${i})">${ic("swap","width:15px;height:15px")}<span>${e.ex===l.alt?"Revenir à ":""}${esc(alt)}</span></button>`:""}
     <div class="xrg">${RG.map(r=>`<span>${esc(r[0])} <b>${esc(r[1])}</b></span>`).join("")}<button data-ex="${esc(e.ex)}" onclick="reglSheet(this.dataset.ex)">${ic("gear","width:14px;height:14px")} ${RG.length?"Réglages":"Ajouter les réglages"}</button></div>
     <div class="xgoal"><div class="big">${big}</div><div class="xr"><b>× ${l.rmin}–${l.rmax}</b><span>${l.sets} séries · repos ${mmss(l.rest||S.settings.rest)}</span></div></div>
-    ${typeof wmRow==="function"?wmRow(e.ex,bw):""}
+    ${!(bw>0)&&(incFor(e.ex)===0||/poids du corps/i.test(e.ex))?"":wmBtn(e.ex,first?0:bw)}
     ${advLine(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
     ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>`:`<div style="flex:1"></div>`}
@@ -2673,11 +2678,11 @@ function editLine(k, i){
   const n=(S.program[sess]||[]).length, sets=[1,2,3,4,5,6]; if(!sets.includes(LE.sets)) sets.push(LE.sets);
   closeModal();
   openSheet(`<div class="kick">${esc(sess)} · ${i>=0?`exercice ${i+1}`:"nouvel exercice"}</div>
-    <div class="row between"><h2 class="grow" id="leN">${esc(LE.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Changer d\\'exercice',LE.ex,x=>{ if(x){ LE.ex=x; $('#leN').textContent=x; } })">Changer ${ic("chevR")}</button></div>
+    <div class="row between"><h2 class="grow" id="leN">${esc(LE.ex)}</h2><button class="chip" style="border:0;padding:6px 10px" onclick="pickExercise('Changer d\\'exercice',LE.ex,x=>{ if(x){ LE.ex=x; $('#leN').textContent=x; $('.modal .wkb').outerHTML=wmBtn(x,0,true); } })">Changer ${ic("chevR")}</button></div>
     <div class="lb"><span>Séries</span></div><div class="pills" id="leS">${sets.map(s=>`<button class="${s===LE.sets?"on":""}" onclick="LE.sets=${s};document.querySelectorAll('#leS button').forEach(b=>b.classList.toggle('on',b===this))">${s}</button>`).join("")}</div>
     <div class="lb"><span>Fourchette de reps</span><b id="leRv">${LE.rmin} – ${LE.rmax}</b></div>${dual("leR",1,Math.max(20,LE.rmax),LE.rmin,LE.rmax,"leRcb")}
     <div class="lb"><span>Repos</span><b id="leTv">${mmss(LE.rest||S.settings.rest)}</b></div><div class="wheel" id="leW"></div><div class="tiny muted" style="text-align:center;min-height:14px" id="leTh"></div>
-    <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><div class="row" style="gap:6px;align-items:stretch"><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif" style="min-width:0;flex:1">${typeof wmBtn==="function"?wmBtn(LE.ex,true):""}</div>${typeof wmBase==="function"?wmBase(LE.ex):""}</div><div><label>Réglages machine</label><button class="btn block" style="justify-content:space-between;border-radius:14px;padding-left:12px;padding-right:12px" onclick="reglSheet(LE.ex)"><span class="ell">${esc(reglOf(LE.ex,LE).map(r=>r[1]?r[0]+" "+r[1]:r[0]).join(" · ")||"Ajouter")}</span>${ic("gear")}</button></div></div>
+    <div class="tiles t2" style="gap:8px"><div><label>Charge de départ (kg)</label><input id="leSt" inputmode="decimal" value="${LE.start??""}" placeholder="facultatif">${wmBtn(LE.ex,0,true)}</div><div><label>Réglages machine</label><button class="btn block" style="justify-content:space-between;border-radius:14px;padding-left:12px;padding-right:12px" onclick="reglSheet(LE.ex)"><span class="ell">${esc(reglOf(LE.ex,LE).map(r=>r[1]?r[0]+" "+r[1]:r[0]).join(" · ")||"Ajouter")}</span>${ic("gear")}</button></div></div>
     <label>Alternative si la machine est prise</label><button class="btn block" style="justify-content:space-between;border-radius:14px" onclick="pickExercise('Alternative',LE.alt,x=>{ LE.alt=x; $('#leA').textContent=x||'Aucune'; },true)"><span id="leA" class="ell">${esc(LE.alt||"Aucune")}</span>${ic("chevR")}</button>
     <label>Note</label><input id="leNo" value="${esc(LE.notes)}" placeholder="Pause d'1 s en haut…">
     <div class="row" style="margin-top:18px">${i>=0?`<button class="btn danger" style="flex:1" onclick="delLine(${k},${i})">Retirer</button>`:""}<button class="btn main" style="flex:1.6;font-size:16px" onclick="saveLine(${k},${i})">Enregistrer</button></div>`,
@@ -2822,7 +2827,7 @@ function saveEx(i){
     if(old!==n){ // renommage : on met à jour partout
       Object.values(S.program).forEach(a=>a.forEach(l=>{ if(l.ex===old) l.ex=n; if(l.alt===old) l.alt=n; }));
       S.log.forEach(s=>s.entries.forEach(x=>{ if(x.ex===old) x.ex=n; }));
-      if(S.regl&&S.regl[old]){ S.regl[n]=S.regl[old]; delete S.regl[old]; }
+      for(const m of [S.regl,S.wmode,S.wbase]) if(m&&m[old]!=null){ m[n]=m[old]; delete m[old]; }
       if(S.draft) S.draft.entries.forEach(x=>{ if(x.ex===old) x.ex=n; if(x.line.ex===old) x.line.ex=n; if(x.line.alt===old) x.line.alt=n; });
     }
     const de=S.draft&&S.draft.entries.find(x=>x.ex===n), oldRef=de?refW(de):null;
@@ -5308,22 +5313,54 @@ async function nrcSet(k){ if(!socOn()||!SOC.prof) return; const r=NRC(SOC.prof);
   try{ await _fb.set("users/"+SOC.user.uid,np); }catch(e){ toast(socErr(e)); } }
 
 /* =====================================================================
-   16. NOTATION DES POIDS, PAR EXERCICE (v2.65)
-   total = poids total (barre/machine comprise) · side = poids ajouté d'un côté · added = poids total ajouté (sans barre/machine)
-   Tes séances restent écrites comme tu les notes ; la conversion sert à comparer avec tes amis.
+   16. NOTATION DES POIDS, PAR EXERCICE (v3.47)
+   S.wmode[ex] = code de WK (matériel + partie notée) ; absent = jamais précisé, le chiffre compte tel quel.
+   S.wbase[ex] = barre ou machine à vide. Tes séances restent écrites comme tu les notes ; la conversion sert à comparer avec tes amis.
    ===================================================================== */
-const WM=["total","side","added"], WM_L={total:"Poids total",side:"Par côté",added:"Total ajouté"}, WM_D={total:"barre ou machine comprise",side:"ajouté d'un seul côté",added:"ajouté des deux côtés, sans la barre"};
-const wmOf=ex=>(S.wmode&&S.wmode[ex])||"total";
-const wBase=ex=>S.wbase&&S.wbase[ex]!=null?+S.wbase[ex]:20;
-function wTot(ex,w){ w=+w||0; if(w<=0) return w; const m=wmOf(ex); return m==="side"?wBase(ex)+2*w:m==="added"?wBase(ex)+w:w; }
+const WK=(()=>{
+  const r=(x,y,w,h,o)=>`<rect class="f${o?" h":""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5"/>`, ln=(d,o)=>`<path class="s${o?" h":""}" d="${d}"/>`;
+  const bar=(b,g,d)=>ln("M6 22H78",b)+r(13,11,5,22,g)+r(20,5,6,34,g)+r(58,5,6,34,d)+r(66,11,5,22,d);
+  const hal=(x,o)=>ln(`M${x+8} 22H${x+26}`,o)+r(x,12,5,20,o)+r(x+6,8,6,28,o)+r(x+22,8,6,28,o)+r(x+29,12,5,20,o);
+  const pil=(x,o)=>`<path class="s" style="stroke-width:2" d="M${x} 3V41M${x+28} 3V41M${x} 3H${x+28}M${x+14} 3V15"/>`+[0,1,2,3].map(k=>r(x+4,15+k*6.6,20,5,o&&k<3)).join("");
+  const dis=(x,o)=>`<circle class="f${o?" h":""}" cx="${x}" cy="22" r="17"/><circle cx="${x}" cy="22" r="11" fill="none" stroke="#14141C" stroke-width="1.5"/><circle cx="${x}" cy="22" r="3.5" fill="#14141C"/>`;
+  // [matériel, titre, détail, libellé court, multiplicateur, poids à vide ?, dessin]
+  return {b1:["Barre","Un seul côté","Les disques d'un côté","par côté",2,1,bar(0,0,1)], b2:["Barre","Les deux côtés","Tous les disques, sans la barre","disques seuls",1,1,bar(0,1,1)], b0:["Barre","Tout compris","Barre et disques","barre comprise",1,0,bar(1,1,1)],
+    h2:["Haltères","Chaque haltère","Le chiffre écrit sur un haltère","par haltère",2,0,hal(4,0)+hal(46,1)], hs:["Haltères","Les deux ensemble","La somme des deux","les deux haltères",1,0,hal(4,1)+hal(46,1)], h1:["Haltères","Un seul haltère","Exercice à un haltère","un haltère",1,0,hal(25,1)],
+    p1:["Poulie","Une poulie","Le chiffre de la pile","à la pile",1,0,pil(28,1)], p2:["Poulie","Deux poulies, une seule notée","Le chiffre d'une pile","par poulie",2,0,pil(6,0)+pil(50,1)], ps:["Poulie","Deux poulies ensemble","La somme des deux piles","les deux poulies",1,0,pil(6,1)+pil(50,1)],
+    mp:["Machine","Pile de plaques","Le chiffre sous la goupille","à la pile",1,0,pil(28,1)], m1:["Machine","Disques, un seul côté","Les disques d'un côté","par côté",2,1,dis(21,0)+dis(63,1)], m2:["Machine","Disques, les deux côtés","Tous les disques","disques seuls",1,1,dis(21,1)+dis(63,1)],
+    c1:["Corps","Lest","Le poids ajouté à la ceinture","de lest",1,0,dis(42,1)]}; })();
+const wmOf=ex=>WK[S.wmode&&S.wmode[ex]]||null;
+const wBase=ex=>S.wbase&&S.wbase[ex]!=null?+S.wbase[ex]:(wmOf(ex)||[])[0]==="Machine"?0:20;
+function wTot(ex,w){ w=+w||0; const m=wmOf(ex); return w<=0||!m?w:(m[5]?wBase(ex):0)+m[4]*w; }
 const volTot=e=>e.sets.reduce((t,s)=>t+wTot(e.ex,num(s.w)||0)*(num(s.r)||0),0);
-function wmBtn(ex,prog){ const m=wmOf(ex); return `<button class="wmb${m!=="total"?" on":""}" data-ex="${esc(ex)}" onclick="wmCycle(this,${prog?1:0})">${ic("refresh","font-size:13px")} ${WM_L[m]}</button>`; }
-function wmBase(ex){ const m=wmOf(ex); return `<div class="wmbase" style="${m==="total"?"display:none":""}"><span class="tiny muted">Barre / machine à vide</span><input inputmode="decimal" value="${fmt(wBase(ex),2)}" onchange="wmBaseSet(this)" data-ex="${esc(ex)}"><span class="tiny muted">kg</span></div>`; }
-function wmRow(ex,w){ const m=wmOf(ex); return `<div class="row" style="gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">${wmBtn(ex,false)}${m!=="total"&&w>0?`<span class="tiny muted">≈ ${fmt(wTot(ex,w),1)} kg au total</span>`:""}</div>`; }
-function wmCycle(b,prog){ const ex=b.dataset.ex, m=WM[(WM.indexOf(wmOf(ex))+1)%WM.length]; S.wmode=S.wmode||{}; if(m==="total") delete S.wmode[ex]; else S.wmode[ex]=m; save();
-  toast(`${ex} : ${WM_L[m].toLowerCase()} (${WM_D[m]})`);
-  if(prog){ b.outerHTML=wmBtn(ex,true); const bs=document.querySelector(".modal .wmbase"); if(bs) bs.style.display=m==="total"?"none":""; } else render(); }
-function wmBaseSet(i){ const ex=i.dataset.ex, v=num(i.value); S.wbase=S.wbase||{}; if(v>=0&&v!==null) S.wbase[ex]=v; save(); }
+// matériel deviné d'après le nom, le plus précis d'abord
+function wmGuess(ex){ const t=norm(ex);
+  return /smith/.test(t)?"Barre":/poids du corps|traction|\bdips\b(?!.*machine)|releves? de (jambe|genou)|gainage|planche|pompe/.test(t)?"Corps":/poulie|corde|pushdown|tirage|face pull|pull-?down|cable/.test(t)?"Poulie"
+    :/barre|\bez\b/.test(t)?"Barre":/halter|marteau|kickback|spider|fente|goblet|oiseau|elevation/.test(t)&&!/machine/.test(t)?"Haltères"
+    :/machine|(chest|leg|shoulder) press|presse|pec deck|butterfly|hack|leg (ext|curl)|adduct|abduct|rowing t\b|mollet|crunch/.test(t)?"Machine":"Barre"; }
+// anciens codes (avant 3.47) : gardés sur une barre ou une machine à disques, retirés là où ils n'ont pas de sens. Sans drapeau : couvre aussi une ancienne sauvegarde restaurée.
+function wmMigrate(){ let ch=false; for(const [ex,m] of Object.entries(S.wmode||{})){ if(m!=="side"&&m!=="added") continue; ch=true; const k=wmGuess(ex), n=m==="side"?1:2;
+    if(k==="Barre") S.wmode[ex]="b"+n;
+    else if(k==="Machine"){ S.wmode[ex]="m"+n; S.wbase=S.wbase||{}; if(S.wbase[ex]==null) S.wbase[ex]=20; }   // 20 kg : ce qui était compté jusque-là
+    else { delete S.wmode[ex]; if(S.wbase) delete S.wbase[ex]; } }
+  if(ch) save(); }
+function wmBtn(ex,w,prog){ const m=wmOf(ex), t=wTot(ex,w); return `<button class="wkb" data-ex="${esc(ex)}" onclick="wmSheet(this.dataset.ex,${prog?"num($('#leSt').value)":w>0?w:0})"><b>${m?m[3]:"Préciser ce poids"}</b>${w>0&&t!==w?`<span>${fmt(t,2)} kg en tout</span>`:""}${ic("chevR")}</button>`; }
+function wmSheet(ex,w){ let kit=(wmOf(ex)||[wmGuess(ex)])[0]; w=w>0?w:0;
+  const html=()=>{ const cur=wmOf(ex), m=cur&&cur[0]===kit?cur:null, b=wBase(ex), P=kit==="Machine"?[0,20]:[10,15,20], t=wTot(ex,w), n=fmt(w,2);
+    return `<div class="kick">${esc(ex)}</div><h2>${w?`${n} kg, c'est quoi ?`:"Que notes-tu comme poids ?"}</h2>
+    <div class="wkt">${[...new Set(Object.values(WK).map(x=>x[0]))].map(k=>`<button class="${k===kit?"on":""}" aria-pressed="${k===kit}" data-k="${k}">${k}</button>`).join("")}</div>
+    <div class="wkl">${Object.entries(WK).filter(([,x])=>x[0]===kit).map(([c,x])=>`<button class="${x===m?"on":""}" aria-pressed="${x===m}" data-c="${c}"><svg class="dw" viewBox="0 0 84 44" aria-hidden="true">${x[6]}</svg><span class="grow"><b>${x[1]}</b><small>${x[2]}</small></span><span class="ck">${ic("check")}</span></button>`).join("")}</div>
+    ${m&&m[5]?`<div class="wkv"><span>${kit} à vide</span><div>${P.map(v=>`<button class="${v===b?"on":""}" data-b="${v}">${v}</button>`).join("")}<input class="${P.includes(b)?"":"on"}" inputmode="decimal" placeholder="Autre" aria-label="${kit} à vide, autre poids en kg" value="${P.includes(b)?"":fmt(b,2)}"></div></div>`:""}
+    <div class="wke">${!m?"<span>Choisis ce que tu notes</span>":!w?"<span>C'est noté pour cet exercice</span>":`<span>${t===w?"Rien à convertir":(m[5]&&b?fmt(b,2)+" + ":"")+(m[4]===2?"2 × ":"")+n}</span><b>${fmt(t,2)} kg en tout</b>`}</div>`; };
+  const L=openSheet(html(),{cls:"card",nograb:true,style:LE?cvars(typeOf(S.rotation[LE.k])):S.draft?cvars(typeOf(S.draft.session)):"",
+    onClose:()=>{ const b=LAYERS.length&&document.querySelector(".modal .wkb"); if(b) b.outerHTML=wmBtn(ex,0,true); else render(); }});
+  const base=v=>{ S.wbase=S.wbase||{}; S.wbase[ex]=v; save(); draw(); };
+  const draw=()=>{ setSheet(L,html()); bind(); };
+  const bind=()=>{ const q=(s,f)=>L.el.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset));
+    q("[data-k]",d=>{ kit=d.k; draw(); }); q("[data-b]",d=>base(+d.b));
+    q("[data-c]",d=>{ const old=wmOf(ex); if(old&&old[0]!==kit&&S.wbase) delete S.wbase[ex]; S.wmode=S.wmode||{}; S.wmode[ex]=d.c; save(); draw(); });
+    const i=L.el.querySelector(".wkv input"); if(i) i.onchange=()=>{ const v=num(i.value); if(v!==null&&v>=0) base(v); else draw(); }; };
+  bind(); }
 
 /* =====================================================================
    17. SOUS-PAGES DE SOCIAL DANS UN PANNEAU (v2.66)
