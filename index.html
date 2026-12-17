@@ -374,6 +374,7 @@ canvas{width:100%;display:block}
 .ff .f3 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.ff .f3 input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
 /* l'en-tête est posé sur le carrousel (--stH = sa hauteur) et part avec le dernier exercice (stopMove) : rien ne bouge en hauteur pendant le glissement */
 #stop{margin-bottom:calc(-1*var(--stH,0px))}#car>.pg:not(:last-child){padding-top:var(--stH,0px)}
+#car>.pg:last-child{height:calc(100vh - var(--nb) - 82px);height:calc(100dvh - var(--nb) - 82px);overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:none}#car>.pg:last-child::-webkit-scrollbar{display:none}
 #fxamb{transition:opacity .4s}body.fin #fxamb{opacity:.4}   /* décor atténué : il passe derrière le texte */
 .s3d{height:210px;margin:14px -8px 0;border-radius:18px;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.07),transparent 75%);-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
 .s3d canvas{width:100%;height:100%;display:block}
@@ -1093,7 +1094,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.55";
+const APP_VERSION = "3.56";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1940,7 +1941,8 @@ function topHtml(){
 }
 function updTop(){ const t=$("#stop"); if(t&&S.draft) t.innerHTML=topHtml(); }
 // mise à jour immédiate du cadre de l'exercice en cours pendant qu'on fait glisser
-function segCur(i){ document.querySelectorAll("#stop .sgm").forEach((s,k)=>s.classList.toggle("cu",k===i)); const xn=$("#exN"); if(xn&&S.draft) xn.textContent=Math.min(i+1,S.draft.entries.length); const ex=!!S.draft&&i<S.draft.entries.length; document.body.classList.toggle("onex",ex); if(S.draft&&!ex&&!document.body.classList.contains("fin")) finUpd(); document.body.classList.toggle("fin",!!S.draft&&!ex); if(ex) window.scrollTo(0,0); }
+// (rien ici ne doit changer le défilement de la page : l'iPhone couperait le glissement en cours ; la page de fin défile dans son propre cadre)
+function segCur(i){ document.querySelectorAll("#stop .sgm").forEach((s,k)=>s.classList.toggle("cu",k===i)); const xn=$("#exN"); if(xn&&S.draft) xn.textContent=Math.min(i+1,S.draft.entries.length); const ex=!!S.draft&&i<S.draft.entries.length; document.body.classList.toggle("onex",!!S.draft); if(S.draft&&!ex&&!document.body.classList.contains("fin")) finUpd(); document.body.classList.toggle("fin",!!S.draft&&!ex); if(ex&&window.scrollY) window.scrollTo(0,0); }
 setInterval(()=>{ const e=$("#elT"); if(e&&S.draft&&S.draft.start) e.textContent=mmss((Date.now()-S.draft.start)/1000); },1000);
 function refW(e){ const a=advice({...e.line, ex:e.ex}); if(a.w!==null&&a.w!==undefined) return a.w; const f=e.sets.find(s=>num(s.w)!==null); return f?num(f.w):null; }
 function capHtml(s,j,ref,next,fn,pv){
@@ -1999,7 +2001,8 @@ function reglSheet(ex){ const l=(S.draft&&S.draft.entries.find(x=>x.ex===ex)||{}
 // animation 3D de l'exercice affiché (un seul rendu à la fois, en pause pendant le repos et les fenêtres)
 let _s3d=null;
 function sess3DStop(){ if(!_s3d) return; _s3d.stop=true; cancelAnimationFrame(_s3d.raf); try{ _s3d.r.dispose(); _s3d.r.forceContextLoss(); }catch(e){} _s3d=null; }
-function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance"||!box){ sess3DStop(); return; }
+function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(d&&view==="seance"&&i>=d.entries.length) return;   // page de fin : le mannequin reste prêt (en pause) pour le retour
+  if(!d||view!=="seance"||!box){ sess3DStop(); return; }
   if(_s3d&&_s3d.box===box) return; sess3DStop();
   load3D().then(()=>{ if(!S.draft||S.draft.cur!==i||!document.body.contains(box)||(_s3d&&_s3d.box===box)) return;
     const def=window.EXO3D&&EXO3D.EX[box.dataset.ex]; if(!def){ box.classList.add("none"); return; }
@@ -2010,7 +2013,7 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(!d||view!=="seance
     sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.material=o.material.clone(); o.material.color.set(0x22222b); } }); // sol fondu dans la carte
     const st={r,box,stop:false,raf:0}; _s3d=st;
     const loop=ts=>{ if(st.stop) return; if(!document.body.contains(box)){ sess3DStop(); return; }
-      if(!LAYERS.length && !document.hidden){ ex.pose(EXO3D.phase(def,ts)); r.render(sc,cam); }
+      if(!LAYERS.length && !document.hidden && !document.body.classList.contains("fin")){ ex.pose(EXO3D.phase(def,ts)); r.render(sc,cam); }
       st.raf=requestAnimationFrame(loop); };
     st.raf=requestAnimationFrame(loop); }).catch(()=>box.classList.add("none")); }
 // conseil du jour en encadré (même style que le tutoriel)
@@ -2045,7 +2048,7 @@ function finHtml(m,post){ const left=m.tot-m.n, d=S.draft, h=m.min===null?0:Math
       :`<textarea rows="1" oninput="S.draft.notes=this.value;save()" placeholder="Une note ? forme, sommeil, sensations…">${esc(d.notes)}</textarea><button class="go" onclick="finishSession()">Enregistrer la séance</button>
       <div class="f3"><button onclick="addExercise()">+ Exercice</button><label>Date<input type="date" value="${d.date}" aria-label="Date de la séance" onchange="S.draft.date=this.value||todayStr();save();finUpd()"></label><button class="red" onclick="cancelSession()">${d.id?"Annuler":"Abandonner"}</button></div>`}</div>`; }
 function finPage(){ return `<div class="pg"><div class="ff" id="finP">${finHtml(finData(S.draft))}</div></div>`; }
-function finUpd(){ const p=$("#finP"); if(p&&S.draft) p.innerHTML=finHtml(finData(S.draft)); }
+function finUpd(){ const p=$("#finP"); if(!p||!S.draft) return; const h=finHtml(finData(S.draft)); if(p._h!==h){ p._h=h; p.innerHTML=h; } }
 // retour : le premier exercice où il reste une série, sinon le dernier
 function finBack(){ const E=S.draft.entries, i=E.findIndex(e=>e.sets.some(s=>!s.done)); goPage(i<0?E.length-1:i); }
 function finClose(){ FIN=null; render(); window.scrollTo(0,0); }
@@ -6191,15 +6194,17 @@ clearNotifs(); document.addEventListener("visibilitychange",()=>{ if(document.vi
 setTimeout(()=>{ try{ xpWelcome(); }catch(e){} },2500);
 let _lastW = window.innerWidth;
 window.addEventListener("resize",()=>{ if(window.innerWidth===_lastW) return; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(!document.activeElement || document.activeElement.tagName!=="INPUT") render(); },250); });
-// nouvelle version téléchargée : l'appli se recharge en arrière-plan, sur le même onglet, donc sans que ça se voie.
+// nouvelle version téléchargée : l'appli se recharge sur le même onglet, en arrière-plan ou dès qu'on y revient (l'iPhone gèle l'appli quittée),
+// mais jamais sous les doigts : dès qu'on a touché l'écran, elle attend le prochain retour.
 // Jamais pendant une séance ni avec une fenêtre ouverte (appareil photo, saisie…) : elle s'ouvrira alors au lancement suivant.
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){ const sw=navigator.serviceWorker, had=!!sw.controller; let neuf=false;
-  const maj=()=>{ if(!neuf||!document.hidden||S.draft||ST||LAYERS.length||$("#tuto")||$("#wrap")||$("#subp")||$("#setp")||_isField(document.activeElement)||(view==="plus"&&!SL.uid)) return;
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){ const sw=navigator.serviceWorker, had=!!sw.controller; let neuf=false, touche=false;
+  document.addEventListener("pointerdown",()=>{ touche=true; },{passive:true,capture:true});
+  const maj=()=>{ if(!neuf||!document.hidden&&touche||S.draft||ST||LAYERS.length||$("#tuto")||$("#wrap")||$("#subp")||$("#setp")||_isField(document.activeElement)||(view==="plus"&&!SL.uid)) return;
     neuf=false; try{ sessionStorage.setItem("hype-maj",view); }catch(e){} location.reload(); };
   sw.register("sw.js").catch(()=>{});
   sw.addEventListener("controllerchange",()=>{ if(had){ neuf=true; maj(); } });
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) setTimeout(maj,3000);   // 3 s : la sauvegarde en ligne part d'abord
-    else sw.getRegistration().then(r=>r&&r.update()).catch(()=>{}); }); }
+    else { touche=false; maj(); sw.getRegistration().then(r=>r&&r.update()).catch(()=>{}); } }); }
 
 // Glisser depuis le bord de l'écran pour changer d'onglet (gauche → onglet précédent, droite → suivant).
 // Seulement depuis les 22 px du bord : les carrousels, qui démarrent plus à l'intérieur, ne sont pas touchés.
