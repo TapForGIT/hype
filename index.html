@@ -372,7 +372,8 @@ canvas{width:100%;display:block}
 .ff .fb{margin-top:auto;padding-top:20px}.ff textarea{margin-bottom:12px;resize:none}.ff .go{border:0;border-radius:99px;padding:17px;font-size:17px;font-weight:800;width:100%;background:var(--a);color:var(--at)}.ff .go:active{transform:scale(.98)}
 .ff .g2,.ff .f3>*{border:0;background:none;min-height:46px;font-size:14px;font-weight:700;color:var(--muted)}.ff .g2{width:100%}.ff .f3{display:flex;justify-content:space-around;align-items:center}.ff .f3 label{margin:0;position:relative;display:grid;place-items:center;padding:0 14px}.ff .f3 .red{color:var(--bad)}
 .ff .f3 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.ff .f3 input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
-#stop{transition:opacity .2s,margin-bottom .25s}body.fin #stop{opacity:0;pointer-events:none;margin-bottom:calc(-1*var(--stH,0px))}
+/* l'en-tête est posé sur le carrousel (--stH = sa hauteur) et part avec le dernier exercice (stopMove) : rien ne bouge en hauteur pendant le glissement */
+#stop{margin-bottom:calc(-1*var(--stH,0px))}#car>.pg:not(:last-child){padding-top:var(--stH,0px)}
 #fxamb{transition:opacity .4s}body.fin #fxamb{opacity:.4}   /* décor atténué : il passe derrière le texte */
 .s3d{height:210px;margin:14px -8px 0;border-radius:18px;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.07),transparent 75%);-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
 .s3d canvas{width:100%;height:100%;display:block}
@@ -415,7 +416,7 @@ html[data-th=licorne] body .cap.on{background:linear-gradient(135deg,#FFC2D4,#FF
 #fxamb{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 #fxamb svg{position:absolute;inset:0;width:100%;height:100%}
 body.insess{background:transparent}   /* le décor du thème (#fxamb, derrière) doit se voir pendant la séance */
-#fxgarl{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:21;pointer-events:none}
+#fxgarl{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:-1;pointer-events:none}html[data-th=noel] #stop{background:none}   /* la guirlande passe derrière le texte */
 @keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,3px)}80%{transform:translate(3px,-1px)}}
 .fxshake{animation:shake .35s}
 @keyframes flicker{0%,18%,22%,25%,53%,57%,100%{opacity:1}20%,24%,55%{opacity:.15}}
@@ -428,9 +429,9 @@ body.insess{background:transparent}   /* le décor du thème (#fxamb, derrière)
 @keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes blinkLed{0%,49%{background:#FF2A2A;box-shadow:0 0 10px #FF2A2A}50%,100%{background:#3D7BFF;box-shadow:0 0 10px #3D7BFF}}
 /* barre d'onglets aux couleurs du thème */
-/* onglet Séance seulement ; la couleur change pendant que la puce file vers l'autre onglet */
-html[data-th]:not([data-th=hype]) nav:has([data-v=seance].on) .npill{fill:var(--tacc)}
-html[data-th]:not([data-th=hype]) nav [data-v=seance].on{color:var(--taccT)}
+/* onglet Séance, pendant une séance seulement (HYPE : couleur de la séance) ; la couleur change pendant que la puce file vers l'autre onglet */
+body.insess nav:has([data-v=seance].on) .npill{fill:var(--tacc,var(--c))}
+body.insess nav [data-v=seance].on{color:var(--taccT,var(--on))}
 /* Carbone : fibre de carbone + LEDs dans la carte d'exercice */
 .leds{display:flex;gap:5px;justify-content:center;margin:2px 0 10px}
 .leds i{width:14px;height:6px;border-radius:3px;background:#24262b;box-shadow:inset 0 1px 1px #000;transition:background .15s,box-shadow .15s}
@@ -527,7 +528,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 #subp.on{transform:none}
 body:has(#subp:is([data-s^="ami:"],[data-s^="recomp:"]):not(.out)) #dock{opacity:0}   /* la page de derrière est aussi un panneau, sans barre ; opacity car le chrono force visibility:visible */
 #subp.out{transform:translateX(100%);transition:transform .24s ease-in}
-#subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+#subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 30px)}
 
 /* cadres dessinés (v2.67) */
 .avf{position:relative;display:inline-flex;flex:none;border-radius:50%}
@@ -1092,7 +1093,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.54";
+const APP_VERSION = "3.55";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1661,13 +1662,16 @@ function choose(title, text, buttons, style){
   const box=L.el.querySelector("#chs");
   buttons.forEach(([label,cls,fn])=>{ const b=document.createElement("button"); b.className="btn block "+(cls||""); b.textContent=label; b.onclick=()=>{ closeLayer(L); fn&&fn(); }; box.appendChild(b); });
 }
-// carte en bas, à la place de confirm : await ask(titre, texte, action, {no, soft, input}) -> true / false (ou le texte saisi / null avec input)
+// carte en bas, à la place de confirm : await ask(titre, texte, action, {no, soft, input, at = bouton touché : l'action se place à sa hauteur}) -> true / false (ou le texte saisi / null avec input)
 function ask(title, text, ok, o={}){ return new Promise(res=>{ let out=o.input?null:false; const inp=o.input;
   const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
     <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,onClose:()=>{ if(inp&&vv){ vv.removeEventListener("resize",lift); vv.removeEventListener("scroll",lift); } res(out); }});
   const [n,y]=L.el.querySelectorAll(".askb button"), i=L.el.querySelector(".aski"), vv=window.visualViewport;
   const lift=()=>{ L.bg.style.paddingBottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px"; };   // la carte reste au-dessus du clavier
-  n.onclick=()=>closeLayer(L); y.onclick=()=>{ out=i?i.value.trim():true; closeLayer(L); };
+  if(o.at){ const a=o.at.getBoundingClientRect(), b=y.getBoundingClientRect(), up=innerHeight-(a.top+a.bottom)/2-(L.el.getBoundingClientRect().bottom-(b.top+b.bottom)/2);   // sous le doigt, sans descendre plus bas que d'habitude
+    L.el.style.marginBottom=`max(var(--nb),${up}px)`; }
+  const t0=Date.now(); n.onclick=()=>closeLayer(L); y.onclick=()=>{ if(o.at&&Date.now()-t0<350) return;   // double appui involontaire
+     out=i?i.value.trim():true; closeLayer(L); };
   if(i){ i.onkeydown=e=>{ if(e.key==="Enter") y.click(); }; if(vv){ vv.addEventListener("resize",lift); vv.addEventListener("scroll",lift); } i.focus(); i.select(); } }); }
 const askVal=(title,value,o={})=>ask(title,o.text,"Valider",{input:{value,...o}});
 function rowBtn(icon,label,fn,extra="",red){ return `<button class="mrow${red?" red":""}" onclick="${fn}">${ic(icon)}<span class="grow">${label}</span>${extra}</button>`; }
@@ -2052,12 +2056,15 @@ function vSession(){
   document.body.style.cssText=cvars(typeOf(d.session));
   $("#view").innerHTML=`<div class="stop" id="stop">${topHtml()}</div><div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}</div>`;
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
-  let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
+  let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ stopMove(); const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
     clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); if(Timer.end) Timer.tick(); } sess3DMount(i); },150); },{passive:true});
-  fitCards(); $("#stop").style.setProperty("--stH",$("#stop").offsetHeight+"px"); segCur(d.cur); if(Timer.end) Timer.tick();
+  fitCards(); stopMove(); segCur(d.cur); if(Timer.end) Timer.tick();
   setTimeout(()=>Promise.allSettled($("#view").getAnimations().map(a=>a.finished)).then(()=>sess3DMount(d.cur)),60);   // le mannequin attend que la page soit arrivée
 }
-function fitCards(){ const car=$("#car"), nav=$("#nav"); if(!car||!nav) return; const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-10-window.scrollY;   // place réelle, page remontée en haut (on peut arriver d'un onglet défilé)
+// l'en-tête suit le dernier exercice quand on glisse vers la page de fin
+function stopMove(){ const car=$("#car"), s=$("#stop"); if(!car||!s||!S.draft) return; const x=car.scrollLeft-(S.draft.entries.length-1)*car.clientWidth; s.style.transform=x>0?`translateX(${-x}px)`:""; }
+function fitCards(){ const car=$("#car"), nav=$("#nav"); if(!car||!nav) return; const sh=$("#stop").offsetHeight; $("#view").style.setProperty("--stH",sh+"px");
+  const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-sh-14-window.scrollY;   // 14 : comme le bas de page, sinon la page de fin défile pour rien ; place réelle, page remontée en haut (on peut arriver d'un onglet défilé)
   if(h>320) car.style.setProperty("--ecH",h+"px"); }
 // saut vers un exercice : glissement si voisin, sinon fondu (évite de faire défiler toutes les pages)
 function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); const far=Math.abs(i-Math.round(car.scrollLeft/car.clientWidth))>1; d.cur=i; save(); segCur(i);
@@ -2213,9 +2220,9 @@ function finishSession(ok){   // rester synchrone : app7.js l'enveloppe pour pub
   if(typeof fxEnd==="function") fxEnd(d,fin); else fin();
   if(typeof socProfSync==="function") socProfSync();
 }
-async function cancelSession(force){ const n=S.draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
-  if(force || await (S.draft.id?ask("Abandonner les modifications ?","La séance restera comme avant.","Abandonner",{no:"Continuer"})
-    :ask("Abandonner la séance ?",n>1?`Tes ${n} séries validées seront perdues.`:n?"Ta série validée sera perdue.":"Aucune série n'est validée.","Abandonner",{no:"Continuer"}))){
+async function cancelSession(force){ const at=$("#finP .red"), n=S.draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  if(force || await (S.draft.id?ask("Abandonner les modifications ?","La séance restera comme avant.","Abandonner",{no:"Continuer",at})
+    :ask("Abandonner la séance ?",n>1?`Tes ${n} séries validées seront perdues.`:n?"Ta série validée sera perdue.":"Aucune série n'est validée.","Abandonner",{no:"Continuer",at}))){
     S.draft=null; save(); Timer.stop(); keepAwake(false); document.body.style.cssText=""; render();
   }
 }
