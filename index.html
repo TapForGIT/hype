@@ -188,7 +188,8 @@ nav.drag button.hv{transform:scale(1.12)}
 .modal{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));border-top:.5px solid var(--gb);overscroll-behavior:contain}
 .modal.l2{background:var(--sheet2)}
 /* carte flottante (confirmations, petits réglages) et petit menu sous un bouton ⋯ */
-.modal.card{width:calc(100% - 24px);max-width:420px;margin-bottom:var(--nb);border:.5px solid var(--gb);border-radius:28px;padding:20px}
+/* --cb : même hauteur pour toutes les cartes, celle qui met l'action sous le doigt à la fin d'une séance */
+.modal.card{--cb:calc(var(--nb) + 48px);width:calc(100% - 24px);max-width:420px;margin-bottom:var(--cb);max-height:calc(100vh - var(--cb) - env(safe-area-inset-top) - 12px);border:.5px solid var(--gb);border-radius:28px;padding:20px}
 .modal.card h2{font-size:20px;line-height:1.15;overflow-wrap:anywhere}
 .modal.pop{position:absolute;width:224px;padding:4px 16px;background:var(--sheet2);border:.5px solid var(--gb);border-radius:20px;box-shadow:0 18px 50px #000a}
 .pop .mrow{min-height:50px;padding:0}.pop .mrow:not(.red) svg.i{color:var(--muted)}
@@ -372,9 +373,12 @@ canvas{width:100%;display:block}
 .ff .fb{margin-top:auto;padding-top:20px}.ff textarea{margin-bottom:12px;resize:none}.ff .go{border:0;border-radius:99px;padding:17px;font-size:17px;font-weight:800;width:100%;background:var(--a);color:var(--at)}.ff .go:active{transform:scale(.98)}
 .ff .g2,.ff .f3>*{border:0;background:none;min-height:46px;font-size:14px;font-weight:700;color:var(--muted)}.ff .g2{width:100%}.ff .f3{display:flex;justify-content:space-around;align-items:center}.ff .f3 label{margin:0;position:relative;display:grid;place-items:center;padding:0 14px}.ff .f3 .red{color:var(--bad)}
 .ff .f3 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.ff .f3 input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
-/* l'en-tête est posé sur le carrousel (--stH = sa hauteur) et part avec le dernier exercice (stopMove) : rien ne bouge en hauteur pendant le glissement */
-#stop{margin-bottom:calc(-1*var(--stH,0px))}#car>.pg:not(:last-child){padding-top:var(--stH,0px)}
-#car>.pg:last-child{height:calc(100vh - var(--nb) - 82px);height:calc(100dvh - var(--nb) - 82px);overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:none}#car>.pg:last-child::-webkit-scrollbar{display:none}
+/* L'en-tête vit dans le carrousel : collé à gauche (sticky) sur la largeur des exercices (.stw), il part avec le dernier vers la page de fin.
+   Tout est fait par le défilement du téléphone, sans script : rien ne saccade. */
+#car{margin-top:-14px;position:relative}#car .stw{position:absolute;left:0;top:0;z-index:20;pointer-events:none}
+#stop{position:sticky;left:0;top:auto;margin:0;box-sizing:border-box;pointer-events:auto}
+#car>.pg{padding-top:calc(var(--stH,0px) + 10px);transition:opacity .14s}#car.fade>.pg{opacity:0}
+#car>.pg:has(#finP){margin-top:10px;padding-top:0;height:calc(100vh - var(--nb) - 82px);height:calc(100dvh - var(--nb) - 82px);overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:none}#car>.pg:has(#finP)::-webkit-scrollbar{display:none}
 #fxamb{transition:opacity .4s}body.fin #fxamb{opacity:.4}   /* décor atténué : il passe derrière le texte */
 .s3d{height:210px;margin:14px -8px 0;border-radius:18px;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.07),transparent 75%);-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
 .s3d canvas{width:100%;height:100%;display:block}
@@ -1094,7 +1098,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.56";
+const APP_VERSION = "3.57";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1668,7 +1672,7 @@ function ask(title, text, ok, o={}){ return new Promise(res=>{ let out=o.input?n
   const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
     <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,onClose:()=>{ if(inp&&vv){ vv.removeEventListener("resize",lift); vv.removeEventListener("scroll",lift); } res(out); }});
   const [n,y]=L.el.querySelectorAll(".askb button"), i=L.el.querySelector(".aski"), vv=window.visualViewport;
-  const lift=()=>{ L.bg.style.paddingBottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px"; };   // la carte reste au-dessus du clavier
+  const lift=()=>{ L.bg.style.paddingBottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px"; L.el.style.marginBottom=innerHeight-vv.height>120?"var(--nb)":""; };   // la carte reste au-dessus du clavier
   if(o.at){ const a=o.at.getBoundingClientRect(), b=y.getBoundingClientRect(), up=innerHeight-(a.top+a.bottom)/2-(L.el.getBoundingClientRect().bottom-(b.top+b.bottom)/2);   // sous le doigt, sans descendre plus bas que d'habitude
     L.el.style.marginBottom=`max(var(--nb),${up}px)`; }
   const t0=Date.now(); n.onclick=()=>closeLayer(L); y.onclick=()=>{ if(o.at&&Date.now()-t0<350) return;   // double appui involontaire
@@ -2057,23 +2061,21 @@ function vSession(){
   const d=S.draft; if(d.cur==null||d.cur>d.entries.length) d.cur=0;
   keepAwake(true);
   document.body.style.cssText=cvars(typeOf(d.session));
-  $("#view").innerHTML=`<div class="stop" id="stop">${topHtml()}</div><div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}</div>`;
+  $("#view").innerHTML=`<div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}<div class="stw" style="width:${d.entries.length*100}%"><div class="stop" id="stop" style="width:${100/d.entries.length}%">${topHtml()}</div></div></div>`;
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
-  let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ stopMove(); const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
+  let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
     clearTimeout(tm); tm=setTimeout(()=>{ if(S.draft && i!==S.draft.cur){ S.draft.cur=i; save(); if(Timer.end) Timer.tick(); } sess3DMount(i); },150); },{passive:true});
-  fitCards(); stopMove(); segCur(d.cur); if(Timer.end) Timer.tick();
+  fitCards(); segCur(d.cur); if(Timer.end) Timer.tick();
   setTimeout(()=>Promise.allSettled($("#view").getAnimations().map(a=>a.finished)).then(()=>sess3DMount(d.cur)),60);   // le mannequin attend que la page soit arrivée
 }
-// l'en-tête suit le dernier exercice quand on glisse vers la page de fin
-function stopMove(){ const car=$("#car"), s=$("#stop"); if(!car||!s||!S.draft) return; const x=car.scrollLeft-(S.draft.entries.length-1)*car.clientWidth; s.style.transform=x>0?`translateX(${-x}px)`:""; }
 function fitCards(){ const car=$("#car"), nav=$("#nav"); if(!car||!nav) return; const sh=$("#stop").offsetHeight; $("#view").style.setProperty("--stH",sh+"px");
-  const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-sh-14-window.scrollY;   // 14 : comme le bas de page, sinon la page de fin défile pour rien ; place réelle, page remontée en haut (on peut arriver d'un onglet défilé)
+  const h=nav.getBoundingClientRect().top-car.getBoundingClientRect().top-sh-24-window.scrollY;   // 24 = 10 au-dessus de la page + 14 en bas : comme le bas de page, sinon la page de fin défile pour rien ; place réelle, page remontée en haut (on peut arriver d'un onglet défilé)
   if(h>320) car.style.setProperty("--ecH",h+"px"); }
 // saut vers un exercice : glissement si voisin, sinon fondu (évite de faire défiler toutes les pages)
 function goPage(i){ const d=S.draft, car=$("#car"); if(!d||!car) return; i=Math.max(0,Math.min(d.entries.length,i)); const far=Math.abs(i-Math.round(car.scrollLeft/car.clientWidth))>1; d.cur=i; save(); segCur(i);
   if(!far){ car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); return; }
-  car.style.transition="opacity .14s"; car.style.opacity="0";
-  setTimeout(()=>{ car.style.scrollSnapType="none"; car.scrollLeft=i*car.clientWidth; car.style.scrollSnapType=""; car.style.opacity="1"; sess3DMount(i); if(Timer.end) Timer.tick(); },150); }
+  car.classList.add("fade");
+  setTimeout(()=>{ car.style.scrollSnapType="none"; car.scrollLeft=i*car.clientWidth; car.style.scrollSnapType=""; car.classList.remove("fade"); sess3DMount(i); if(Timer.end) Timer.tick(); },150); }
 
 // Le pas de charge d'un exercice a changé : les séries pas encore faites qui suivaient l'ancien conseil prennent le nouveau
 function incChanged(exName,oldRef){ const d=S.draft; if(!d) return; let ch=false;
@@ -3804,12 +3806,12 @@ async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choi
     const now=Date.now(); ops.push({p:"backups/"+me,d:{n,upd:now,dev:SL.dev,sessions:S.log.length,hash:h,ver:APP_VERSION}});
     for(let i=n;i<(SL.parts||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
     await _fb.batch(ops); SL.hash=h; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
-  if(statsToo) await socStatsPush(); }
+  if(statsToo||SL.sdue){ await socStatsPush(); if(SL.sdue){ delete SL.sdue; slSave(); } } }   // sdue : le fil a changé sans que le programme change (socClean)
 const socStatsPush=()=>_fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()});
 // À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
 async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
   const local=JSON.stringify(S), lh=hashStr(local);
-  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m) socPushNow(true).catch(()=>{}); return; }
+  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m||SL.sdue) socPushNow(true).catch(()=>{}); return; }
   if(m.dev===SL.dev||(SL.choice===me&&m.upd<=(SL.lastUp||0))){ SL.choice=me; slSave(); socPushNow(true).catch(()=>{}); return; } // c'est la sauvegarde de ce téléphone
   const d=new Date(m.upd), when=`${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${pad(d.getHours())} h ${pad(d.getMinutes())}`;
   delete SL.choice; slSave();
@@ -5141,6 +5143,10 @@ function socActivity(rec){ if(!SL.uid) return; const at=Date.now(), n=rec.entrie
   if(body) notifyFriends("act",myName(),body+" · Réagis !"); }
 // séance supprimée : ses lignes (fin de séance, poids montés) quittent le fil, chez moi et chez mes amis. Une activité est datée de l'enregistrement de sa séance.
 function socForget(rec){ const L=SL.acts||[], k=L.filter(a=>!(a.at>=rec.created&&a.at<rec.created+5000)); if(k.length===L.length) return; SL.acts=k; slSave(); socPushSoon(300); }
+// à l'ouverture : mes lignes dont la séance n'existe plus s'en vont aussi (séances supprimées avant la 3.54). Une séance sans heure d'enregistrement fiable est reconnue à son jour.
+function socClean(){ const A=SL.acts||[], own=(r,a)=>a.at>=r.created&&a.at<r.created+5000, lib=S.log.filter(r=>!A.some(a=>own(r,a)));
+  const k=A.filter(a=>S.log.some(r=>own(r,a))||lib.some(r=>r.date===todayStr(a.at)&&(a.t==="up"?r.entries.some(e=>e.ex===a.ex):(r.session==="Libre"?"Séance libre":r.session)===a.s)));
+  if(k.length===A.length) return; SL.acts=k; SL.sdue=1; slSave(); }   // sdue : envoyé aux amis dès la connexion
 function socStartNotif(){ if(!SL.uid||!NSEND().start||(SOC.prof&&(SOC.prof.share===false||SOC.prof.showLive===false))) return; const d=S.draft; if(!d||d.id) return;
   notifyFriends("start",myName(),`est à la salle · ${d.session==="Libre"?"séance libre":d.session}`); }
 function notifyFriends(kind,title,body){ const to=(SOC.friends||SL.friends||[]).map(f=>f.uid); if(to.length) notify(kind,to,title,body); }
@@ -6163,7 +6169,7 @@ function start3D(name){
 /* =====================================================================
    18. DÉMARRAGE
    ===================================================================== */
-load(); render();
+load(); try{ socClean(); }catch(e){} render();
 let MAJ=null; try{ MAJ=sessionStorage.getItem("hype-maj"); sessionStorage.removeItem("hype-maj"); }catch(e){}   // rechargée pour une mise à jour : même onglet, pas de logo
 if(MAJ) go(MAJ);
 // logo du démarrage « la barre se charge » : seulement au chargement complet de la page (pas au retour sur l'appli) ; un toucher la passe.
