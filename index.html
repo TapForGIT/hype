@@ -910,13 +910,13 @@ nav .npill{fill:#2D2D35;transition:fill .4s}
 #timer .hit{position:absolute;inset:0;width:100%}.open #timer .hit,.done #timer .hit{display:none}
 /* Se comparer à un ami */
 .cp-h{display:flex;align-items:center;justify-content:space-between;margin:-36px 40px 0}.cp-h .p{width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}.cp-h .p span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cp-tot{display:flex;justify-content:space-between;margin:14px 2px -34px}.cp-tot:not(:has(+.cp-rad)){margin-bottom:14px}.cp-tot div:last-child{text-align:right}.cp-tot b{display:block;font-size:34px;letter-spacing:-.04em;line-height:1.1}.cp-tot span{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--muted)}
+.cp-tot{display:flex;justify-content:space-between;margin:14px 2px -34px}.cp-tot:not(:has(+.cp-rad)){margin-bottom:14px}.cp-tot div+div{text-align:right}.cp-tot b{display:block;font-size:34px;letter-spacing:-.04em;line-height:1.1}.cp-tot span{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--muted)}
 .cp-t{display:flex;margin:16px 0 14px;border-bottom:.5px solid var(--line)}.cp-t button{flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-.5px;padding:12px 0;color:var(--muted);font:inherit;font-weight:700;font-size:14.5px}.cp-t button.on{color:#fff;border-color:#fff}
 .cp-leg{display:flex;justify-content:center;gap:18px;font-size:12.5px;font-weight:700;margin:2px 0 8px}.cp-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .cp-note{font-size:12.5px;color:var(--muted);text-align:center;margin:0 2px 10px}.cp-old{font-size:13px;color:var(--muted);line-height:1.45;margin:14px 2px}
 .cp-rad{width:100%;display:block}.cp-rad text{font-size:12.5px;font-weight:700}.cp-poly polygon{fill-opacity:.15;stroke-width:2.2;stroke-linejoin:round;transform-origin:179px 128px}
 .cp-row{width:100%;display:grid;grid-template-columns:1fr 58px 58px 14px;gap:8px;align-items:center;min-height:46px;padding:8px 2px;background:none;border:0;border-bottom:.5px solid var(--line);color:#fff;font:inherit;font-size:14.5px;font-weight:700;text-align:left}.cp-row.on{border-color:transparent}.cp-row .pc{text-align:right;font-weight:800;white-space:nowrap}.cp-row svg{color:var(--muted);transition:transform .2s}.cp-row.on svg{transform:rotate(90deg)}
-.cp-det{padding:0 2px 8px;border-bottom:.5px solid var(--line)}.cp-det>div{padding:7px 0}.cp-det b{font-size:13px;font-weight:600;color:#ddd}.cp-det p{display:flex;justify-content:space-between;gap:10px;margin:2px 0 0;font-weight:700;font-size:13.5px}
+.cp-det{padding:0 2px 8px;border-bottom:.5px solid var(--line)}.cp-det>div{padding:7px 0}.cp-det b{font-size:13px;font-weight:600;color:#ddd}.cp-det p{display:flex;justify-content:space-between;gap:10px;margin:2px 0 0;font-weight:700;font-size:13.5px}.cp-row.solo{grid-template-columns:1fr 64px 14px}.cp-det.solo>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.cp-det.solo span{font-weight:700;font-size:13.5px;white-space:nowrap}
 .cp-vol .lo,.cp-act .lo{color:var(--muted)!important}
 .cp-map{width:min(60%,250px);margin:0 auto 10px;pointer-events:none}
 .cp-vol{display:grid;grid-template-columns:1fr 96px 1fr;gap:8px;align-items:center;min-height:40px;font-size:13.5px;font-weight:700;text-align:center}.cp-vol .b{display:flex;align-items:center;gap:8px;font-weight:800}.cp-vol .b.l{flex-direction:row-reverse}.cp-vol .b i{height:16px;border-radius:5px;min-width:3px}.cp-vol em{font-style:normal}
@@ -1118,7 +1118,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.71";
+const APP_VERSION = "3.72";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1843,7 +1843,7 @@ function navWire(nav){ let drag=null;
 function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("hv",k===j)); }
 let PAGE_PREV="", PAGE_CUR="";
 // une page qu'on quitte revient à son état de départ quand on la rouvre (semaine actuelle, mois actuel, filtre « Tout »…)
-const PAGE_STATE={"programme/":["plk"],"seance/":["ssel","rsel","smode"],"progres/bilan":["bchart","bweek","bpage"],"progres/exos":["expg"],"progres/muscles":["mweek","mlist"],};
+const PAGE_STATE={"programme/":["plk"],"seance/":["ssel","rsel","smode"],"progres/bilan":["bchart","bweek","bpage"],"progres/exos":["expg"],"progres/graph":["gper","gopen"],"progres/muscles":["mweek","mlist"],};
 function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"prog",o:"",a:0,p:"m3"}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
 function render(){
   PAGE_PREV=PAGE_CUR; PAGE_CUR=view+"/"+(sub[view]||({progres:"bilan"})[view]||"");
@@ -2427,9 +2427,22 @@ function vProgres(){
   if(t==="bilan") return;
   const b=$("#pv"); if(b&&!b.closest("#subp")) b.id="pvB";
   subpShow("progres:"+t,()=>{ const V=$("#view"); if(!$("#pv")) V.innerHTML=`<div class="row" style="gap:6px;margin:2px 0 12px"><button class="ib" onclick="progGo('bilan')" aria-label="Retour">${ic("chevL")}</button><b style="font-size:22px;letter-spacing:-.02em"></b></div><div id="pv"></div>`;
-    V.querySelector("b").textContent=t==="exos"?"Exercices":"Muscles"; ({exos:vExos, muscles:vMuscles})[t](); });
+    V.querySelector("b").textContent=({exos:"Exercices",graph:"Graphique",muscles:"Muscles"})[t]; ({exos:vExos, graph:vGraph, muscles:vMuscles})[t](); });
 }
 function progGo(v){ sub.progres=v; render(); }
+// petit menu sous le bouton « Détail »
+function progMenu(btn){ const b=btn.getBoundingClientRect(), go_=v=>`closeModal();progGo('${v}')`;
+  openSheet(rowBtn("list","Exercices",go_("exos"))+rowBtn("chart","Graphique",go_("graph")),{cls:"pop",nograb:true,style:`top:${b.bottom+8}px;right:${innerWidth-b.right}px`}); }
+// Graphique : ma progression de force par muscle et par période, même calcul que « Se comparer » (cmpProg, app5.js)
+function gPer(p){ sub.gper=p; sub.ganim=1; render(); }
+function gOpen(k){ sub.gopen=sub.gopen===k?"":k; render(); }
+function vGraph(){ const p=sub.gper||"m3", M=cmpProg()[p], G=cmpGroups(M,{}), top=Math.max(5,...G.map(g=>g.a)), C="var(--gold)", note=t=>`<div class="cp-note">${t}</div>`;
+  $("#pv").innerHTML=segHtml(PRG,p,"gPer")+(!G.length?`<div style="height:22px"></div>`+note("Pas encore assez de séances sur cette période."):
+    `<div class="cp-tot"><div><b style="color:${C}">${cmpPc(cmpAvg(G.map(g=>g.a)))}</b><span>en ${PRG.find(x=>x[0]===p)[1]}</span></div></div>`+(G.length>2?cmpRadar(G,C,"",top):"")
+    +note("Force gagnée par muscle<br>"+(G.length>2?`Pointillés : 0 % · bord : ${cmpPc(top)}`:"Le radar apparaît à partir de 3 muscles mesurés"))
+    +G.map(g=>{ const o=sub.gopen===g.k; return `<button class="cp-row solo${o?" on":""}" aria-expanded="${o}" onclick="gOpen('${g.k}')"><span>${g.n}</span><span class="pc" style="color:${C}">${cmpPc(g.a)}</span>${ic("chevR")}</button>${o?`<div class="cp-det solo">${Object.keys(M).filter(ex=>M[ex][0]===g.k).map(ex=>`<div><b>${esc(ex)}</b><span>${cmpSet(M[ex])}</span></div>`).join("")}</div>`:""}`; }).join(""));
+  if((PAGE_PREV!==PAGE_CUR||sub.ganim)&&motionOK()) cmpGrow($("#pv"));
+  sub.ganim=0; }
 // rond de la semaine : séances faites sur l'objectif
 function weekRing(v,o,l){ const L=2*Math.PI*28.5, p=Math.min(1,v/Math.max(1,+o||1));
   return `<div role="img" aria-label="${l} : ${v} sur ${o} cette semaine"><div class="rd"><svg viewBox="0 0 62 62" fill="none" stroke-width="4"><circle cx="31" cy="31" r="28.5" stroke="rgba(14,42,7,.14)"/>${p?`<circle class="rg" cx="31" cy="31" r="28.5" stroke="#0E2A07" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-p)}" data-l="${L}" transform="rotate(-90 31 31)"/>`:""}</svg><b>${cuN(v)}<small>/${o}</small></b></div>${l}</div>`; }
@@ -2450,7 +2463,7 @@ function vBilan(){
       <div class="pcols"><div><div class="k">Cette semaine</div><div class="duo">${weekRing(sessW,S.settings.objWeek,"Muscu")}${weekRing(etW,S.settings.objStretch||3,"Étirements")}</div></div>
         <div><div class="k">Ce mois</div><div class="big">${cu(sessM)}</div><div class="m">séances muscu</div><div class="m2">${cu(etM)} étirement${etM>1?"s":""}</div></div></div>
       <div class="pweek">${["L","M","M","J","V","S","D"].map((d,i)=>{ const ds=addDays(ws,i); return `<div><i class="${wd.has(ds)?"on":""}"></i><span class="${ds===today?"td":""}">${d}</span></div>`; }).join("")}</div></div>
-    <div class="pgrid"><div class="pleft"><div class="row between" style="margin:0 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;padding:7px 10px 7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px" onclick="progGo('exos')">Détail ${ic("chevR")}</button></div>
+    <div class="pgrid"><div class="pleft"><div class="row between" style="margin:0 2px 0"><b style="font-size:20px;letter-spacing:-.02em">Progrès</b><button style="background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;padding:7px 10px 7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px" onclick="progMenu(this)" aria-haspopup="menu">Détail ${ic("chevD")}</button></div>
     <div class="row" style="gap:10px;align-items:baseline;padding:0 2px"><span class="pbig">${cu(progM)}</span><div><div style="font-weight:800;font-size:16px">en ${mname}</div><div class="tiny muted">${dP===0?`autant qu'en ${pmname}`:`${dP>0?"+":"−"}${Math.abs(dP)} par rapport à ${pmname}`}</div></div></div></div>
       <button class="pmini" onclick="progGo('muscles')" aria-label="Muscles travaillés cette semaine">${(()=>{ const c=setsByMuscle(weekStart(today)); return muscleMapSvg(c,groupSets(c)).replace('id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos"','viewBox="0 0 200 474" style="height:128px;width:auto;display:block" aria-hidden="true"'); })()}<span>Muscles ›</span></button></div>
     <div style="height:14px"></div>`+bodyCarousel()+`
@@ -4029,9 +4042,11 @@ const cmpPc=v=>{ if(v===null) return "–"; v=Math.round(v); return `${v>0?"+":v
 // pointillés = 0 %, bord = meilleure progression des deux (5 % au moins, pour ne pas grossir de petits écarts) ; sous 0 %, la forme rentre dans les pointillés
 function cmpRadar(N,A,B,top){ const R=100, z=.25, cx=179, cy=128, pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/N.length; return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]; }, pg=f=>N.map((g,i)=>pt(i,f(g)).map(x=>x.toFixed(1)).join()).join(" ");
   const v=x=>x>=0?z+(1-z)*x/top:Math.max(.04,z+z*x/top);
-  return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Progression par groupe musculaire, toi et ton ami">${[z,(1+z)/2,1].map((k,i)=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,${i?.1:.3})"${i?"":' stroke-dasharray="3 3"'}/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
+  return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Progression par groupe musculaire, ${B?"toi et ton ami":"toi"}">${[z,(1+z)/2,1].map((k,i)=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,${i?.1:.3})"${i?"":' stroke-dasharray="3 3"'}/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
     return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.07)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" fill="#fff" text-anchor="${Math.abs(tx-cx)<12?"middle":tx>cx?"start":"end"}">${g.c}</text>`; }).join("")}
-    <g class="cp-poly"><polygon points="${pg(g=>v(g.b))}" style="fill:${B};stroke:${B}"/><polygon points="${pg(g=>v(g.a))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
+    <g class="cp-poly">${B?`<polygon points="${pg(g=>v(g.b))}" style="fill:${B};stroke:${B}"/>`:""}<polygon points="${pg(g=>v(g.a))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
+const cmpSet=x=>x[1]>0?`${fmt(x[1],2)} × ${x[2]} → ${fmt(x[3],2)} × ${x[4]}`:`${x[2]} → ${x[4]} reps`;   // charge et reps, départ → arrivée
+const cmpGrow=v=>v.querySelectorAll(".cp-poly polygon").forEach(e=>e.animate([{transform:"scale(.2)",opacity:0},{transform:"none",opacity:1}],{duration:550,easing:"cubic-bezier(.2,.8,.2,1)"}));
 function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid), s=f&&f.stats;
   if(!f||!s||s.hidden||!s.v){ if(SOC.friends===null) vAmi(uid); else go("plus",f?"ami:"+uid:"amis"); return; }
   const p=f.prof, nm=esc(p.name), me=socStats(), A="var(--c)", mc=getComputedStyle(v).getPropertyValue("--c").trim().toLowerCase(), B=AV_COLS.includes(p.color)&&p.color.toLowerCase()!==mc?p.color:"#fff", lo=x=>x?` class="lo"`:"";
@@ -4039,7 +4054,7 @@ function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
   let h="";
   if(CMP.t==="prog"){ if(!s.prg) h=old("Sa progression apparaîtra après la mise à jour.");
     else { const M=me.prg[CMP.p], R=s.prg[CMP.p], G=cmpGroups(M,R), K=G.filter(g=>g.a!==null&&g.b!==null), top=Math.max(5,...K.flatMap(g=>[g.a,g.b])), tot=q=>cmpPc(cmpAvg(G.map(g=>g[q]).filter(x=>x!==null)));
-      const pv=(x,c,r)=>`<span style="color:${x?c:"var(--muted)"}${r?";text-align:right":""}">${!x?"–":x[1]>0?`${fmt(x[1],2)} × ${x[2]} → ${fmt(x[3],2)} × ${x[4]}`:`${x[2]} → ${x[4]} reps`}</span>`;
+      const pv=(x,c,r)=>`<span style="color:${x?c:"var(--muted)"}${r?";text-align:right":""}">${x?cmpSet(x):"–"}</span>`;
       const det=k=>`<div class="cp-det">${[...new Set([...Object.keys(M),...Object.keys(R)])].map(ex=>[ex,...[M,R].map(O=>Object.hasOwn(O,ex)&&O[ex][0]===k?O[ex]:null)]).filter(x=>x[1]||x[2]).map(([ex,a,b])=>`<div><b>${esc(ex)}</b><p>${pv(a,A)}${pv(b,B,1)}</p></div>`).join("")}</div>`;
       h=segHtml(PRG,CMP.p,"cmpPer")+(!G.length?`<div style="height:22px"></div>`+note("Pas encore assez de séances sur cette période."):
         `<div class="cp-tot"><div><b style="color:${A}">${tot("a")}</b><span>Toi</span></div><div><b style="color:${B}">${tot("b")}</b><span>${nm}</span></div></div>`+(K.length>2?cmpRadar(K,A,B,top):"")
@@ -4059,7 +4074,7 @@ function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
   v.innerHTML=backHead("ami:"+esc(uid),"")+`<div class="cp-h">${who(SOC.prof||SL.prof||{},"Toi")}${who(p,nm)}</div>
    <div class="cp-t" role="tablist">${[["prog","Progression"],["volume","Volume"],["activite","Activité"]].map(([k,t])=>`<button role="tab" aria-selected="${k===CMP.t}" class="${k===CMP.t?"on":""}" onclick="cmpTab('${k}')">${t}</button>`).join("")}</div>${h}`;
   if((PAGE_PREV!==PAGE_CUR||CMP.a)&&motionOK()){ drawIn(v.querySelectorAll(".cp-vol .b i"),600);
-    v.querySelectorAll(".cp-poly polygon").forEach(e=>e.animate([{transform:"scale(.2)",opacity:0},{transform:"none",opacity:1}],{duration:550,easing:"cubic-bezier(.2,.8,.2,1)"})); }
+    cmpGrow(v); }
   CMP.a=0; }
 // personne affichée : un ami, sinon l'auteur d'une demande ou le résultat de la recherche (on peut les bloquer aussi)
 const isFriend=uid=>(SOC.friends||[]).some(x=>x.uid===uid);
