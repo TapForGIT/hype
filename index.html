@@ -533,7 +533,7 @@ html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--tac
 #subp.on{transform:none}
 body:has(#subp:is([data-s^="ami:"],[data-s^="recomp:"]):not(.out)) #dock{opacity:0}   /* la page de derrière est aussi un panneau, sans barre ; opacity car le chrono force visibility:visible */
 #subp.out{transform:translateX(100%);transition:transform .24s ease-in}
-#subpIn{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+#subp>div{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 30px)}
 
 /* cadres dessinés (v2.67) */
 .avf{position:relative;display:inline-flex;flex:none;border-radius:50%}
@@ -843,18 +843,17 @@ html[data-th]:not([data-th=hype]) .x3 .cap.on small,html[data-th]:not([data-th=h
 .lk-g{display:flex;justify-content:space-between;align-items:stretch;margin-bottom:20px}
 .lk-l{width:34%;display:flex;flex-direction:column;gap:8px}
 .lk-s,.lk-r{position:relative;z-index:2;display:flex;align-items:center;font-weight:800;letter-spacing:-.02em;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:opacity .2s,transform .2s,box-shadow .2s}
-.lk-s{height:52px;padding:0 14px;border-radius:17px;background:color-mix(in srgb,var(--c) 15%,#111116);color:var(--c);font-size:16px;touch-action:none}
-.lk-r{width:42%;min-height:64px;padding:10px 12px 10px 20px;border-radius:24px;background:var(--c);color:var(--on);font-size:19px;line-height:1.1;letter-spacing:-.035em}
+.lk-s{height:44px;padding:0 16px;border-radius:99px;background:#16161c;color:#fff;font-size:15px;touch-action:none}
+.lk-r{width:42%;min-height:44px;align-self:center;padding:8px 14px 8px 20px;border-radius:22px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent);color:#fff;font-size:15px;line-height:1.15}
 .lk-r span{min-width:0;overflow-wrap:anywhere}
-.lk-r.off{opacity:.45}
-.lk-s i,.lk-r i{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
-.lk-s i{right:-5px}.lk-r i{left:-5px}
+.lk-r.off{color:var(--muted)}
+.lk-s i,.lk-r i{position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+.lk-s i{right:-4px}.lk-r i{left:-4px}
 .lk-f{font-size:12px;font-weight:700;color:var(--muted);margin:26px 2px 8px}
 .pull .lk-s:not(.me){opacity:.3}.pull .lk-r:not(.hot){opacity:.55}.pull svg.lkw g{opacity:.15}
-.lk-r.hot{opacity:1;transform:scale(1.04);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.lk-r.hot{opacity:1;transform:scale(1.04);color:#fff;box-shadow:inset 0 0 0 2px var(--c)}
 svg.lkw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
-svg.lkw path{fill:none;stroke-width:2.5;stroke-linecap:round}svg.lkw g{transition:opacity .2s}
-svg.lkw path.halo{stroke-width:9;opacity:.13}
+svg.lkw path{fill:none;stroke-width:2;stroke-linecap:round}svg.lkw g{transition:opacity .2s}
 svg.lkw path.hit{stroke:transparent;stroke-width:24;pointer-events:stroke;cursor:pointer}
 html,body{overscroll-behavior-y:none}
 
@@ -1098,7 +1097,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.60";
+const APP_VERSION = "3.61";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2634,11 +2633,11 @@ function vLink(){ const V=$("#view"), R=S.stretch.routines, K=S.stretch.link, mo
   const curve=(a,b)=>{ const dx=Math.max(20,Math.abs(b[0]-a[0])*.55); return `M${a[0]},${a[1]} C${a[0]+dx},${a[1]} ${b[0]-dx},${b[1]} ${b[0]},${b[1]}`; };
   const sc=s=>TCOL[typeOf(s)][0], rc=r=>scol(r)[0];
   W.innerHTML=S.rotation.map((s,i)=>{ if(!R[K[s]]) return ""; const a=pt(T.find(x=>x.dataset.s===s)), b=pt(rt(K[s])), d=curve(a,b), g=`stroke="url(#lkg${i})"`;
-    return `<linearGradient id="lkg${i}" gradientUnits="userSpaceOnUse" x1="${a[0]}" x2="${b[0]}" y1="0" y2="0"><stop stop-color="${sc(s)}"/><stop offset="1" stop-color="${rc(K[s])}"/></linearGradient><g data-s="${esc(s)}"><path class="halo" d="${d}" ${g}/><path class="lk" d="${d}" ${g}/><path class="hit" d="${d}"/></g>`; }).join("");
+    return `<linearGradient id="lkg${i}" gradientUnits="userSpaceOnUse" x1="${a[0]}" x2="${b[0]}" y1="0" y2="0"><stop stop-color="${sc(s)}"/><stop offset="1" stop-color="${rc(K[s])}"/></linearGradient><g data-s="${esc(s)}"><path class="lk" d="${d}" ${g}/><path class="hit" d="${d}"/></g>`; }).join("");
   const line=s=>[...W.querySelectorAll("g")].find(g=>g.dataset.s===s);
   // le fil se tend, puis un éclat de lumière le parcourt jusqu'à la routine
   const draw=(g,delay)=>{ const L=g.querySelector(".lk").getTotalLength();
-    g.querySelectorAll(".lk,.halo").forEach(p=>p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:420,delay,easing:EZ,fill:"backwards"}));
+    g.querySelectorAll(".lk").forEach(p=>p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:420,delay,easing:EZ,fill:"backwards"}));
     const z=g.querySelector(".lk").cloneNode(); z.setAttribute("class","glint"); z.setAttribute("stroke","#fff"); g.appendChild(z);
     z.animate([{strokeDasharray:`14 ${L+14}`,strokeDashoffset:14},{strokeDasharray:`14 ${L+14}`,strokeDashoffset:-L}],{duration:560,delay:delay+300,easing:"ease-in-out",fill:"both"}).onfinish=()=>z.remove(); };
   W.querySelectorAll(".hit").forEach(h=>h.onclick=()=>{ const g=h.parentNode, s=g.dataset.s, L=h.getTotalLength(), end=()=>{ K[s]=""; save(); render(); };
