@@ -1103,7 +1103,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.63";
+const APP_VERSION = "3.64";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3846,6 +3846,16 @@ save=(f=>function(){ f(); if(socOn()) socPushSoon(); })(save);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
 
 /* ---------- Amis ---------- */
+// Données écrites par un autre compte (les règles Firestore ne vérifient pas leur contenu) : chaque champ est remis à son type dès l'arrivée, sinon un faux « nombre » pourrait injecter du code dans la page. Un nouveau champ partagé doit être ajouté ici.
+const frNb=v=>typeof v!=="object"&&Number.isFinite(+v)?+v:0, frTx=v=>typeof v==="string"?v:"", frOb=v=>v&&typeof v==="object"?v:{}, frDt=v=>/^\d{4}-\d\d-\d\d$/.test(v)?String(v):"";
+const frProf=p=>p&&{...p,name:frTx(p.name)||"?",handle:frTx(p.handle),photo:frTx(p.photo),title:frTx(p.title),frame:frTx(p.frame),lvl:frNb(p.lvl)};
+function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,upd:frNb(s.upd)};
+  const map=(o,f)=>Object.fromEntries(Object.entries(frOb(o)).map(([k,v])=>[k,f(v)])), wn=x=>[frTx(x[0]),frNb(x[1])], l=frOb(s.last), r=frOb(s.lastRec), lv=frOb(s.live);   // wn : notation des poids (wShare)
+  return {v:frNb(s.v),upd:frNb(s.upd),ym:frTx(s.ym),mSess:frNb(s.mSess),mRec:frNb(s.mRec),last:frDt(l.date)?{date:l.date,session:frTx(l.session)}:null,
+    lastRec:frTx(r.ex)?{ex:r.ex,w:frNb(r.w),r:frNb(r.r),date:frDt(r.date)}:null, live:frNb(lv.start)?{session:frTx(lv.session),start:frNb(lv.start),end:frNb(lv.end)}:null,
+    rec:map(s.rec,x=>{ x=Array.isArray(x)?x:[]; return [frNb(x[0]),frNb(x[1]),frNb(x[2]),...(x.length>3?wn(x.slice(3)):[])]; }), du:map(s.du,frNb),
+    acts:(Array.isArray(s.acts)?s.acts:[]).map(frOb).map(a=>({at:frNb(a.at),rx:rxOnly(map(a.rx,frNb)),...(a.t==="up"?{t:"up",ex:frTx(a.ex),a:frNb(a.a),b:frNb(a.b),n:Array.isArray(a.n)?wn(a.n):null}
+      :{t:"sess",s:frTx(a.s),n:frNb(a.n),m:a.m==null?null:frNb(a.m),ton:frNb(a.ton)})}))}; }
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const me=SOC.user.uid;
   try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>[])]).then(r=>{ SOC._bl=r[4]; return r; });
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
@@ -3853,8 +3863,8 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const
     if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; if(pushState()!=="on") toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
     SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
-    SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:s}; }));
-    Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:await _fb.get("users/"+x.id).catch(()=>null)}))).then(b=>{ SOC.blocked=b; });
+    SOC.friends=await Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([_fb.get("users/"+x.id).catch(()=>null),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:frProf(p),stats:frStats(s)}; }));
+    Promise.all((SOC._bl||[]).map(async x=>({uid:x.id,prof:frProf(await _fb.get("users/"+x.id).catch(()=>null))}))).then(b=>{ SOC.blocked=b; });
     SOC.friends=SOC.friends.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
     SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null,frame:f.prof.frame||"",lvl:f.prof.lvl||0,title:f.prof.title||""}})); slSave(); // gardés pour le bouton ping à la réouverture
@@ -3864,7 +3874,7 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; SOC.busy=true; const
 const _wt={}; let _wtT=null;
 function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view==="plus", want=new Set(on?(SOC.friends||SL.friends||[]).map(f=>f.uid):[]);
   for(const u in _wt) if(!want.has(u)){ _wt[u](); delete _wt[u]; }
-  want.forEach(u=>{ if(_wt[u]) return; _wt[u]=_fb.watch("stats/"+u,d=>{ if(!d) return;
+  want.forEach(u=>{ if(_wt[u]) return; _wt[u]=_fb.watch("stats/"+u,d=>{ d=frStats(d); if(!d) return;
     if(!SOC.friends) SOC.friends=(SL.friends||[]).map(f=>({...f,stats:null}));      // premier affichage : amis déjà connus du téléphone
     const f=SOC.friends.find(x=>x.uid===u); if(!f||f.stats&&f.stats.upd===d.upd) return; f.stats=d;
     clearTimeout(_wtT); _wtT=setTimeout(()=>{ if(view==="plus"&&sub.plus!=="reglages") render(); },150); }); }); }
@@ -3910,7 +3920,7 @@ async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().re
     const msg=t=>`<div class="small muted" style="padding:12px 4px">${t}</div>`;
     if(!k){ r.innerHTML=msg("Personne avec ce pseudo. Vérifie l'orthographe."); return; }
     if(k.uid===me){ r.innerHTML=msg("C'est toi 🙂"); return; }
-    const p=await _fb.get("users/"+k.uid); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
+    const p=frProf(await _fb.get("users/"+k.uid)); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
     _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid);
     r.innerHTML=`<div class="gl" style="padding:11px 13px;margin-top:10px;display:flex;align-items:center;gap:11px">${avHtml(p,38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}</div></div>
       ${friend?`<span class="tiny muted">Déjà ami</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="closeModal();reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
@@ -3994,7 +4004,7 @@ function pingSheet(){ const F=pingFriends(); if(!F.length) return; if(!_pSel||F.
      <div style="margin-top:8px;font-weight:800;display:flex;align-items:center;gap:7px">${ic("clock","color:var(--c)")} Fini vers ${hhmm(D.end)} <span class="muted small" style="font-weight:600">· dans ≈ ${D.mins} min</span></div></div>
     <div class="sec" style="margin-top:14px">Envoyer à</div><div class="row" style="gap:8px;flex-wrap:wrap">${F.map(f=>{ const on=_pSel.has(f.uid);
       return `<button class="chip" style="display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border:0;${on?"background:#fff;color:#000":"background:var(--tile);color:#fff"}" onclick="_pSel.has('${esc(f.uid)}')?_pSel.delete('${esc(f.uid)}'):_pSel.add('${esc(f.uid)}');this.closest('.modal').dispatchEvent(new Event('redraw'))">${avHtml(f.prof,26)}${esc(f.prof.name)}</button>`; }).join("")}</div>
-    <button class="btn" id="pgGo" style="width:100%;margin-top:18px;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800;${names.length?"":"opacity:.45"}" ${names.length?"":"disabled"} onclick="pingSend()">${lab}</button></div>`); };
+    <button class="btn" id="pgGo" style="width:100%;margin-top:18px;padding:14px;border:0;background:var(--c);color:var(--on);font-weight:800;${names.length?"":"opacity:.45"}" ${names.length?"":"disabled"} onclick="pingSend()">${esc(lab)}</button></div>`); };
   L.el.addEventListener("redraw",draw); draw(); }
 // envoi à un ami en arrière-plan : la fenêtre se ferme tout de suite, le résultat arrive en bandeau (done vide = silencieux si tout va bien).
 // La notification part en même temps que l'écriture : le Worker vérifie lui-même qu'on est amis. Renvoie true si c'est parti.
@@ -5183,7 +5193,8 @@ finishSession=(f=>function(){ const ids=new Set(S.log.map(x=>x.id)), ed=!!(S.dra
   if(!ed){ const rec=S.log.find(x=>!ids.has(x.id)); if(rec){ try{ const k=curTheme(); XS.thUse=XS.thUse||{}; XS.thUse[k]=(XS.thUse[k]||0)+1; xsSave(); }catch(e){} try{ socActivity(rec); }catch(e){} } } return r; })(finishSession);
 // l'activité, les réactions reçues et les scores de duel sont publiés avec les stats (visibles par les amis)
 socStats=(f=>function(){ const s=f.apply(this,arguments); s.acts=(SL.acts||[]).slice(-15).map(a=>({...a,rx:rxCount(a)})); s.du=duelScores(); return s; })(socStats);
-const rxCount=a=>{ const c={}; Object.values(a.rxBy||{}).forEach(e=>c[e]=(c[e]||0)+1); return c; };
+const rxOnly=o=>Object.fromEntries(Object.entries(o).filter(([e,n])=>n>0&&RX.some(r=>r.e===e)));   // seulement les emojis de l'appli : le reste vient d'un client trafiqué
+const rxCount=a=>{ const c={}; Object.values(a.rxBy||{}).forEach(e=>c[e]=(c[e]||0)+1); return rxOnly(c); };
 
 // ---------- Réactions ----------
 function reactSheet(uid,at){ const f=friendOf(uid), a=((f&&f.stats&&f.stats.acts)||[]).find(x=>x.at===+at); if(!f||!a) return;
@@ -5213,7 +5224,7 @@ function socProcessPings(){ if(!socOn()) return; const me=SOC.user.uid, P=SOC.pi
     else if(x.kind==="duel"){ duelMsg(x); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
     else keep.push(x); });
   SOC.pings=keep; if(touched){ slSave(); socPushSoon(1200); if(view==="plus"&&!sub.plus) render(); } duelTick(); rxShow(); }
-function rxShow(){ const Q=SL.rxQ||[]; if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
+function rxShow(){ const Q=(SL.rxQ||[]).filter(q=>RX.some(r=>r.e===q.e)); if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
   SL.rxQ=[]; slSave(); rxConfetti(Q.map(q=>q.e));
   const by={}; Q.forEach(q=>{ (by[q.from]=by[q.from]||{name:q.name,e:[],lab:new Set()}).e.push(q.e); by[q.from].lab.add(q.lab); });
   setTimeout(()=>openSheet(`<h2>${Q.length} réaction${Q.length>1?"s":""} reçue${Q.length>1?"s":""}</h2>
@@ -5252,7 +5263,8 @@ function feedHtml(){ if(!SOC.friends) return `<div class="sp-sec">Activité</div
     return sep+h; }).join("")}`; }
 
 // ---------- Duels ----------
-const duelList=()=>Object.values(SL.duels||{});
+const duelOk=d=>DUEL_T.hasOwnProperty(d.type)&&/^[A-Za-z0-9]{1,40}$/.test(d.id)&&typeof d.days==="number"&&d.days>0;   // reçu d'un ami : type, identifiant et durée contrôlés
+const duelList=()=>Object.values(SL.duels||{}).filter(duelOk);
 function duelMine(d){ const a=d.start, b=Math.min(Date.now(),d.end), inW=s=>{ const t=s.start||toDate(s.date).getTime()+12*3600e3; return t>=a&&t<b; };
   if(d.type==="reg") return sortedLog().filter(s=>inW(s)&&s.entries.some(e=>e.sets.length)).length;
   if(d.type==="prog") return xpCompute().ev.filter(e=>{ if(e.k!=="prog") return false; const s=S.log.find(y=>y.id===e.sid); return !!s&&inW(s); }).length; // progrès faits pendant le duel, à l'heure près
@@ -5263,8 +5275,8 @@ function duelMine(d){ const a=d.start, b=Math.min(Date.now(),d.end), inW=s=>{ co
 function duelScores(){ const o={}; duelList().forEach(d=>{ if(d.st==="on"||(d.st==="done"&&Date.now()-d.end<7*864e5)) o[d.id]=d.st==="done"?d.me:duelMine(d); }); return o; }
 const duelThem=d=>{ if(d.st==="done") return d.them; const f=(SOC.friends||[]).find(x=>x.uid===d.op); const v=f&&f.stats&&f.stats.du?f.stats.du[d.id]:null; return v==null?(d.them||0):v; };
 function duelMsg(x){ SL.duels=SL.duels||{}; const D=SL.duels, d=D[x.id];
-  if(x.op==="inv"&&!d) D[x.id]={id:x.id,op:x.from,name:x.name,type:x.type,days:x.days,stake:x.stake||"",ex:"",exTheirs:x.ex||"",st:"in",at:x.at};
-  else if(x.op==="acc"&&d&&d.st==="out"){ d.st="on"; d.start=x.start; d.end=x.start+d.days*864e5; }
+  if(x.op==="inv"&&!d&&duelOk(x)) D[x.id]={id:x.id,op:x.from,name:x.name,type:x.type,days:x.days,stake:x.stake||"",ex:"",exTheirs:x.ex||"",st:"in",at:x.at};
+  else if(x.op==="acc"&&d&&d.st==="out"){ d.st="on"; d.start=frNb(x.start)||Date.now(); d.end=d.start+d.days*864e5; }
   else if((x.op==="no"||x.op==="cancel")&&d&&(d.st==="out"||d.st==="in")){ d.st="no"; } }
 function duelTick(){ let ch=false; duelList().forEach(d=>{ if(d.st==="on"&&Date.now()>=d.end){ const f=(SOC.friends||[]).find(x=>x.uid===d.op);
     // on attend d'avoir le score de l'ami publié après la fin (ou 24 h max)
@@ -5621,7 +5633,7 @@ th_papillons:{t:"th",n:"Papillons",u:"thème Papillons",d:"Une fine liane en fle
 
 const FR_ALIAS={glow:"aura"};
 // remplace l'ancien habillage en CSS
-frameWrap=function(inner,f,s){ f=FR_ALIAS[f]||f; const D=FRSVG[f]; if(!f||f==="none"||!D) return inner;
+frameWrap=function(inner,f,s){ f=FR_ALIAS[f]||f; const D=FRSVG.hasOwnProperty(f)&&FRSVG[f]; if(!f||f==="none"||!D) return inner;
   return `<span class="avf" style="width:${s}px;height:${s}px"><span style="display:contents${D.fx==="mono"?"":""}">${D.fx==="mono"?inner.replace(/^<(img|span)/,'<$1 data-mono="1"'):inner}</span><svg class="frs" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true">${D.svg(s)}</svg></span>`; };
 /* =====================================================================
    17. DÉCORS DE FOND DES THÈMES (v2.73)
