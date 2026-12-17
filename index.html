@@ -417,7 +417,7 @@ body.setpo{overflow:hidden}
 #fxg{position:fixed;inset:0;width:100vw;height:100vh;z-index:46;pointer-events:none}
 /* v2.73 : thèmes girly */
 .holosheen{position:absolute;inset:-40%;mix-blend-mode:screen;opacity:0;background:linear-gradient(115deg,transparent 35%,rgba(255,140,220,.35) 42%,rgba(140,220,255,.35) 50%,rgba(200,255,170,.3) 58%,transparent 65%)}
-html[data-th=licorne] body .cap.on{background:linear-gradient(135deg,#FFC2D4,#FFE3B8 30%,#D8F5C8 55%,#BFE6FF 78%,#E2C8FF);color:#2E0E3A}
+html[data-th=licorne] body .cap.on:not(.hy){background:linear-gradient(135deg,#FFC2D4,#FFE3B8 30%,#D8F5C8 55%,#BFE6FF 78%,#E2C8FF);color:#2E0E3A}
 #fxamb{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 #fxamb svg{position:absolute;inset:0;width:100%;height:100%}
 body.insess{background:transparent}   /* le décor du thème (#fxamb, derrière) doit se voir pendant la séance */
@@ -517,7 +517,7 @@ html.fxdemo #fxg{z-index:47}
 .dchip.on{background:#fff;color:#000}
 .dinp{background:var(--tile);border:.5px solid var(--tb);border-radius:14px;padding:12px 14px;color:#fff;font-size:15px;font-family:inherit}
 /* v2.62 : les pastilles de séries validées prennent la couleur du thème (HYPE garde la couleur de la séance) */
-html[data-th]:not([data-th=hype]) .cap.on{background:var(--tacc);color:var(--taccT)}
+html[data-th]:not([data-th=hype]) .cap.on:not(.hy){background:var(--tacc);color:var(--taccT)}   /* .hy : aperçu du thème HYPE, garde ses couleurs quel que soit le thème actif */
 /* notation des poids (v2.65) */
 .wkb{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 7px;align-self:flex-start;min-height:36px;background:none;border:0;padding:6px 0;font-size:13px;font-weight:600;color:var(--muted);text-align:left}.wkb b{color:var(--text);font-weight:700}.wkb svg{width:13px;height:13px;flex:none}
 .wkq{display:flex;align-items:center;gap:6px;min-height:36px;font-size:13px;font-weight:600;color:var(--text)}.wkq:empty{display:none}.wkq span{flex:1;min-width:0;line-height:1.3}.wkq button{flex:none;min-width:52px;min-height:36px;border:.5px solid var(--tb);border-radius:99px;background:var(--tile);color:var(--text);font-size:13px;font-weight:700}.wkq button.on{background:#fff;color:var(--bg)}.modal .wkq{margin-top:12px;font-size:14px}
@@ -794,7 +794,7 @@ body:has(#subp:is([data-s^="ami:"],[data-s^="recomp:"]):not(.out)) #dock{opacity
 .x3 .cap small{font-size:10.5px;color:var(--muted);opacity:1}
 .x3 .cap em{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .x3 .cap.on{background:#16161c;color:#fff}.x3 .cap.on small{color:var(--c)}
-html[data-th]:not([data-th=hype]) .x3 .cap.on small,html[data-th]:not([data-th=hype]) .x3 .cap.on em,.sv .cap.on[style*=background] small{color:inherit}   /* lisible sur la couleur du thème */
+html[data-th]:not([data-th=hype]) .x3 .cap.on:not(.hy) small,html[data-th]:not([data-th=hype]) .x3 .cap.on:not(.hy) em,.sv .cap.on[style*=background] :is(small,em){color:inherit}   /* lisible sur la couleur du thème */
 .x3 .cap.low{background:#16161c;color:var(--gold)}
 .x3 .cap.next{background:transparent;box-shadow:inset 0 0 0 2px var(--c);color:#fff}.x3 .cap.next em{color:#ddd}
 .rgrow{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:.5px solid var(--line)}
@@ -1119,7 +1119,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.69";
+const APP_VERSION = "3.70";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -5196,7 +5196,7 @@ function svBody(k,e,done){ const t=THEMES[k], Y=THSTY[k]||{}, E=THEX[e], n=e*3+d
    <span class="xalt">${ic("swap","width:15px;height:15px")}<span>${E[4]}</span></span><div class="xrg"><span>Banc <b>${E[5]}</b></span></div>
    <div class="xgoal"><div class="big" style="${Y.t||""}">${E[1]}<small> kg</small></div><div class="xr"><b>× ${E[2]}</b><span>3 séries · repos 3:00</span></div></div>
    <span class="wkb"><b>${E[6]}</b>${ic("chevR")}</span><div class="xtip"><i style="color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)">→</i><span>Garde ${E[1]} kg, +1 rep</span></div>
-   <div class="man m${e}"></div><div class="x3"><div class="caps">${E[3].map((r,j)=>`<span class="cap ${j<done?"on":j===done?"next":""}" style="${j<done&&t.acc?`background:${t.acc};color:${t.accT};${Y.c||""}`:""}">${j<done?r:"–"}<small>série ${j+1}</small><em>avant ${r-(j===2?0:1)} × ${E[1]}</em></span>`).join("")}</div></div>`; }
+   <div class="man m${e}"></div><div class="x3"><div class="caps">${E[3].map((r,j)=>`<span class="cap ${t.acc?"":"hy"} ${j<done?"on":j===done?"next":""}" style="${j<done&&t.acc?`background:${t.acc};color:${t.accT};${Y.c||""}`:""}">${j<done?r:"–"}<small>série ${j+1}</small><em>avant ${r-(j===2?0:1)} × ${E[1]}</em></span>`).join("")}</div></div>`; }
 function svHtml(k,done,nav){ const t=THEMES[k], id="sv"+(_svN++)+"-", bg=k==="hype"?"":fondSVG(k,390,780).replace(/fb-/g,id);   // identifiants propres à chaque décor : plusieurs sont affichés ensemble
   return `<div class="sv" style="${cvars("push")}"><div class="fd">${bg}</div><div class="pgc">${svBody(k,0,done)}</div>${nav?`<div class="nv">${["barbell","calendar","chart","list","users"].map((n,j)=>`<span style="${j?"":`background:${t.acc||"var(--c)"};color:${t.accT||"var(--on)"}`}">${ic(n)}</span>`).join("")}</div>`:""}</div>`; }
 const thMini=(k,ok=true)=>`<span class="tm ${ok?"":"no"}" aria-hidden="true"><span class="in">${svHtml(k,2,true)}</span>${ok?"":`<span class="lk">${ic("lock")}</span>`}</span>`;
