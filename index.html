@@ -1098,7 +1098,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.57";
+const APP_VERSION = "3.58";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3787,7 +3787,7 @@ function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(
   const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
   for(const ex in H){ let top=null; for(const x of H[ex]){ if(x.date.startsWith(ym)&&isProg(x.rec)) mRec++;
       if(!top||x.perf>top.perf) top=x; if(isProg(x.rec)&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w),r:b.r,date:x.date}; } }
-    const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10]; } }
+    const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10,...wShare(ex)]; } }
   const l=log[log.length-1];
   const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
   return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live}; }
@@ -3921,11 +3921,12 @@ function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
    (s.hidden||!s.v?`<div class="gl" style="padding:18px;margin-top:16px;text-align:center"><div class="small muted">${s.hidden?`${esc(p.name)} ne partage pas ses performances.`:`${esc(p.name)} n'a encore rien partagé.`}</div></div>`:
    `<div class="row" style="gap:8px;margin-top:14px">${tile(cur?s.mSess:0,"séances ce mois")}${tile(cur?s.mRec:0,"progrès ce mois")}${tile(s.last?esc(s.last.session):"–",s.last?"dernière · "+relDay(s.last.date):"dernière séance")}</div>
    <div class="sec row between"><span>Records en commun</span><span class="tiny muted" style="font-weight:600;text-transform:none;letter-spacing:0"><b style="color:var(--c)">Toi</b> · <b style="color:${esc(AV_COLS.includes(p.color)?p.color:"#fff")}">${esc(p.name)}</b></span></div>`+
-   `<div class="tiny muted" style="margin:-4px 4px 8px">Poids total (barre ou machine comprise), quelle que soit la façon de noter de chacun.</div>`+(!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
+   `<div class="tiny muted" style="margin:-4px 4px 8px">Poids total (barre ou machine comprise), avec en dessous ce que chacun note.</div>`+(!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
    `<div class="gl" style="overflow:hidden">${common.map((ex,i)=>{ const a=mine[ex], b=s.rec[ex], w=a[2]>b[2]?0:a[2]<b[2]?1:2, col=AV_COLS.includes(p.color)?p.color:"#fff", st=`font-size:12px;color:var(--gold)`;
      const val=x=>x[0]>0?`${fmt(x[0],2)} kg <small style="font-weight:600">× ${x[1]}</small>`:`${x[1]} reps`;
+     const na=wNote(a,1), nb=wNote(b,1), nt=na||nb?`<div class="row tiny muted" style="gap:8px;align-items:flex-start;margin-top:3px;font-weight:500"><span style="flex:1">${na}</span><span style="flex:1;text-align:right">${nb}</span></div>`:"";
      return `<div style="padding:11px 13px;${i?"border-top:.5px solid var(--line)":""}"><div class="small" style="font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ex)}</div>
-      <div class="row" style="gap:8px;align-items:center"><span class="num" style="flex:1;font-weight:800;color:${w===0?"var(--c)":"var(--muted)"}">${val(a)}${w===0?" "+ic("star",st):""}</span><span class="num" style="flex:1;text-align:right;font-weight:800;color:${w===1?col:"var(--muted)"}">${w===1?ic("star",st)+" ":""}${val(b)}</span></div></div>`; }).join("")}</div>
+      <div class="row" style="gap:8px;align-items:center"><span class="num" style="flex:1;font-weight:800;color:${w===0?"var(--c)":"var(--muted)"}">${val(a)}${w===0?" "+ic("star",st):""}</span><span class="num" style="flex:1;text-align:right;font-weight:800;color:${w===1?col:"var(--muted)"}">${w===1?ic("star",st)+" ":""}${val(b)}</span></div>${nt}</div>`; }).join("")}</div>
      <div class="tiny muted" style="text-align:center;margin-top:10px">Meilleure série de chaque exercice · même nom d'exercice</div>`));
 }
 function friendMenu(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid); if(!f) return;
@@ -5132,9 +5133,9 @@ function socActivity(rec){ if(!SL.uid) return; const at=Date.now(), n=rec.entrie
   if(!n) return; const ton=rec.entries.reduce((t,e)=>t+volTot(e),0), mins=rec.start?Math.round((at-rec.start)/60000):null;
   const ups=[]; rec.entries.forEach(e=>{ const w=Math.max(0,...e.sets.map(s=>+s.w||0)); if(!w) return;
     const prev=sortedLog().filter(s=>s.id!==rec.id&&s.date<=rec.date).reverse().find(s=>s.entries.some(x=>x.ex===e.ex&&x.sets.length));
-    if(!prev) return; const pw=Math.max(0,...prev.entries.find(x=>x.ex===e.ex).sets.map(s=>+s.w||0)); if(pw>0&&w>pw) ups.push({ex:e.ex,a:wTot(e.ex,pw),b:wTot(e.ex,w)}); });
+    if(!prev) return; const pw=Math.max(0,...prev.entries.find(x=>x.ex===e.ex).sets.map(s=>+s.w||0)); if(pw>0&&w>pw) ups.push({ex:e.ex,a:wTot(e.ex,pw),b:wTot(e.ex,w),n:wShare(e.ex)}); });
   const sess=rec.session==="Libre"?"Séance libre":rec.session;
-  SL.acts=(SL.acts||[]).concat([{at,t:"sess",s:sess,n,m:mins,ton:Math.round(ton)}],ups.slice(0,3).map((u,i)=>({at:at+i+1,t:"up",ex:u.ex,a:u.a,b:u.b}))).slice(-20); slSave();
+  SL.acts=(SL.acts||[]).concat([{at,t:"sess",s:sess,n,m:mins,ton:Math.round(ton)}],ups.slice(0,3).map((u,i)=>({at:at+i+1,t:"up",ex:u.ex,a:u.a,b:u.b,n:u.n}))).slice(-20); slSave();
   socPushSoon(1500);
   // notification aux amis (selon mes réglages et les leurs)
   const N=NSEND(); if(SOC.prof&&SOC.prof.share===false) return;
@@ -5144,7 +5145,8 @@ function socActivity(rec){ if(!SL.uid) return; const at=Date.now(), n=rec.entrie
 // séance supprimée : ses lignes (fin de séance, poids montés) quittent le fil, chez moi et chez mes amis. Une activité est datée de l'enregistrement de sa séance.
 function socForget(rec){ const L=SL.acts||[], k=L.filter(a=>!(a.at>=rec.created&&a.at<rec.created+5000)); if(k.length===L.length) return; SL.acts=k; slSave(); socPushSoon(300); }
 // à l'ouverture : mes lignes dont la séance n'existe plus s'en vont aussi (séances supprimées avant la 3.54). Une séance sans heure d'enregistrement fiable est reconnue à son jour.
-function socClean(){ const A=SL.acts||[], own=(r,a)=>a.at>=r.created&&a.at<r.created+5000, lib=S.log.filter(r=>!A.some(a=>own(r,a)));
+function socClean(){ if(SL.uid&&SL.sv!==1){ SL.sv=1; SL.sdue=1; slSave(); }   // 3.58 : records renvoyés une fois, avec la notation des poids
+  const A=SL.acts||[], own=(r,a)=>a.at>=r.created&&a.at<r.created+5000, lib=S.log.filter(r=>!A.some(a=>own(r,a)));
   const k=A.filter(a=>S.log.some(r=>own(r,a))||lib.some(r=>r.date===todayStr(a.at)&&(a.t==="up"?r.entries.some(e=>e.ex===a.ex):(r.session==="Libre"?"Séance libre":r.session)===a.s)));
   if(k.length===A.length) return; SL.acts=k; SL.sdue=1; slSave(); }   // sdue : envoyé aux amis dès la connexion
 function socStartNotif(){ if(!SL.uid||!NSEND().start||(SOC.prof&&(SOC.prof.share===false||SOC.prof.showLive===false))) return; const d=S.draft; if(!d||d.id) return;
@@ -5224,7 +5226,7 @@ function feedHtml(){ if(!SOC.friends) return `<div class="sp-sec">Activité</div
       h=p.kind==="motiv"?`<div class="sp-it msg">${avHtml(pp,36)}<div class="t"><b>${nm}</b> t'a envoyé un message<span class="q">${esc(p.msg)}</span></div><span class="at">${tm(p.at)}</span></div>`
         :item(pp,`<b>${nm}</b> t'a pingé`,`il lui reste ${p.sets!=null?+p.sets:"?"} série${+p.sets>1?"s":""} · fini vers ${hhmm(p.end)}`,p.at); }
     else { const a=x.a, p=x.mine?SOC.prof:x.f.prof, who=x.mine?"Tu":esc(x.f.prof.name), uid=x.mine?me:x.f.uid;
-      h=a.t==="up"?item(p,`<b>${who}</b> ${x.mine?"montes":"monte"} à <b>${fmt(a.b,1)} kg</b> · ${esc(a.ex)}`,`<span class="g">↑ charge</span> · ${fmt(a.a,1)} → ${fmt(a.b,1)} kg`,a.at,rxRow(a,uid,x.mine))
+      h=a.t==="up"?item(p,`<b>${who}</b> ${x.mine?"montes":"monte"} à <b>${fmt(a.b,1)} kg</b> · ${esc(a.ex)}`,`<span class="g">↑ charge</span> · ${fmt(a.a,1)} → ${fmt(a.b,1)} kg${(t=>t?" · "+t:"")(wNote([a.b,0,0,...(Array.isArray(a.n)?a.n:[])]))}`,a.at,rxRow(a,uid,x.mine))
         :item(p,`<b>${who}</b> ${x.mine?"as fini":"a fini"} <b>${esc(a.s)}</b>`,actSub(a),a.at,rxRow(a,uid,x.mine)); }
     return sep+h; }).join("")}`; }
 
@@ -5334,6 +5336,11 @@ const WK=(()=>{
 const wmOf=ex=>WK[S.wmode&&S.wmode[ex]]||null;
 const wBase=ex=>S.wbase&&S.wbase[ex]!=null?+S.wbase[ex]:(wmOf(ex)||[])[0]==="Machine"?0:20;
 function wTot(ex,w){ w=+w||0; const m=wmOf(ex); return w<=0||!m?w:(m[5]?wBase(ex):0)+m[4]*w; }
+// partagé avec les amis : code de notation ("" = pas précisé) et poids à vide, à la suite de [total, reps, 1RM]
+const wShare=ex=>{ const m=wmOf(ex); return m?[S.wmode[ex],m[5]?wBase(ex):0]:["",0]; };
+// « 40 kg par côté · barre 20 » ; vide si l'ami a une version qui ne le partage pas encore
+function wNote(x,q){ if(!(x[0]>0)||x[3]===undefined) return ""; const m=WK[x[3]], b=+x[4]||0; if(!Array.isArray(m)) return q?"non précisé":"";
+  const w=(x[0]-b)/m[4]; return `${w!==x[0]&&w>0?fmt(w,2)+" kg ":""}${m[3]}${b?` · ${m[0]==="Barre"?"barre":"à vide"} ${fmt(b,2)}`:""}`; }
 const volTot=e=>e.sets.reduce((t,s)=>t+wTot(e.ex,num(s.w)||0)*(num(s.r)||0),0);
 // matériel deviné d'après le nom, le plus précis d'abord
 function wmGuess(ex){ const t=norm(ex);
