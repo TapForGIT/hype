@@ -531,7 +531,7 @@ html[data-th]:not([data-th=hype]) .cap.on:not(.hy){background:var(--tacc);color:
 /* sous-pages de Social dans un panneau (v2.66), même comportement que Réglages */
 #subp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1);box-shadow:-10px 0 40px rgba(0,0,0,.5)}
 #subp.on{transform:none}
-body:has(#subp:is([data-s^="ami:"],[data-s^="recomp:"]):not(.out)) #dock{opacity:0}   /* la page de derrière est aussi un panneau, sans barre ; opacity car le chrono force visibility:visible */
+body:has(#subp:is([data-s^="ami:"],[data-s^="cmp:"],[data-s^="recomp:"]):not(.out)) #dock{opacity:0}   /* la page de derrière est aussi un panneau, sans barre ; opacity car le chrono force visibility:visible */
 #subp.out{transform:translateX(100%);transition:transform .24s ease-in}
 #subp>div{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 30px)}
 
@@ -910,15 +910,14 @@ nav .npill{fill:#2D2D35;transition:fill .4s}
 #timer .hit{position:absolute;inset:0;width:100%}.open #timer .hit,.done #timer .hit{display:none}
 /* Se comparer à un ami */
 .cp-h{display:flex;align-items:center;justify-content:space-between;margin:-36px 40px 0}.cp-h .p{width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}.cp-h .p span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cp-h .s{text-align:center;font-weight:800;font-size:42px;letter-spacing:-.05em;line-height:1;white-space:nowrap}.cp-h .s i{font-style:normal;color:var(--muted);font-size:22px;margin:0 6px;vertical-align:6px;letter-spacing:0}.cp-h .s small{display:block;font-size:12.5px;letter-spacing:0;color:var(--muted);font-weight:600;margin-top:5px}
+.cp-tot{display:flex;justify-content:space-between;margin:14px 2px -34px}.cp-tot:not(:has(+.cp-rad)){margin-bottom:14px}.cp-tot div:last-child{text-align:right}.cp-tot b{display:block;font-size:34px;letter-spacing:-.04em;line-height:1.1}.cp-tot span{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--muted)}
 .cp-t{display:flex;margin:16px 0 14px;border-bottom:.5px solid var(--line)}.cp-t button{flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-.5px;padding:12px 0;color:var(--muted);font:inherit;font-weight:700;font-size:14.5px}.cp-t button.on{color:#fff;border-color:#fff}
 .cp-leg{display:flex;justify-content:center;gap:18px;font-size:12.5px;font-weight:700;margin:2px 0 8px}.cp-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .cp-note{font-size:12.5px;color:var(--muted);text-align:center;margin:0 2px 10px}.cp-old{font-size:13px;color:var(--muted);line-height:1.45;margin:14px 2px}
 .cp-rad{width:100%;display:block}.cp-rad text{font-size:12.5px;font-weight:700}.cp-poly polygon{fill-opacity:.15;stroke-width:2.2;stroke-linejoin:round;transform-origin:179px 128px}
-.cp-row{width:100%;display:grid;grid-template-columns:104px 1fr 56px 14px;gap:10px;align-items:center;min-height:46px;padding:8px 2px;background:none;border:0;border-bottom:.5px solid var(--line);color:#fff;font:inherit;font-size:14.5px;font-weight:700;text-align:left}.cp-row.on{border-color:transparent}.cp-row .pc{text-align:right;font-weight:800;white-space:nowrap}.cp-row svg{color:var(--muted);transition:transform .2s}.cp-row.on svg{transform:rotate(90deg)}
-.cp-row .ax{position:relative;height:6px;background:rgba(255,255,255,.07);border-radius:4px}.cp-row .ax i{position:absolute;top:0;bottom:0;border-radius:4px}.cp-row .ax:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#777784}
-.cp-det{padding:0 2px 8px;border-bottom:.5px solid var(--line)}.cp-det>div{padding:7px 0}.cp-det b{font-size:13px;font-weight:600;color:#ddd}.cp-det p{display:flex;justify-content:space-between;gap:10px;margin:2px 0 0;font-weight:800;font-size:15.5px}.cp-det p small{font-weight:600;font-size:12px;color:var(--muted)}.cp-det p.n{font-size:12px;font-weight:500;color:var(--muted)}
-.cp-h .lo,.cp-det .lo,.cp-vol .lo,.cp-act .lo{color:var(--muted)!important}
+.cp-row{width:100%;display:grid;grid-template-columns:1fr 58px 58px 14px;gap:8px;align-items:center;min-height:46px;padding:8px 2px;background:none;border:0;border-bottom:.5px solid var(--line);color:#fff;font:inherit;font-size:14.5px;font-weight:700;text-align:left}.cp-row.on{border-color:transparent}.cp-row .pc{text-align:right;font-weight:800;white-space:nowrap}.cp-row svg{color:var(--muted);transition:transform .2s}.cp-row.on svg{transform:rotate(90deg)}
+.cp-det{padding:0 2px 8px;border-bottom:.5px solid var(--line)}.cp-det>div{padding:7px 0}.cp-det b{font-size:13px;font-weight:600;color:#ddd}.cp-det p{display:flex;justify-content:space-between;gap:10px;margin:2px 0 0;font-weight:700;font-size:13.5px}
+.cp-vol .lo,.cp-act .lo{color:var(--muted)!important}
 .cp-map{width:min(60%,250px);margin:0 auto 10px;pointer-events:none}
 .cp-vol{display:grid;grid-template-columns:1fr 96px 1fr;gap:8px;align-items:center;min-height:40px;font-size:13.5px;font-weight:700;text-align:center}.cp-vol .b{display:flex;align-items:center;gap:8px;font-weight:800}.cp-vol .b.l{flex-direction:row-reverse}.cp-vol .b i{height:16px;border-radius:5px;min-width:3px}.cp-vol em{font-style:normal}
 .cp-act{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;padding:12px 2px;border-bottom:.5px solid var(--line);font-size:13.5px;color:var(--muted)}.cp-act b{font-size:21px;font-weight:800}.cp-act b:last-child{text-align:right}
@@ -1119,7 +1118,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.70";
+const APP_VERSION = "3.71";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1845,7 +1844,7 @@ function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.clas
 let PAGE_PREV="", PAGE_CUR="";
 // une page qu'on quitte revient à son état de départ quand on la rouvre (semaine actuelle, mois actuel, filtre « Tout »…)
 const PAGE_STATE={"programme/":["plk"],"seance/":["ssel","rsel","smode"],"progres/bilan":["bchart","bweek","bpage"],"progres/exos":["expg"],"progres/muscles":["mweek","mlist"],};
-function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"force",o:"",a:0}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
+function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"prog",o:"",a:0,p:"m3"}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
 function render(){
   PAGE_PREV=PAGE_CUR; PAGE_CUR=view+"/"+(sub[view]||({progres:"bilan"})[view]||"");
   if(PAGE_PREV&&PAGE_PREV!==PAGE_CUR) pageReset(PAGE_PREV);
@@ -3825,8 +3824,8 @@ function privSheet(){ if(!socOn()){ toast("Connecte-toi d'abord dans Social"); r
   L.el.addEventListener("redraw",draw); draw(); }
 function socPrivRow(){ return SL.uid?plusRow("lock","#4ADE80","Confidentialité",!SOC.prof?"":SOC.prof.share===false?"perfs masquées":SOC.prof.showLive===false?"séance masquée":"visible par mes amis","privSheet()"):""; }
 // Ce que voient les amis : séances du mois, records, dernière séance. Jamais le poids du corps ni les mensurations.
+const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
 function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(), rec={}; let mRec=0, lastRec=null;
-  const bestSet=sets=>{ let b=null,bp=-1; sets.forEach(s=>{ const w=num(s.w)||0, r=num(s.r)||0, p=w>0?w*(1+r/30):r; if(r>0&&p>bp){ bp=p; b={w,r}; } }); return b; };
   for(const ex in H){ let top=null; for(const x of H[ex]){ if(x.date.startsWith(ym)&&isProg(x.rec)) mRec++;
       if(!top||x.perf>top.perf) top=x; if(isProg(x.rec)&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w),r:b.r,date:x.date}; } }
     const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10,...wShare(ex)]; } }
@@ -3853,7 +3852,7 @@ const socStatsPush=()=>_fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?soc
 // À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
 async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
   const local=JSON.stringify(S), lh=hashStr(local);
-  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m||SL.sdue) socPushNow(true).catch(()=>{}); return; }
+  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m||SL.sdue||SL.sv!==APP_VERSION) socPushNow(true).then(()=>{ SL.sv=APP_VERSION; slSave(); }).catch(()=>{}); return; }   // sv : un champ partagé ajouté par une mise à jour part tout de suite
   if(m.dev===SL.dev||(SL.choice===me&&m.upd<=(SL.lastUp||0))){ SL.choice=me; slSave(); socPushNow(true).catch(()=>{}); return; } // c'est la sauvegarde de ce téléphone
   const d=new Date(m.upd), when=`${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${pad(d.getHours())} h ${pad(d.getMinutes())}`;
   delete SL.choice; slSave();
@@ -3882,7 +3881,8 @@ function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,up
   return {v:frNb(s.v),upd:frNb(s.upd),ym:frTx(s.ym),mSess:frNb(s.mSess),mRec:frNb(s.mRec),last:frDt(l.date)?{date:l.date,session:frTx(l.session)}:null,
     lastRec:frTx(r.ex)?{ex:r.ex,w:frNb(r.w),r:frNb(r.r),date:frDt(r.date)}:null, live:frNb(lv.start)?{session:frTx(lv.session),start:frNb(lv.start),end:frNb(lv.end)}:null,
     rec:map(s.rec,x=>{ x=Array.isArray(x)?x:[]; return [frNb(x[0]),frNb(x[1]),frNb(x[2]),...(x.length>3?wn(x.slice(3)):[])]; }), du:map(s.du,frNb),
-    mus:s.mus?Object.fromEntries(CMP_G.map(([k])=>[k,Math.max(0,frNb(frOb(s.mus)[k]))])):null, wk:s.wk?Object.fromEntries(Object.entries(map(s.wk,x=>Math.max(0,frNb(x)))).filter(x=>frDt(x[0]))):null,   // absents chez un ami resté sur une ancienne version
+    mus:s.mus?Object.fromEntries(CMP_G.map(([k])=>[k,Math.max(0,frNb(frOb(s.mus)[k]))])):null, wk:s.wk?Object.fromEntries(Object.entries(map(s.wk,x=>Math.max(0,frNb(x)))).filter(x=>frDt(x[0]))):null,
+    prg:s.prg?Object.fromEntries(PRG.map(([p])=>[p,map(frOb(s.prg)[p],x=>{ x=Array.isArray(x)?x:[]; return [CMP_G.some(g=>g[0]===x[0])?x[0]:"",...[1,2,3,4,5].map(i=>frNb(x[i]))]; })])):null,   // absents chez un ami resté sur une ancienne version
     acts:(Array.isArray(s.acts)?s.acts:[]).map(frOb).map(a=>({at:frNb(a.at),rx:rxOnly(map(a.rx,frNb)),...(a.t==="up"?{t:"up",ex:frTx(a.ex),a:frNb(a.a),b:frNb(a.b),n:Array.isArray(a.n)?wn(a.n):null}
       :{t:"sess",s:frTx(a.s),n:frNb(a.n),m:a.m==null?null:frNb(a.m),ton:frNb(a.ton)})}))}; }
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=1; return; } SOC.busy=true; const me=SOC.user.uid, rev=SOC.rev;
@@ -3996,7 +3996,7 @@ function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
    `<div class="row" style="gap:8px;margin-top:14px">${tile(cur?s.mSess:0,"séances ce mois")}${tile(cur?s.mRec:0,"progrès ce mois")}${tile(s.last?esc(s.last.session):"–",s.last?"dernière · "+relDay(s.last.date):"dernière séance")}</div>
    <button class="btn white block" style="margin-top:14px" onclick="go('plus','cmp:${esc(uid)}')">Se comparer</button>`);
 }
-/* ---------- Se comparer à un ami : force, volume et activité par groupe musculaire ---------- */
+/* ---------- Se comparer à un ami : progression, volume et activité par groupe musculaire ---------- */
 const CMP_G=[["pec","Pectoraux"],["dos","Dos"],["epa","Épaules"],["bic","Biceps, avant‑bras","Biceps"],["tri","Triceps"],["qua","Quadriceps"],["fes","Fessiers, ischios","Fessiers"],["mol","Mollets"],["abd","Abdos"]];
 const CMP_OF={"Poitrine":"pec","Dos":"dos","Trapèzes":"dos","Deltoïde antérieur":"epa","Deltoïde latéral":"epa","Deltoïde postérieur":"epa","Biceps":"bic","Avant-bras":"bic","Triceps":"tri","Quadriceps":"qua","Ischios":"fes","Fessiers":"fes","Adducteurs":"fes","Abducteurs":"fes","Mollets":"mol","Abdos":"abd"};
 const cmpKey=m=>CMP_OF[groupOf(m)]||"aut";
@@ -4005,32 +4005,46 @@ function cmpShare(log){ const ws=weekStart(todayStr()), first=log[0]&&weekStart(
   const L=W.length?W:[ws]; L.forEach(d=>{ const r=setsByMuscle(d); for(const m in r){ const k=cmpKey(m); if(k!=="aut") mus[k]=(mus[k]||0)+r[m]/L.length; } });
   for(const k in mus) mus[k]=Math.round(mus[k]);
   for(let k=0;k<5;k++) wk[addDays(ws,-7*k)]=0; log.forEach(s=>{ const d=weekStart(s.date); if(d in wk) wk[d]++; });
-  return {mus,wk}; }
-let CMP={t:"force",o:"",a:0};
-function cmpTab(t){ CMP={t,o:"",a:1}; render(); }
+  return {mus,wk,prg:cmpProg()}; }
+// progression par période : [code, nom, durée, jours observés au début et à la fin]
+const PRG=[["m1","1 mois",30,14],["m3","3 mois",91,28],["m6","6 mois",182,28],["a1","1 an",365,28]];
+// par exercice : [groupe, charge et reps de départ, charge et reps d'arrivée, % de 1RM estimée gagné] ; 2 premières séances de la période contre les 2 dernières, rien si l'un des deux bouts manque
+function cmpProg(){ const H=allHist(), t=todayStr(), out={};
+  PRG.forEach(([p,,d,w])=>{ const a0=addDays(t,-d), a1=addDays(a0,w), b0=addDays(t,-w), o=out[p]={};
+    for(const ex in H){ const k=cmpKey(exInfo(ex).muscle); if(k==="aut") continue;
+      const best=L=>L.map(x=>bestSet(x.sets)).filter(Boolean).map(b=>({w:wTot(ex,b.w),r:b.r})), A=best(H[ex].filter(x=>x.date>=a0&&x.date<=a1).slice(0,2)), B=best(H[ex].filter(x=>x.date>=b0).slice(-2));
+      if(!A.length||!B.length||new Set([...A,...B].map(x=>x.w>0)).size>1) continue;   // avec puis sans charge : pas comparable
+      const f=L=>L.reduce((s,x)=>s+(x.w>0?x.w*(1+x.r/30):x.r),0)/L.length, z=B[B.length-1];
+      o[ex]=[k,A[0].w,A[0].r,z.w,z.r,Math.round((f(B)/f(A)-1)*1000)/10]; } });
+  return out; }
+let CMP={t:"prog",o:"",a:0,p:"m3"};
+function cmpTab(t){ CMP={t,o:"",a:1,p:CMP.p}; render(); }
+function cmpPer(p){ CMP={t:"prog",o:CMP.o,a:1,p}; render(); }
 function cmpOpen(k){ CMP.o=CMP.o===k?"":k; render(); }
-// écart de force par groupe : moyenne des écarts de 1RM estimée sur les exercices en commun (moyenne géométrique : même résultat vu des deux côtés)
-function cmpForce(M,R){ const G={}; Object.keys(R).filter(ex=>M[ex]).forEach(ex=>{ const a=M[ex], b=R[ex], same=(a[0]>0)===(b[0]>0)&&a[2]>0&&b[2]>0, k=cmpKey(exInfo(ex).muscle);   // avec charge d'un côté, sans de l'autre : affiché mais pas comparé
-    (G[k]=G[k]||[]).push({ex,a,b,r:same?Math.log(a[2]/b[2]):null}); });
-  return [...CMP_G,["aut","Autres"]].map(([k,n,c])=>{ const L=G[k]||[], C=L.filter(x=>x.r!==null), r=C.length?C.reduce((t,x)=>t+x.r,0)/C.length:null, p=r===null?null:Math.round((Math.exp(Math.abs(r))-1)*100);
-    return {k,n,c:c||n,L,r,p,w:p===null?null:!p?2:r>0?0:1}; }); }   // w : 0 moi devant, 1 l'ami, 2 égalité
-function cmpRadar(N,A,B){ const R=100, cx=179, cy=128, pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/N.length; return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]; }, pg=f=>N.map((g,i)=>pt(i,f(g)).map(x=>x.toFixed(1)).join()).join(" ");
-  const v=r=>Math.exp(Math.min(0,r));   // à l'échelle : celui qui est devant touche le bord (100 %), l'autre est à sa vraie proportion
-  return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Force par groupe musculaire, toi et ton ami">${[.33,.66,1].map(k=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,.1)"/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
-    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.07)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" style="fill:${g.w===0?A:g.w===1?B:"#fff"}" text-anchor="${Math.abs(tx-cx)<12?"middle":tx>cx?"start":"end"}">${g.c}</text>`; }).join("")}
-    <g class="cp-poly"><polygon points="${pg(g=>v(-g.r))}" style="fill:${B};stroke:${B}"/><polygon points="${pg(g=>v(g.r))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
+// moyenne par groupe des exercices de chacun ; null = pas assez de séances sur la période
+const cmpAvg=L=>L.length?L.reduce((t,x)=>t+x,0)/L.length:null;
+function cmpGroups(M,R){ const g=(O,k)=>cmpAvg(Object.values(O).filter(x=>x[0]===k).map(x=>x[5]));
+  return CMP_G.map(([k,n,c])=>({k,n,c:c||n,a:g(M,k),b:g(R,k)})).filter(x=>x.a!==null||x.b!==null); }
+const cmpPc=v=>{ if(v===null) return "–"; v=Math.round(v); return `${v>0?"+":v<0?"−":""}${Math.abs(v)} %`; };
+// pointillés = 0 %, bord = meilleure progression des deux (5 % au moins, pour ne pas grossir de petits écarts) ; sous 0 %, la forme rentre dans les pointillés
+function cmpRadar(N,A,B,top){ const R=100, z=.25, cx=179, cy=128, pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/N.length; return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]; }, pg=f=>N.map((g,i)=>pt(i,f(g)).map(x=>x.toFixed(1)).join()).join(" ");
+  const v=x=>x>=0?z+(1-z)*x/top:Math.max(.04,z+z*x/top);
+  return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Progression par groupe musculaire, toi et ton ami">${[z,(1+z)/2,1].map((k,i)=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,${i?.1:.3})"${i?"":' stroke-dasharray="3 3"'}/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.07)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" fill="#fff" text-anchor="${Math.abs(tx-cx)<12?"middle":tx>cx?"start":"end"}">${g.c}</text>`; }).join("")}
+    <g class="cp-poly"><polygon points="${pg(g=>v(g.b))}" style="fill:${B};stroke:${B}"/><polygon points="${pg(g=>v(g.a))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
 function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid), s=f&&f.stats;
   if(!f||!s||s.hidden||!s.v){ if(SOC.friends===null) vAmi(uid); else go("plus",f?"ami:"+uid:"amis"); return; }
   const p=f.prof, nm=esc(p.name), me=socStats(), A="var(--c)", mc=getComputedStyle(v).getPropertyValue("--c").trim().toLowerCase(), B=AV_COLS.includes(p.color)&&p.color.toLowerCase()!==mc?p.color:"#fff", lo=x=>x?` class="lo"`:"";
-  const G=cmpForce(me.rec,s.rec||{}), K=G.filter(g=>g.k!=="aut"&&g.r!==null), na=K.filter(g=>g.w===0).length, nb=K.filter(g=>g.w===1).length;
   const leg=`<div class="cp-leg"><span><i style="background:${A}"></i>Toi</span><span><i style="background:${B}"></i>${nm}</span></div>`, note=t=>`<div class="cp-note">${t}</div>`, old=t=>`<div class="cp-old">${nm} n'a pas encore la dernière version de HYPE. ${t}</div>`;
   let h="";
-  if(CMP.t==="force"){ const L=G.filter(g=>g.L.length), mx=Math.max(10,...L.map(g=>g.p||0));
-    const val=(x,w,c,r)=>`<span${lo(!w)} style="${w?"color:"+c:""}${r?";text-align:right":""}">${x[0]>0?`${fmt(x[0],2)} kg <small>× ${x[1]}</small>`:`${x[1]} reps`}</span>`;
-    const det=g=>`<div class="cp-det">${g.L.map(x=>{ const n=wNote(x.a)||wNote(x.b); return `<div><b>${esc(x.ex)}</b><p>${val(x.a,x.r>=0&&x.r!==null,A)}${val(x.b,x.r<=0&&x.r!==null,B,1)}</p>${n?`<p class="n"><span>${wNote(x.a,1)}</span><span style="text-align:right">${wNote(x.b,1)}</span></p>`:""}</div>`; }).join("")}</div>`;
-    h=!L.length?note("Aucun exercice en commun pour l'instant."):(K.length>2?leg+cmpRadar(K,A,B):leg)+note("Écart moyen sur vos exercices en commun")+L.map(g=>{ const o=CMP.o===g.k;
-      return `<button class="cp-row${o?" on":""}" aria-expanded="${o}" onclick="cmpOpen('${g.k}')"><span>${g.n}</span><span class="ax">${g.p?`<i style="${g.w===0?"right":"left"}:50%;width:${Math.max(2,g.p/mx*50)}%;background:${g.w===0?A:B}"></i>`:""}</span><span class="pc" style="color:${g.w===0?A:g.w===1?B:"var(--muted)"}">${g.p===null?"–":g.p?`+${g.p} %`:"égalité"}</span>${ic("chevR")}</button>${o?det(g):""}`; }).join("")
-      +(()=>{ const no=G.filter(g=>!g.L.length&&g.k!=="aut"&&g.k!=="mol").map(g=>g.n.toLowerCase()); return no.length?`<div class="cp-old">Pas d'exercice en commun : ${no.join(" · ")}.</div>`:""; })(); }
+  if(CMP.t==="prog"){ if(!s.prg) h=old("Sa progression apparaîtra après la mise à jour.");
+    else { const M=me.prg[CMP.p], R=s.prg[CMP.p], G=cmpGroups(M,R), K=G.filter(g=>g.a!==null&&g.b!==null), top=Math.max(5,...K.flatMap(g=>[g.a,g.b])), tot=q=>cmpPc(cmpAvg(G.map(g=>g[q]).filter(x=>x!==null)));
+      const pv=(x,c,r)=>`<span style="color:${x?c:"var(--muted)"}${r?";text-align:right":""}">${!x?"–":x[1]>0?`${fmt(x[1],2)} × ${x[2]} → ${fmt(x[3],2)} × ${x[4]}`:`${x[2]} → ${x[4]} reps`}</span>`;
+      const det=k=>`<div class="cp-det">${[...new Set([...Object.keys(M),...Object.keys(R)])].map(ex=>[ex,...[M,R].map(O=>Object.hasOwn(O,ex)&&O[ex][0]===k?O[ex]:null)]).filter(x=>x[1]||x[2]).map(([ex,a,b])=>`<div><b>${esc(ex)}</b><p>${pv(a,A)}${pv(b,B,1)}</p></div>`).join("")}</div>`;
+      h=segHtml(PRG,CMP.p,"cmpPer")+(!G.length?`<div style="height:22px"></div>`+note("Pas encore assez de séances sur cette période."):
+        `<div class="cp-tot"><div><b style="color:${A}">${tot("a")}</b><span>Toi</span></div><div><b style="color:${B}">${tot("b")}</b><span>${nm}</span></div></div>`+(K.length>2?cmpRadar(K,A,B,top):"")
+        +note(`Force gagnée, chacun par rapport à lui-même${K.length>2?`<br>Pointillés : 0 % · bord : ${cmpPc(top)}`:""}`)
+        +G.map(g=>{ const o=CMP.o===g.k, c=(x,q)=>`<span class="pc" style="color:${x===null?"var(--muted)":q}">${cmpPc(x)}</span>`; return `<button class="cp-row${o?" on":""}" aria-expanded="${o}" onclick="cmpOpen('${g.k}')"><span>${g.n}</span>${c(g.a,A)}${c(g.b,B)}${ic("chevR")}</button>${o?det(g.k):""}`; }).join("")); } }
   else if(CMP.t==="volume"){ if(!s.mus) h=old("Ses séries par muscle apparaîtront dès qu'il l'aura ouverte.");
     else { const V=CMP_G.map(([k,n])=>({k,n,a:me.mus[k]||0,b:s.mus[k]||0})).filter(x=>x.a||x.b), mx=Math.max(1,...V.flatMap(x=>[x.a,x.b])), by=Object.fromEntries(V.map(x=>[x.k,x]));
       const col=m=>{ const x=by[cmpKey(MAP_ALIAS[m]||m)]; if(!x||x.a===x.b) return "#4A4A56"; return `color-mix(in srgb,${x.a>x.b?A:B} ${Math.round(45+55*Math.min(1,Math.abs(x.a-x.b)/8))}%,#2b2b36)`; };
@@ -4042,9 +4056,9 @@ function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
       (s.wk?`<div class="cp-wk">${W.map((d,i)=>`<div><div>${[[me.wk[d],A],[s.wk[d]||0,B]].map(([n,c])=>`<span style="color:${c}">${n}<i style="height:${Math.max(2,n/mx*80)}px;background:${c}"></i></span>`).join("")}</div><small>${i===3?"cette sem.":lab(d)}</small></div>`).join("")}</div>`:old("Ses semaines apparaîtront dès qu'il l'aura ouverte."))+
       `<div class="sp-sec">Dernière séance</div><div class="cp-last">${last(me.last)}${last(s.last,1)}</div>`; }
   const who=(q,n)=>`<div class="p">${avHtml(q,54)}<span>${n}</span></div>`;
-  v.innerHTML=backHead("ami:"+esc(uid),"")+`<div class="cp-h">${who(SOC.prof||SL.prof||{},"Toi")}<div class="s">${K.length?`<span style="color:${A}">${na}</span><i>–</i><span style="color:${B}">${nb}</span><small>muscles</small>`:`<i>contre</i>`}</div>${who(p,nm)}</div>
-   <div class="cp-t" role="tablist">${[["force","Force"],["volume","Volume"],["activite","Activité"]].map(([k,t])=>`<button role="tab" aria-selected="${k===CMP.t}" class="${k===CMP.t?"on":""}" onclick="cmpTab('${k}')">${t}</button>`).join("")}</div>${h}`;
-  if((PAGE_PREV!==PAGE_CUR||CMP.a)&&motionOK()){ drawIn(v.querySelectorAll(".cp-row .ax i,.cp-vol .b i"),600);
+  v.innerHTML=backHead("ami:"+esc(uid),"")+`<div class="cp-h">${who(SOC.prof||SL.prof||{},"Toi")}${who(p,nm)}</div>
+   <div class="cp-t" role="tablist">${[["prog","Progression"],["volume","Volume"],["activite","Activité"]].map(([k,t])=>`<button role="tab" aria-selected="${k===CMP.t}" class="${k===CMP.t?"on":""}" onclick="cmpTab('${k}')">${t}</button>`).join("")}</div>${h}`;
+  if((PAGE_PREV!==PAGE_CUR||CMP.a)&&motionOK()){ drawIn(v.querySelectorAll(".cp-vol .b i"),600);
     v.querySelectorAll(".cp-poly polygon").forEach(e=>e.animate([{transform:"scale(.2)",opacity:0},{transform:"none",opacity:1}],{duration:550,easing:"cubic-bezier(.2,.8,.2,1)"})); }
   CMP.a=0; }
 // personne affichée : un ami, sinon l'auteur d'une demande ou le résultat de la recherche (on peut les bloquer aussi)
