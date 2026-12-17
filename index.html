@@ -908,6 +908,22 @@ nav .npill{fill:#2D2D35;transition:fill .4s}
 .open #timer .m,.open #timer .p,.open #timer .s{opacity:1;transform:none;visibility:visible;transition:opacity .2s .25s,transform .4s cubic-bezier(.3,1.32,.42,1) .25s}
 #timer .m{left:8px;width:54px}#timer .p{left:66px;width:54px}#timer .s{right:8px;width:76px;background:var(--rest);color:#2A0716}
 #timer .hit{position:absolute;inset:0;width:100%}.open #timer .hit,.done #timer .hit{display:none}
+/* Se comparer à un ami */
+.cp-h{display:flex;align-items:center;justify-content:space-between;margin:-36px 40px 0}.cp-h .p{width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}.cp-h .p span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-h .s{text-align:center;font-weight:800;font-size:42px;letter-spacing:-.05em;line-height:1;white-space:nowrap}.cp-h .s i{font-style:normal;color:var(--muted);font-size:22px;margin:0 6px;vertical-align:6px;letter-spacing:0}.cp-h .s small{display:block;font-size:12.5px;letter-spacing:0;color:var(--muted);font-weight:600;margin-top:5px}
+.cp-t{display:flex;margin:16px 0 14px;border-bottom:.5px solid var(--line)}.cp-t button{flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-.5px;padding:12px 0;color:var(--muted);font:inherit;font-weight:700;font-size:14.5px}.cp-t button.on{color:#fff;border-color:#fff}
+.cp-leg{display:flex;justify-content:center;gap:18px;font-size:12.5px;font-weight:700;margin:2px 0 8px}.cp-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.cp-note{font-size:12.5px;color:var(--muted);text-align:center;margin:0 2px 10px}.cp-old{font-size:13px;color:var(--muted);line-height:1.45;margin:14px 2px}
+.cp-rad{width:100%;display:block}.cp-rad text{font-size:12.5px;font-weight:700}.cp-poly polygon{fill-opacity:.15;stroke-width:2.2;stroke-linejoin:round;transform-origin:179px 128px}
+.cp-row{width:100%;display:grid;grid-template-columns:104px 1fr 56px 14px;gap:10px;align-items:center;min-height:46px;padding:8px 2px;background:none;border:0;border-bottom:.5px solid var(--line);color:#fff;font:inherit;font-size:14.5px;font-weight:700;text-align:left}.cp-row.on{border-color:transparent}.cp-row .pc{text-align:right;font-weight:800;white-space:nowrap}.cp-row svg{color:var(--muted);transition:transform .2s}.cp-row.on svg{transform:rotate(90deg)}
+.cp-row .ax{position:relative;height:6px;background:rgba(255,255,255,.07);border-radius:4px}.cp-row .ax i{position:absolute;top:0;bottom:0;border-radius:4px}.cp-row .ax:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#777784}
+.cp-det{padding:0 2px 8px;border-bottom:.5px solid var(--line)}.cp-det>div{padding:7px 0}.cp-det b{font-size:13px;font-weight:600;color:#ddd}.cp-det p{display:flex;justify-content:space-between;gap:10px;margin:2px 0 0;font-weight:800;font-size:15.5px}.cp-det p small{font-weight:600;font-size:12px;color:var(--muted)}.cp-det p.n{font-size:12px;font-weight:500;color:var(--muted)}
+.cp-h .lo,.cp-det .lo,.cp-vol .lo,.cp-act .lo{color:var(--muted)!important}
+.cp-map{width:min(60%,250px);margin:0 auto 10px;pointer-events:none}
+.cp-vol{display:grid;grid-template-columns:1fr 96px 1fr;gap:8px;align-items:center;min-height:40px;font-size:13.5px;font-weight:700;text-align:center}.cp-vol .b{display:flex;align-items:center;gap:8px;font-weight:800}.cp-vol .b.l{flex-direction:row-reverse}.cp-vol .b i{height:16px;border-radius:5px;min-width:3px}.cp-vol em{font-style:normal}
+.cp-act{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;padding:12px 2px;border-bottom:.5px solid var(--line);font-size:13.5px;color:var(--muted)}.cp-act b{font-size:21px;font-weight:800}.cp-act b:last-child{text-align:right}
+.cp-wk{display:flex;justify-content:space-between;margin:14px 8px 0;text-align:center}.cp-wk>div>div{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:104px}.cp-wk span{font-weight:800;font-size:12px}.cp-wk i{display:block;width:22px;border-radius:6px;margin-top:4px}.cp-wk small{display:block;font-size:11px;color:var(--muted);margin-top:7px}
+.cp-last{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:15px;padding:0 2px}.cp-last small{display:block;font-weight:600;font-size:12.5px;color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -1103,7 +1119,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.67";
+const APP_VERSION = "3.68";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1829,7 +1845,7 @@ function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.clas
 let PAGE_PREV="", PAGE_CUR="";
 // une page qu'on quitte revient à son état de départ quand on la rouvre (semaine actuelle, mois actuel, filtre « Tout »…)
 const PAGE_STATE={"programme/":["plk"],"seance/":["ssel","rsel","smode"],"progres/bilan":["bchart","bweek","bpage"],"progres/exos":["expg"],"progres/muscles":["mweek","mlist"],};
-function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
+function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"force",o:"",a:0}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
 function render(){
   PAGE_PREV=PAGE_CUR; PAGE_CUR=view+"/"+(sub[view]||({progres:"bilan"})[view]||"");
   if(PAGE_PREV&&PAGE_PREV!==PAGE_CUR) pageReset(PAGE_PREV);
@@ -2598,12 +2614,12 @@ const MAPD={"sil": ["M 100 60 C 108.5 60 113.4 61 115.9 66 C 124.4 71 140.3 70 1
 const MAP_HEAD_F='<path d="M86 50 C88 58 87 63 80 68 C90 70 110 70 120 68 C113 63 112 58 114 50 Z" fill="#272732"/><path d="M100 7 C112 7 119 16 119 28 C119 35 118 40 116 45 C113 52 107 57 100 57 C93 57 87 52 84 45 C82 40 81 35 81 28 C81 16 88 7 100 7 Z" fill="#30303C"/><ellipse cx="81" cy="31" rx="3.2" ry="6" fill="#30303C"/><ellipse cx="119" cy="31" rx="3.2" ry="6" fill="#30303C"/><path d="M85 22 C87 12 93 8 100 8 C107 8 113 12 115 22 C110 17 105 16 100 16 C95 16 90 17 85 22 Z" fill="#3A3A47"/>';
 const MAP_HEAD_B='<path d="M86 50 C88 58 87 63 80 68 C90 70 110 70 120 68 C113 63 112 58 114 50 Z" fill="#272732"/><path d="M100 7 C112 7 119 16 119 28 C119 35 118 40 116 45 C113 52 107 56 100 56 C93 56 87 52 84 45 C82 40 81 35 81 28 C81 16 88 7 100 7 Z" fill="#30303C"/><ellipse cx="81" cy="31" rx="3.2" ry="6" fill="#30303C"/><ellipse cx="119" cy="31" rx="3.2" ry="6" fill="#30303C"/><path d="M83 30 C83 15 90 8 100 8 C110 8 117 15 117 30 C113 26 107 24 100 24 C93 24 87 26 83 30 Z" fill="#3A3A47"/>';
 const MAP_ALIAS={"Milieu du dos":"Dos"};
-function muscleMapSvg(cur,gs){
-  const colOf=m=>{ m=MAP_ALIAS[m]||m; const mem=MGROUPS[m]?groupMembers(m):(S.muscles.includes(m)?[m]:[]); if(!mem.length) return "#4A4A56"; const g=groupOf(mem[0]), s_=groupStatus(g,gs[g]||0); if(s_.k==="off") return s_.col; return mem.some(x=>(cur[x]||0)>0)?s_.col:"#8A8A98"; };
+function muscleMapSvg(cur,gs,col){   // col : couleur imposée par muscle (comparaison avec un ami)
+  const colOf=col||(m=>{ m=MAP_ALIAS[m]||m; const mem=MGROUPS[m]?groupMembers(m):(S.muscles.includes(m)?[m]:[]); if(!mem.length) return "#4A4A56"; const g=groupOf(mem[0]), s_=groupStatus(g,gs[g]||0); if(s_.k==="off") return s_.col; return mem.some(x=>(cur[x]||0)>0)?s_.col:"#8A8A98"; });
   const mir=' transform="translate(200,0) scale(-1,1)"';
   const fig=(list,dx,head)=>{ let s=`<g transform="translate(${dx},4)">`;
     for(const sd of ["",mir]) s+=`<g${sd}>`+MAPD.sil.map(d=>`<path d="${d}" fill="#272732"/>`).join("")+`</g>`;
-    for(const sd of ["",mir]) s+=`<g${sd}>`+list.map(([m,d,f])=>(m?`<path data-m="${esc(m)}" d="${d}" fill="${colOf(m)}" stroke="#07070C" stroke-width="1.1" stroke-linejoin="round" style="cursor:pointer"/>`:`<path d="${d}" fill="#383844" stroke="#07070C" stroke-width="1.1"/>`)+(f?`<path d="${f}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width=".9" stroke-linecap="round" pointer-events="none"/>`:"")).join("")+`</g>`;
+    for(const sd of ["",mir]) s+=`<g${sd}>`+list.map(([m,d,f])=>(m?`<path data-m="${esc(m)}" d="${d}" stroke="#07070C" stroke-width="1.1" stroke-linejoin="round" style="cursor:pointer;fill:${colOf(m)}"/>`:`<path d="${d}" fill="#383844" stroke="#07070C" stroke-width="1.1"/>`)+(f?`<path d="${f}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width=".9" stroke-linecap="round" pointer-events="none"/>`:"")).join("")+`</g>`;
     return s+head+"</g>"; };
   return `<svg id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos">${fig(MAPD.front,0,MAP_HEAD_F)+fig(MAPD.back,200,MAP_HEAD_B)}</svg>`;
 }
@@ -3655,6 +3671,7 @@ function vPlus(){
   if(s.startsWith("recomp")) return vRecomp(s.split(":")[1]||"");
   if(s==="amis") return vAmis();
   if(s.startsWith("ami:")) return vAmi(s.slice(4));
+  if(s.startsWith("cmp:")) return vCmp(s.slice(4));
   if(s.startsWith("duel:")) return vDuel(s.slice(5));
   const v=$("#view"), u=SOC.user;
   if(!SL.uid&&!u){ v.innerHTML=socHead()+lvlCard(null)+loginCard(); return; }
@@ -3815,7 +3832,7 @@ function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(
     const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10,...wShare(ex)]; } }
   const l=log[log.length-1];
   const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
-  return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live}; }
+  return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live, ...cmpShare(log)}; }
 // un ami est « en séance » si sa dernière mise à jour dit qu'il a une séance en cours (et date de moins de 3 h)
 const liveOf=f=>{ const s=f&&f.stats; return s&&!s.hidden&&s.live&&Date.now()-s.upd<3*3600e3?s.live:null; };
 
@@ -3865,6 +3882,7 @@ function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,up
   return {v:frNb(s.v),upd:frNb(s.upd),ym:frTx(s.ym),mSess:frNb(s.mSess),mRec:frNb(s.mRec),last:frDt(l.date)?{date:l.date,session:frTx(l.session)}:null,
     lastRec:frTx(r.ex)?{ex:r.ex,w:frNb(r.w),r:frNb(r.r),date:frDt(r.date)}:null, live:frNb(lv.start)?{session:frTx(lv.session),start:frNb(lv.start),end:frNb(lv.end)}:null,
     rec:map(s.rec,x=>{ x=Array.isArray(x)?x:[]; return [frNb(x[0]),frNb(x[1]),frNb(x[2]),...(x.length>3?wn(x.slice(3)):[])]; }), du:map(s.du,frNb),
+    mus:s.mus?Object.fromEntries(CMP_G.map(([k])=>[k,Math.max(0,frNb(frOb(s.mus)[k]))])):null, wk:s.wk?Object.fromEntries(Object.entries(map(s.wk,x=>Math.max(0,frNb(x)))).filter(x=>frDt(x[0]))):null,   // absents chez un ami resté sur une ancienne version
     acts:(Array.isArray(s.acts)?s.acts:[]).map(frOb).map(a=>({at:frNb(a.at),rx:rxOnly(map(a.rx,frNb)),...(a.t==="up"?{t:"up",ex:frTx(a.ex),a:frNb(a.a),b:frNb(a.b),n:Array.isArray(a.n)?wn(a.n):null}
       :{t:"sess",s:frTx(a.s),n:frNb(a.n),m:a.m==null?null:frNb(a.m),ton:frNb(a.ton)})}))}; }
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=1; return; } SOC.busy=true; const me=SOC.user.uid, rev=SOC.rev;
@@ -3969,23 +3987,66 @@ function shareMyCode(){ const p=SOC.prof, t=`Ajoute-moi sur HYPE : @${p.handle}\
 /* ---------- Fiche d'un ami ---------- */
 function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid);
   if(!f){ if(SOC.friends===null){ v.innerHTML=backHead("amis","")+`<div style="margin-top:20px">${frSkel(4)}</div>`; if(!SOC.loadErr) socLoadReq(); } else go("plus","amis"); return; }
-  const p=f.prof, s=f.stats||{}, ym=todayStr().slice(0,7), cur=s.ym===ym, mine=socStats().rec, d=f.since?new Date(f.since):null;
-  const common=Object.keys(s.rec||{}).filter(ex=>mine[ex]).sort((a,b)=>{ const ha=hist(a), hb=hist(b); return (hb.length?hb[hb.length-1].date:"").localeCompare(ha.length?ha[ha.length-1].date:""); });
+  const p=f.prof, s=f.stats||{}, ym=todayStr().slice(0,7), cur=s.ym===ym, d=f.since?new Date(f.since):null;
   const tile=(a,b)=>`<div class="gl" style="flex:1;padding:10px 6px;text-align:center;min-width:0"><div style="font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</div><div class="tiny muted">${b}</div></div>`;
   v.innerHTML=backHead("amis","",`<button class="ib" aria-label="Plus d'actions" onclick="friendMenu('${esc(uid)}')">${ic("dots")}</button>`)+`
    <div style="display:flex;flex-direction:column;align-items:center;margin-top:2px">${avHtml(p,72)}<div style="font-weight:800;font-size:24px;letter-spacing:-.02em;margin-top:8px">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}${d?` · ami depuis ${d.toLocaleDateString("fr-FR",{month:"long",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric"})}`:""}</div></div>`+
    (liveOf(f)?`<div class="gl" style="padding:12px 14px;margin-top:14px;display:flex;align-items:center;gap:10px;border-color:rgba(74,222,128,.4)"><span class="grow small"><b style="color:var(--good)">● En séance</b> · ${esc(liveOf(f).session)} · depuis ${Math.max(1,Math.round((Date.now()-liveOf(f).start)/60000))} min</span><button class="btn sm white" style="padding:8px 12px" onclick="motivSheet('${esc(uid)}')">Motiver 🔥</button></div>`:"")+
    (s.hidden||!s.v?`<div class="gl" style="padding:18px;margin-top:16px;text-align:center"><div class="small muted">${s.hidden?`${esc(p.name)} ne partage pas ses performances.`:`${esc(p.name)} n'a encore rien partagé.`}</div></div>`:
    `<div class="row" style="gap:8px;margin-top:14px">${tile(cur?s.mSess:0,"séances ce mois")}${tile(cur?s.mRec:0,"progrès ce mois")}${tile(s.last?esc(s.last.session):"–",s.last?"dernière · "+relDay(s.last.date):"dernière séance")}</div>
-   <div class="sec row between"><span>Records en commun</span><span class="tiny muted" style="font-weight:600;text-transform:none;letter-spacing:0"><b style="color:var(--c)">Toi</b> · <b style="color:${esc(AV_COLS.includes(p.color)?p.color:"#fff")}">${esc(p.name)}</b></span></div>`+
-   `<div class="tiny muted" style="margin:-4px 4px 8px">Poids total (barre ou machine comprise), avec en dessous ce que chacun note.</div>`+(!common.length?`<div class="gl" style="padding:16px;text-align:center"><div class="small muted">Aucun exercice en commun pour l'instant.</div></div>`:
-   `<div class="gl" style="overflow:hidden">${common.map((ex,i)=>{ const a=mine[ex], b=s.rec[ex], w=a[2]>b[2]?0:a[2]<b[2]?1:2, col=AV_COLS.includes(p.color)?p.color:"#fff", st=`font-size:12px;color:var(--gold)`;
-     const val=x=>x[0]>0?`${fmt(x[0],2)} kg <small style="font-weight:600">× ${x[1]}</small>`:`${x[1]} reps`;
-     const na=wNote(a,1), nb=wNote(b,1), nt=na||nb?`<div class="row tiny muted" style="gap:8px;align-items:flex-start;margin-top:3px;font-weight:500"><span style="flex:1">${na}</span><span style="flex:1;text-align:right">${nb}</span></div>`:"";
-     return `<div style="padding:11px 13px;${i?"border-top:.5px solid var(--line)":""}"><div class="small" style="font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ex)}</div>
-      <div class="row" style="gap:8px;align-items:center"><span class="num" style="flex:1;font-weight:800;color:${w===0?"var(--c)":"var(--muted)"}">${val(a)}${w===0?" "+ic("star",st):""}</span><span class="num" style="flex:1;text-align:right;font-weight:800;color:${w===1?col:"var(--muted)"}">${w===1?ic("star",st)+" ":""}${val(b)}</span></div>${nt}</div>`; }).join("")}</div>
-     <div class="tiny muted" style="text-align:center;margin-top:10px">Meilleure série de chaque exercice · même nom d'exercice</div>`));
+   <button class="btn white block" style="margin-top:14px" onclick="go('plus','cmp:${esc(uid)}')">Se comparer</button>`);
 }
+/* ---------- Se comparer à un ami : force, volume et activité par groupe musculaire ---------- */
+const CMP_G=[["pec","Pectoraux"],["dos","Dos"],["epa","Épaules"],["bic","Biceps, avant‑bras","Biceps"],["tri","Triceps"],["qua","Quadriceps"],["fes","Fessiers, ischios","Fessiers"],["mol","Mollets"],["abd","Abdos"]];
+const CMP_OF={"Poitrine":"pec","Dos":"dos","Trapèzes":"dos","Deltoïde antérieur":"epa","Deltoïde latéral":"epa","Deltoïde postérieur":"epa","Biceps":"bic","Avant-bras":"bic","Triceps":"tri","Quadriceps":"qua","Ischios":"fes","Fessiers":"fes","Adducteurs":"fes","Abducteurs":"fes","Mollets":"mol","Abdos":"abd"};
+const cmpKey=m=>CMP_OF[groupOf(m)]||"aut";
+// partagé avec les amis : séries par semaine et par groupe (moyenne des 4 dernières semaines complètes) et nombre de séances des 5 dernières semaines
+function cmpShare(log){ const ws=weekStart(todayStr()), first=log[0]&&weekStart(log[0].date), W=[1,2,3,4].map(k=>addDays(ws,-7*k)).filter(d=>first&&d>=first), mus={}, wk={};
+  const L=W.length?W:[ws]; L.forEach(d=>{ const r=setsByMuscle(d); for(const m in r){ const k=cmpKey(m); if(k!=="aut") mus[k]=(mus[k]||0)+r[m]/L.length; } });
+  for(const k in mus) mus[k]=Math.round(mus[k]);
+  for(let k=0;k<5;k++) wk[addDays(ws,-7*k)]=0; log.forEach(s=>{ const d=weekStart(s.date); if(d in wk) wk[d]++; });
+  return {mus,wk}; }
+let CMP={t:"force",o:"",a:0};
+function cmpTab(t){ CMP={t,o:"",a:1}; render(); }
+function cmpOpen(k){ CMP.o=CMP.o===k?"":k; render(); }
+// écart de force par groupe : moyenne des écarts de 1RM estimée sur les exercices en commun (moyenne géométrique : même résultat vu des deux côtés)
+function cmpForce(M,R){ const G={}; Object.keys(R).filter(ex=>M[ex]).forEach(ex=>{ const a=M[ex], b=R[ex], same=(a[0]>0)===(b[0]>0)&&a[2]>0&&b[2]>0, k=cmpKey(exInfo(ex).muscle);   // avec charge d'un côté, sans de l'autre : affiché mais pas comparé
+    (G[k]=G[k]||[]).push({ex,a,b,r:same?Math.log(a[2]/b[2]):null}); });
+  return [...CMP_G,["aut","Autres"]].map(([k,n,c])=>{ const L=G[k]||[], C=L.filter(x=>x.r!==null), r=C.length?C.reduce((t,x)=>t+x.r,0)/C.length:null, p=r===null?null:Math.round((Math.exp(Math.abs(r))-1)*100);
+    return {k,n,c:c||n,L,r,p,w:p===null?null:!p?2:r>0?0:1}; }); }   // w : 0 moi devant, 1 l'ami, 2 égalité
+function cmpRadar(N,A,B){ const R=100, cx=179, cy=128, pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/N.length; return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]; }, pg=f=>N.map((g,i)=>pt(i,f(g)).map(x=>x.toFixed(1)).join()).join(" ");
+  const v=r=>.95*Math.max(.15,1-(1-Math.exp(Math.min(0,r)))*2.6);   // celui qui est devant touche le bord ; l'écart est agrandi pour rester visible
+  return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Force par groupe musculaire, toi et ton ami">${[.33,.66,1].map(k=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,.1)"/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.07)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" style="fill:${g.w===0?A:g.w===1?B:"#fff"}" text-anchor="${Math.abs(tx-cx)<12?"middle":tx>cx?"start":"end"}">${g.c}</text>`; }).join("")}
+    <g class="cp-poly"><polygon points="${pg(g=>v(-g.r))}" style="fill:${B};stroke:${B}"/><polygon points="${pg(g=>v(g.r))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
+function vCmp(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid), s=f&&f.stats;
+  if(!f||!s||s.hidden||!s.v){ if(SOC.friends===null) vAmi(uid); else go("plus",f?"ami:"+uid:"amis"); return; }
+  const p=f.prof, nm=esc(p.name), me=socStats(), A="var(--c)", mc=getComputedStyle(v).getPropertyValue("--c").trim().toLowerCase(), B=AV_COLS.includes(p.color)&&p.color.toLowerCase()!==mc?p.color:"#fff", lo=x=>x?` class="lo"`:"";
+  const G=cmpForce(me.rec,s.rec||{}), K=G.filter(g=>g.k!=="aut"&&g.r!==null), na=K.filter(g=>g.w===0).length, nb=K.filter(g=>g.w===1).length;
+  const leg=`<div class="cp-leg"><span><i style="background:${A}"></i>Toi</span><span><i style="background:${B}"></i>${nm}</span></div>`, note=t=>`<div class="cp-note">${t}</div>`, old=t=>`<div class="cp-old">${nm} n'a pas encore la dernière version de HYPE. ${t}</div>`;
+  let h="";
+  if(CMP.t==="force"){ const L=G.filter(g=>g.L.length), mx=Math.max(10,...L.map(g=>g.p||0));
+    const val=(x,w,c,r)=>`<span${lo(!w)} style="${w?"color:"+c:""}${r?";text-align:right":""}">${x[0]>0?`${fmt(x[0],2)} kg <small>× ${x[1]}</small>`:`${x[1]} reps`}</span>`;
+    const det=g=>`<div class="cp-det">${g.L.map(x=>{ const n=wNote(x.a)||wNote(x.b); return `<div><b>${esc(x.ex)}</b><p>${val(x.a,x.r>=0&&x.r!==null,A)}${val(x.b,x.r<=0&&x.r!==null,B,1)}</p>${n?`<p class="n"><span>${wNote(x.a,1)}</span><span style="text-align:right">${wNote(x.b,1)}</span></p>`:""}</div>`; }).join("")}</div>`;
+    h=!L.length?note("Aucun exercice en commun pour l'instant."):(K.length>2?leg+cmpRadar(K,A,B):leg)+note("Écart moyen sur vos exercices en commun")+L.map(g=>{ const o=CMP.o===g.k;
+      return `<button class="cp-row${o?" on":""}" aria-expanded="${o}" onclick="cmpOpen('${g.k}')"><span>${g.n}</span><span class="ax">${g.p?`<i style="${g.w===0?"right":"left"}:50%;width:${Math.max(2,g.p/mx*50)}%;background:${g.w===0?A:B}"></i>`:""}</span><span class="pc" style="color:${g.w===0?A:g.w===1?B:"var(--muted)"}">${g.p===null?"–":g.p?`+${g.p} %`:"égalité"}</span>${ic("chevR")}</button>${o?det(g):""}`; }).join("")
+      +(()=>{ const no=G.filter(g=>!g.L.length&&g.k!=="aut"&&g.k!=="mol").map(g=>g.n.toLowerCase()); return no.length?`<div class="cp-old">Pas d'exercice en commun : ${no.join(" · ")}.</div>`:""; })(); }
+  else if(CMP.t==="volume"){ if(!s.mus) h=old("Ses séries par muscle apparaîtront dès qu'il l'aura ouverte.");
+    else { const V=CMP_G.map(([k,n])=>({k,n,a:me.mus[k]||0,b:s.mus[k]||0})).filter(x=>x.a||x.b), mx=Math.max(1,...V.flatMap(x=>[x.a,x.b])), by=Object.fromEntries(V.map(x=>[x.k,x]));
+      const col=m=>{ const x=by[cmpKey(MAP_ALIAS[m]||m)]; if(!x||x.a===x.b) return "#4A4A56"; return `color-mix(in srgb,${x.a>x.b?A:B} ${Math.round(45+55*Math.min(1,Math.abs(x.a-x.b)/8))}%,#2b2b36)`; };
+      const bar=(n,w,c,l)=>`<span class="b${l?" l":""}"><i style="width:${n/mx*76}%;background:${c};opacity:${w?1:.4}"></i><em${lo(!w)}>${n}</em></span>`;
+      h=leg+note("Séries par semaine, en moyenne sur 4 semaines")+`<div class="cp-map">${muscleMapSvg({},{},col).replace('id="mmap" ',"")}</div>`+V.map(x=>`<div class="cp-vol">${bar(x.a,x.a>=x.b,A,1)}<span>${x.n}</span>${bar(x.b,x.b>=x.a,B)}</div>`).join("")+(Date.now()-s.upd>8*864e5?`<div class="cp-old">Chiffres de ${nm} envoyés ${relDay(dstr(new Date(s.upd)))}.</div>`:""); } }
+  else { const cur=s.ym===me.ym, row=(a,t,b)=>`<div class="cp-act"><b${lo(a<b)} style="color:${A}">${a}</b><span>${t}</span><b${lo(b<a)} style="color:${B}">${b}</b></div>`, last=(l,r)=>`<span style="${r?"text-align:right":""}">${l?`${esc(l.session)}<small>${relDay(l.date)}</small>`:"–"}</span>`;
+    const W=Object.keys(me.wk).sort().slice(-4), mx=Math.max(1,...W.flatMap(d=>[me.wk[d],s.wk&&s.wk[d]||0])), lab=d=>toDate(d).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(".","");
+    h=row(me.mSess,"séances ce mois",cur?s.mSess:0)+row(me.mRec,"progrès ce mois",cur?s.mRec:0)+row(xpCompute().lvl,"niveau",p.lvl)+`<div class="sp-sec">Séances par semaine</div>`+
+      (s.wk?`<div class="cp-wk">${W.map((d,i)=>`<div><div>${[[me.wk[d],A],[s.wk[d]||0,B]].map(([n,c])=>`<span style="color:${c}">${n}<i style="height:${Math.max(2,n/mx*80)}px;background:${c}"></i></span>`).join("")}</div><small>${i===3?"cette sem.":lab(d)}</small></div>`).join("")}</div>`:old("Ses semaines apparaîtront dès qu'il l'aura ouverte."))+
+      `<div class="sp-sec">Dernière séance</div><div class="cp-last">${last(me.last)}${last(s.last,1)}</div>`; }
+  const who=(q,n)=>`<div class="p">${avHtml(q,54)}<span>${n}</span></div>`;
+  v.innerHTML=backHead("ami:"+esc(uid),"")+`<div class="cp-h">${who(SOC.prof||SL.prof||{},"Toi")}<div class="s">${K.length?`<span style="color:${A}">${na}</span><i>–</i><span style="color:${B}">${nb}</span><small>muscles</small>`:`<i>contre</i>`}</div>${who(p,nm)}</div>
+   <div class="cp-t" role="tablist">${[["force","Force"],["volume","Volume"],["activite","Activité"]].map(([k,t])=>`<button role="tab" aria-selected="${k===CMP.t}" class="${k===CMP.t?"on":""}" onclick="cmpTab('${k}')">${t}</button>`).join("")}</div>${h}`;
+  if((PAGE_PREV!==PAGE_CUR||CMP.a)&&motionOK()){ drawIn(v.querySelectorAll(".cp-row .ax i,.cp-vol .b i"),600);
+    v.querySelectorAll(".cp-poly polygon").forEach(e=>e.animate([{transform:"scale(.2)",opacity:0},{transform:"none",opacity:1}],{duration:550,easing:"cubic-bezier(.2,.8,.2,1)"})); }
+  CMP.a=0; }
 // personne affichée : un ami, sinon l'auteur d'une demande ou le résultat de la recherche (on peut les bloquer aussi)
 const isFriend=uid=>(SOC.friends||[]).some(x=>x.uid===uid);
 function persOf(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid), r=SOC.reqIn.find(x=>x.from===uid); return f||(r?{uid,prof:reqProf(r)}:_afU&&_afU.uid===uid?{uid,prof:_afU.p}:null); }
@@ -4166,7 +4227,7 @@ function backStep(){
   if($("#tuto")){ if(typeof TUTO!=="undefined"&&TUTO&&TUTO.first) return true; tutoClose(); return true; }
   if($("#wrap")){ wrapClose(); return true; }
   if(LAYERS.length){ tryClose(LAYERS[LAYERS.length-1]); return true; }
-  if(view==="plus"&&sub.plus){ go("plus",String(sub.plus).startsWith("ami:")?"amis":""); return true; }
+  if(view==="plus"&&sub.plus){ go("plus",subParent(sub.plus)||""); return true; }
   if(view!=="seance"){ goAnim("seance"); return true; }
   return false; }
 // Seulement hors iPhone/iPad : sur iOS, une entrée d'historique active le geste « glisser depuis le bord » de Safari (écran noir)
@@ -5469,9 +5530,9 @@ function wmSheet(ex,w){ let kit=(wmOf(ex)||[wmGuess(ex)])[0]; w=w>0?w:0;
    Niveau, Récompenses, Mes amis, fiche d'un ami, Duel s'ouvrent par-dessus la page d'où on vient,
    comme Réglages : en glissant vers la droite, on voit la page précédente derrière.
    ===================================================================== */
-const subParent=s=>{ s=String(s||""); if(s==="niveau"||s==="recomp"||s==="amis"||s.startsWith("duel:")) return ""; if(s.startsWith("ami:")) return "amis"; if(s.startsWith("recomp:")) return "recomp"; return null; };
+const subParent=s=>{ s=String(s||""); if(s==="niveau"||s==="recomp"||s==="amis"||s.startsWith("duel:")) return ""; if(s.startsWith("ami:")) return "amis"; if(s.startsWith("cmp:")) return "ami:"+s.slice(4); if(s.startsWith("recomp:")) return "recomp"; return null; };
 vPlus=(f=>function(){ const s=sub.plus||"", par=subParent(s);
-  if(par===null||!socOn()&&(s==="amis"||s.startsWith("ami:")||s.startsWith("duel:"))){ subpClose(); return f.apply(this,arguments); }
+  if(par===null||!socOn()&&(s==="amis"||s.startsWith("ami:")||s.startsWith("cmp:")||s.startsWith("duel:"))){ subpClose(); return f.apply(this,arguments); }
   sub.plus=par; try{ f.apply(this,arguments); } finally{ sub.plus=s; }            // la page de derrière
   subpShow(s,()=>f.apply(this,arguments)); })(vPlus);
 // panneau de sous-page par-dessus la page parente (Social, Programme) : fill() écrit dans #view, qui pointe alors dans le panneau
