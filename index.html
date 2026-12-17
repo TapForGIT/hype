@@ -1103,7 +1103,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.64";
+const APP_VERSION = "3.65";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3887,7 +3887,7 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
   const F=SOC.friends, I=SOC.reqIn, O=SOC.reqOut;
   v.innerHTML=backHead("","Mes amis",`<button class="ib" aria-label="Ajouter un ami" onclick="addFriendSheet()">${ic("plus")}</button>`)+
    (I.length?`<div class="sec">Demande${I.length>1?"s":""}</div>${I.map(r=>`<div class="gl" style="padding:11px 13px;display:flex;align-items:center;gap:11px;margin-bottom:8px">${avHtml(reqProf(r),38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(r.fromName)}</div><div class="tiny muted">@${esc(r.fromHandle)} veut t'ajouter</div></div>
-     <button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
+     <button class="ib sm" aria-label="Plus d'actions" style="color:var(--muted)" onclick="friendMenu('${esc(r.from)}')">${ic("dots")}</button><button class="ib sm" aria-label="Refuser" style="color:var(--muted)" onclick="reqAnswer('${esc(r.from)}',false)">${ic("x")}</button><button class="ib sm" aria-label="Accepter" style="background:var(--c);color:var(--on);border:0" onclick="reqAnswer('${esc(r.from)}',true)">${ic("check")}</button></div>`).join("")}`:"")+
    `<div class="sec">Amis${F?" · "+F.length:""}</div>`+
    (F===null?`<div class="gl" style="padding:6px 14px">${frSkel(3)}</div>`:!F.length?`<div class="gl" style="padding:18px;text-align:center"><div class="small muted">Pas encore d'amis.</div><button class="btn sm white" style="margin-top:10px" onclick="addFriendSheet()">${ic("plus")} Ajouter un ami</button></div>`:
    `<div class="gl" style="overflow:hidden">${F.map(f=>{ const r=f.stats&&!f.stats.hidden&&f.stats.lastRec;
@@ -3898,7 +3898,8 @@ function vAmis(){ const v=$("#view"); if(!socOn()){ go("plus",""); return; }
     <div class="tiny muted" style="margin-top:8px;line-height:1.45">Un compte bloqué ne peut pas t'envoyer de demande d'ami. Après déblocage, il faudra vous rajouter.</div>`:"");
 }
 async function reqAnswer(from,yes){ const me=SOC.user.uid, id=`${from}_${me}`, now=Date.now();
-  try{ await _fb.batch(yes?[{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]:[{p:"requests/"+id}]);
+  try{ if(yes) await _fb.del(`requests/${me}_${from}`).catch(()=>{});   // ma demande croisée : oubliée en base, elle laisserait l'autre revenir après un retrait (refus si elle n'existe pas : normal)
+    await _fb.batch(yes?[{p:`users/${me}/friends/${from}`,d:{since:now}},{p:`users/${from}/friends/${me}`,d:{since:now}},{p:"requests/"+id}]:[{p:"requests/"+id}]);
     toast(yes?"Ami ajouté":"Demande refusée"); if(yes){ socPushNow(true).catch(()=>{}); notify("acc",[from],"HYPE",`${SOC.prof.name} a accepté ta demande d'ami`); } }catch(e){ toast(socErr(e)); }
   SOC.loadedAt=0; socLoadReq(); }
 async function reqCancel(to){ try{ await _fb.del(`requests/${SOC.user.uid}_${to}`); }catch(e){ toast(socErr(e)); } SOC.loadedAt=0; socLoadReq(); }
@@ -3921,9 +3922,9 @@ async function afSearch(){ const q=($("#afQ").value||"").trim().toLowerCase().re
     if(!k){ r.innerHTML=msg("Personne avec ce pseudo. Vérifie l'orthographe."); return; }
     if(k.uid===me){ r.innerHTML=msg("C'est toi 🙂"); return; }
     const p=frProf(await _fb.get("users/"+k.uid)); if(!p){ r.innerHTML=msg("Ce compte n'a pas encore de profil."); return; }
-    _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid);
+    _afU={uid:k.uid,p}; const friend=(SOC.friends||[]).some(f=>f.uid===k.uid), sent=SOC.reqOut.some(x=>x.to===k.uid), got=SOC.reqIn.some(x=>x.from===k.uid), bl=(SOC.blocked||[]).some(x=>x.uid===k.uid);
     r.innerHTML=`<div class="gl" style="padding:11px 13px;margin-top:10px;display:flex;align-items:center;gap:11px">${avHtml(p,38)}<div class="grow" style="min-width:0"><div style="font-weight:700">${esc(p.name)}</div><div class="tiny muted">@${esc(p.handle)}</div></div>
-      ${friend?`<span class="tiny muted">Déjà ami</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="closeModal();reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
+      ${friend||bl?"":`<button class="ib sm" aria-label="Plus d'actions" style="color:var(--muted)" onclick="friendMenu('${esc(k.uid)}')">${ic("dots")}</button>`}${friend?`<span class="tiny muted">Déjà ami</span>`:bl?`<span class="tiny muted">Bloqué</span>`:sent?`<span class="tiny muted">Demande envoyée</span>`:got?`<button class="btn sm white" style="padding:8px 12px" onclick="closeModal();reqAnswer('${esc(k.uid)}',true)">Accepter</button>`:`<button class="btn sm white" id="afAdd" style="padding:8px 12px" onclick="afSend(this)">Ajouter</button>`}</div>`;
   }catch(e){ r.innerHTML=`<div class="small" style="color:var(--bad);padding:12px 4px">${esc(socErr(e))}</div>`; } }
 async function afSend(b){ const me=SOC.user.uid, p=SOC.prof, t=_afU; b.disabled=true;
   try{ await _fb.set(`requests/${me}_${t.uid}`,{from:me,to:t.uid,at:Date.now(),fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo||"",toHandle:t.p.handle});
@@ -3953,15 +3954,20 @@ function vAmi(uid){ const v=$("#view"), f=(SOC.friends||[]).find(x=>x.uid===uid)
       <div class="row" style="gap:8px;align-items:center"><span class="num" style="flex:1;font-weight:800;color:${w===0?"var(--c)":"var(--muted)"}">${val(a)}${w===0?" "+ic("star",st):""}</span><span class="num" style="flex:1;text-align:right;font-weight:800;color:${w===1?col:"var(--muted)"}">${w===1?ic("star",st)+" ":""}${val(b)}</span></div>${nt}</div>`; }).join("")}</div>
      <div class="tiny muted" style="text-align:center;margin-top:10px">Meilleure série de chaque exercice · même nom d'exercice</div>`));
 }
-function friendMenu(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid); if(!f) return;
+// personne affichée : un ami, sinon l'auteur d'une demande ou le résultat de la recherche (on peut les bloquer aussi)
+const isFriend=uid=>(SOC.friends||[]).some(x=>x.uid===uid);
+function persOf(uid){ const f=(SOC.friends||[]).find(x=>x.uid===uid), r=SOC.reqIn.find(x=>x.from===uid); return f||(r?{uid,prof:reqProf(r)}:_afU&&_afU.uid===uid?{uid,prof:_afU.p}:null); }
+function friendMenu(uid){ const f=persOf(uid); if(!f) return;
   openSheet(`<div class="row" style="gap:12px;align-items:center;margin:2px 2px 18px">${avHtml(f.prof,44)}<div style="min-width:0"><div style="font-weight:800;font-size:20px;letter-spacing:-.02em">${esc(f.prof.name)}</div><div class="tiny muted">@${esc(f.prof.handle||"")}</div></div></div><div class="gl" style="overflow:hidden">
-   <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',false)">${ic("x")}<span class="grow">Retirer de mes amis</span></button>
+   ${isFriend(uid)?`<button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',false)">${ic("x")}<span class="grow">Retirer de mes amis</span></button>`:""}
    <button class="mrow red" style="padding:12px" onclick="friendRemove('${esc(uid)}',true)">${ic("minus")}<span class="grow">Bloquer</span></button></div>
    <div class="tiny muted" style="margin-top:10px;line-height:1.45">Bloquer : il ne pourra plus t'envoyer de demande. Il n'est pas prévenu.</div>`); }
-async function friendRemove(uid,block){ const f=(SOC.friends||[]).find(x=>x.uid===uid), me=SOC.user.uid;
+async function friendRemove(uid,block){ const f=persOf(uid), me=SOC.user.uid;
   if(!await ask(`${block?"Bloquer":"Retirer"} ${f?f.prof.name:"cet ami"} ?`,block?"Cette personne ne pourra plus t'envoyer de demande. Elle n'est pas prévenue.":"Vous ne verrez plus vos activités.",block?"Bloquer":"Retirer")) return;
   try{ const ops=[{p:`users/${me}/friends/${uid}`},{p:`users/${uid}/friends/${me}`}]; if(block) ops.push({p:`users/${me}/blocked/${uid}`,d:{at:Date.now()}});
-    await _fb.batch(ops); closeModal(); SOC.friends=(SOC.friends||[]).filter(x=>x.uid!==uid); go("plus","amis"); toast(block?"Bloqué":"Ami retiré"); }catch(e){ toast(socErr(e)); } }
+    await _fb.batch(ops); await Promise.all([`${me}_${uid}`,`${uid}_${me}`].map(id=>_fb.del("requests/"+id).catch(()=>{})));   // demandes en cours, ou anciennes restées en base
+    closeModal(); if(SOC.friends) SOC.friends=SOC.friends.filter(x=>x.uid!==uid); SOC.reqIn=SOC.reqIn.filter(x=>x.from!==uid); SOC.reqOut=SOC.reqOut.filter(x=>x.to!==uid);
+    if(block) SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid).concat({uid,prof:f&&f.prof}); if(sub.plus==="amis") render(); else go("plus","amis"); toast(block?"Bloqué":"Ami retiré"); }catch(e){ toast(socErr(e)); } }
 
 /* ---------- Compte (dans Réglages) ---------- */
 function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
