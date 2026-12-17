@@ -809,10 +809,11 @@ html[data-th]:not([data-th=hype]) .x3 .cap.on small,html[data-th]:not([data-th=h
 /* v3.18 accueil Social épuré : amis en séance à part (vert), duels en lignes, fil sans cadres groupé par jour */
 .sp-sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 2px 8px;font-size:15px;font-weight:800}
 .sp-sec small,.sp-sec button{font-size:12.5px;color:var(--muted);font-weight:700;background:none;border:0;font-family:inherit}.sp-sec button{color:#fff}
-.sp-fr{display:flex;gap:10px;margin-top:10px}
-.sp-fr button{flex:1;display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:18px;background:var(--tile);border:.5px solid var(--tb);color:#fff;font:inherit;text-align:left;min-width:0}
-.sp-fr b{display:block;font-size:15px}.sp-fr span.s{font-size:12px;color:var(--muted)}.sp-fr svg{color:var(--c);flex:none}
-.sp-fr .bdg{margin-left:auto;background:var(--rest);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px}
+.sp-fr{display:flex;align-items:center;gap:10px;margin:14px 2px 0}
+.sp-fr .l{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:12px;padding:0;background:none;border:0;color:#fff;font:inherit;text-align:left}.sp-fr .l>svg{color:var(--c);font-size:22px;flex:none}
+.sp-fr .st{display:flex;flex:none}.sp-fr .st>span{border-radius:50%;background:var(--bg);box-shadow:0 0 0 2.5px var(--bg)}.sp-fr .st>span+span{margin-left:-10px}
+.sp-fr b{display:block;font-size:15.5px}.sp-fr .s{font-size:12.5px;color:var(--muted)}.sp-fr .s.rq{color:var(--rest);font-weight:800}
+.sp-fr .ib{width:40px;height:40px}
 .sp-live{border-radius:22px;padding:14px;background:linear-gradient(180deg,rgba(74,222,128,.13),rgba(74,222,128,.05));border:1px solid rgba(74,222,128,.28)}
 .sp-live .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--good)}
 .sp-live .h i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px rgba(74,222,128,.2)}
@@ -1097,7 +1098,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.61";
+const APP_VERSION = "3.62";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3650,21 +3651,22 @@ function vPlus(){
   if(!u.emailVerified){ v.innerHTML=socHead()+verifyCard(u); return; }
   if(!SOC.prof){ v.innerHTML=socHead()+`<div class="gl" style="padding:18px;margin-top:12px;text-align:center"><div style="font-weight:800">Crée ton profil</div><div class="small muted" style="margin:4px 0 12px">Choisis ton prénom, ton pseudo et ta photo</div><button class="btn white" onclick="profileSheet(true)">Créer mon profil</button></div>`; return; }
   if(Date.now()-SOC.loadedAt>60000&&Date.now()-(SOC.loadErr||0)>15000) socLoadReq();   // après un échec, on attend 15 s (sinon le rendu relance en boucle)
-  const p=SOC.prof, nr=SOC.reqIn.length;
+  const p=SOC.prof;
   socProfSync();
   v.innerHTML=socHead()+lvlCard(p,syncTxt())+`
-   <div class="sp-fr"><button class="tap" onclick="go('plus','amis')">${ic("users")}<div><b>Mes amis</b>${nfHtml()}</div>${nr?`<span class="bdg" aria-label="${nr} demande${nr>1?"s":""}">${nr}</span>`:""}</button>
-    <button class="tap" onclick="addFriendSheet()">${ic("plus")}<div><b>Ajouter</b><span class="s">par pseudo</span></div></button></div>
+   ${frRow()}
    ${liveHtml()}${duelsHtml()}${pushCard()}${feedHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div><div style="height:24px"></div>`;
   const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
 }
 // chargement : même mise en page que la page finale, avec ce qu'on connaît déjà (profil, niveau, nombre d'amis), le reste en squelette
 const syncTxt=()=>SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"";
-const nfHtml=()=>{ const F=SOC.friends||SL.friends; return F?`<span class="s">${F.length} ami${F.length>1?"s":""}</span>`:`<i class="sk" style="width:52px;height:10px;margin-top:5px"></i>`; };
+// ligne « 4 amis » : avatars (ceux en séance d'abord, sans cadre : trop petits), demandes en attente, bouton + ; off = version non cliquable du chargement
+const frRow=off=>{ const F=SOC.friends||SL.friends, nr=SOC.reqIn.length, t=off?` tabindex="-1"`:"", A=F?[...F].sort((a,b)=>!!liveOf(b)-!!liveOf(a)).slice(0,3):[];
+  return `<div class="sp-fr"><button class="l tap"${t} onclick="${F&&!F.length&&!nr?"addFriendSheet()":"go('plus','amis')"}">${A.length?`<span class="st">${A.map(f=>`<span>${avHtml0(f.prof,34)}</span>`).join("")}</span>`:ic("users")}<span class="t"><b>${!F?"Mes amis":F.length?`${F.length} ami${F.length>1?"s":""}`:"Pas encore d'amis"}</b>${nr?`<span class="s rq">${nr} demande${nr>1?"s":""} à voir</span>`:F?`<span class="s">${F.length?"Voir la liste":"Ajoute-les par pseudo"}</span>`:`<i class="sk" style="width:72px;height:10px;margin-top:5px"></i>`}</span></button><button class="ib"${t} aria-label="Ajouter un ami" onclick="addFriendSheet()">${ic("plus")}</button></div>`; };
 const frSkel=n=>SOC.loadErr?`<div class="small muted" style="text-align:center;padding:16px 6px">Impossible de charger tes amis.<br><button class="btn sm" style="margin-top:10px" onclick="SOC.loadErr=0;socLoadReq();render()">Réessayer</button></div>`:`<div role="status" aria-label="Chargement">${skelRows(n,true)}</div>`;
 function socSkel(){ const p=SOC.prof; return socHead()+`<div style="pointer-events:none">${p?lvlCard(p,syncTxt()):`<div class="gl" style="padding:6px 15px;margin-top:12px">${skelRows(1,true)}<i class="sk" style="height:8px;margin:4px 0 14px"></i></div>`}
-   <div class="sp-fr"><button tabindex="-1">${ic("users")}<div><b>Mes amis</b>${nfHtml()}</div></button><button tabindex="-1">${ic("plus")}<div><b>Ajouter</b><span class="s">par pseudo</span></div></button></div>
+   ${frRow(true)}
    ${p?duelsHtml():""}<div class="sp-sec">Activité</div>${frSkel(4)}</div>`; }
 function loginCard(){ return `<div class="gl" style="padding:22px 18px;margin-top:14px;text-align:center">
   <div style="display:flex;justify-content:center;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:50%;background:rgba(94,230,255,.13);color:#5EE6FF;display:flex;align-items:center;justify-content:center;font-size:30px">${ic("users")}</span></div>
