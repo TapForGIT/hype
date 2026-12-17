@@ -1119,7 +1119,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.68";
+const APP_VERSION = "3.69";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4015,7 +4015,7 @@ function cmpForce(M,R){ const G={}; Object.keys(R).filter(ex=>M[ex]).forEach(ex=
   return [...CMP_G,["aut","Autres"]].map(([k,n,c])=>{ const L=G[k]||[], C=L.filter(x=>x.r!==null), r=C.length?C.reduce((t,x)=>t+x.r,0)/C.length:null, p=r===null?null:Math.round((Math.exp(Math.abs(r))-1)*100);
     return {k,n,c:c||n,L,r,p,w:p===null?null:!p?2:r>0?0:1}; }); }   // w : 0 moi devant, 1 l'ami, 2 égalité
 function cmpRadar(N,A,B){ const R=100, cx=179, cy=128, pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/N.length; return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]; }, pg=f=>N.map((g,i)=>pt(i,f(g)).map(x=>x.toFixed(1)).join()).join(" ");
-  const v=r=>.95*Math.max(.15,1-(1-Math.exp(Math.min(0,r)))*2.6);   // celui qui est devant touche le bord ; l'écart est agrandi pour rester visible
+  const v=r=>Math.exp(Math.min(0,r));   // à l'échelle : celui qui est devant touche le bord (100 %), l'autre est à sa vraie proportion
   return `<svg class="cp-rad" viewBox="0 0 358 252" role="img" aria-label="Force par groupe musculaire, toi et ton ami">${[.33,.66,1].map(k=>`<polygon points="${pg(()=>k)}" fill="none" stroke="rgba(255,255,255,.1)"/>`).join("")}${N.map((g,i)=>{ const [x,y]=pt(i,1), [tx,ty]=pt(i,1.12);
     return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.07)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" style="fill:${g.w===0?A:g.w===1?B:"#fff"}" text-anchor="${Math.abs(tx-cx)<12?"middle":tx>cx?"start":"end"}">${g.c}</text>`; }).join("")}
     <g class="cp-poly"><polygon points="${pg(g=>v(-g.r))}" style="fill:${B};stroke:${B}"/><polygon points="${pg(g=>v(g.r))}" style="fill:${A};stroke:${A}"/></g></svg>`; }
