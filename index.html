@@ -1118,7 +1118,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.72";
+const APP_VERSION = "3.73";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -4022,10 +4022,13 @@ function cmpShare(log){ const ws=weekStart(todayStr()), first=log[0]&&weekStart(
 // progression par période : [code, nom, durée, jours observés au début et à la fin]
 const PRG=[["m1","1 mois",30,14],["m3","3 mois",91,28],["m6","6 mois",182,28],["a1","1 an",365,28]];
 // par exercice : [groupe, charge et reps de départ, charge et reps d'arrivée, % de 1RM estimée gagné] ; 2 premières séances de la période contre les 2 dernières, rien si l'un des deux bouts manque
+// meilleure série d'une séance sans les essais isolés : la charge doit servir au moins 2 fois, dans la séance ou celles juste avant et après. La toute dernière séance compte telle quelle (progrès pas encore confirmé) ; si aucune charge n'est répétée, la meilleure série
+function cmpBest(L,i){ const ok=L[i].sets.filter(s=>num(s.r)>0), n=w=>[i-1,i,i+1].reduce((t,j)=>t+(L[j]?L[j].sets.filter(s=>num(s.r)>0&&(num(s.w)||0)===w).length:0),0), K=i===L.length-1?ok:ok.filter(s=>n(num(s.w)||0)>1);
+  return bestSet(K.length?K:ok); }
 function cmpProg(){ const H=allHist(), t=todayStr(), out={};
   PRG.forEach(([p,,d,w])=>{ const a0=addDays(t,-d), a1=addDays(a0,w), b0=addDays(t,-w), o=out[p]={};
     for(const ex in H){ const k=cmpKey(exInfo(ex).muscle); if(k==="aut") continue;
-      const best=L=>L.map(x=>bestSet(x.sets)).filter(Boolean).map(b=>({w:wTot(ex,b.w),r:b.r})), A=best(H[ex].filter(x=>x.date>=a0&&x.date<=a1).slice(0,2)), B=best(H[ex].filter(x=>x.date>=b0).slice(-2));
+      const best=L=>L.map(x=>cmpBest(H[ex],H[ex].indexOf(x))).filter(Boolean).map(b=>({w:wTot(ex,b.w),r:b.r})), A=best(H[ex].filter(x=>x.date>=a0&&x.date<=a1).slice(0,2)), B=best(H[ex].filter(x=>x.date>=b0).slice(-2));
       if(!A.length||!B.length||new Set([...A,...B].map(x=>x.w>0)).size>1) continue;   // avec puis sans charge : pas comparable
       const f=L=>L.reduce((s,x)=>s+(x.w>0?x.w*(1+x.r/30):x.r),0)/L.length, z=B[B.length-1];
       o[ex]=[k,A[0].w,A[0].r,z.w,z.r,Math.round((f(B)/f(A)-1)*1000)/10]; } });
