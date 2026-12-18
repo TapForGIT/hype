@@ -1119,7 +1119,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.79";
+const APP_VERSION = "3.80";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2958,8 +2958,8 @@ function vReglages(){
       ${plusRow("play","#fff","Tutoriel","","tutoOpen(false)")}
       ${plusRow("help","#fff","Aide","","aideSheet()")}</div>
     ${typeof socAccountHtml==="function"?socAccountHtml():""}
-    <div class="tiny muted" style="text-align:center;margin-top:14px">HYPE · version ${APP_VERSION} · ${typeof socOn==="function"&&socOn()?"données sur ce téléphone et sauvegardées dans ton compte":"données sur ce téléphone uniquement"}</div>
-    <div class="tiny muted" style="text-align:center;margin-top:8px">Corps 3D (modifié) : <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:inherit">human-muscle-rig</a> © 2026 Robin Neubauer, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>. Adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:inherit">BodyParts3D</a>, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</div>`;
+    <div style="text-align:center;margin-top:26px"><div style="font-weight:800;font-size:17px;letter-spacing:-.01em">HYPE <span style="color:var(--muted);font-weight:600">${APP_VERSION}</span></div><div class="tiny muted" style="margin-top:3px">${typeof socOn==="function"&&socOn()?"données sur ce téléphone et sauvegardées dans ton compte":"données sur ce téléphone uniquement"}</div></div>
+    <div style="font-size:11px;line-height:1.45;color:var(--muted);opacity:.6;text-align:center;margin-top:10px">Corps 3D (modifié) : <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:inherit">human-muscle-rig</a> © 2026 Robin Neubauer, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>. Adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:inherit">BodyParts3D</a>, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</div>`;
 }
 const plusRow=(i,col,label,val,fn)=>`<button class="mrow" style="padding:12px" onclick="${fn}"><span class="pri">${ic(i,col==="#FF6B6B"?"color:var(--bad)":"")}</span><span class="grow">${label}</span><span class="small muted" style="font-weight:500">${val}</span>${ic("chevR","color:var(--muted)")}</button>`;
 /* Mesures du corps : carrousel dans Progrès › Bilan, détail par mesure */
