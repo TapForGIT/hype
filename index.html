@@ -1118,7 +1118,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.75";
+const APP_VERSION = "3.76";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1844,7 +1844,7 @@ function navHover(j){ $("#nav").querySelectorAll("button").forEach((b,k)=>b.clas
 let PAGE_PREV="", PAGE_CUR="";
 // une page qu'on quitte revient à son état de départ quand on la rouvre (semaine actuelle, mois actuel, filtre « Tout »…)
 const PAGE_STATE={"programme/":["plk"],"seance/":["ssel","rsel","smode"],"progres/bilan":["bchart","bweek","bpage"],"progres/exos":["expg"],"progres/graph":["gper","gopen"],"progres/muscles":["mweek","mlist"],};
-function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"prog",o:"",a:0,p:"m3"}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
+function pageReset(p){ (PAGE_STATE[p]||[]).forEach(k=>delete sub[k]); if(p==="histo/") calM=null; if(p.startsWith("plus/cmp:")) CMP={t:"prog",o:"",a:0,p:"m1"}; } // page affichée (onglet + sous-onglet) : savoir si on vient d'y arriver
 function render(){
   PAGE_PREV=PAGE_CUR; PAGE_CUR=view+"/"+(sub[view]||({progres:"bilan"})[view]||"");
   if(PAGE_PREV&&PAGE_PREV!==PAGE_CUR) pageReset(PAGE_PREV);
@@ -2436,7 +2436,7 @@ function progMenu(btn){ const b=btn.getBoundingClientRect(), go_=v=>`closeModal(
 // Graphique : ma progression de force par muscle et par période, même calcul que « Se comparer » (cmpProg, app5.js)
 function gPer(p){ sub.gper=p; sub.ganim=1; render(); }
 function gOpen(k){ sub.gopen=sub.gopen===k?"":k; render(); }
-function vGraph(){ const p=sub.gper||"m3", M=cmpProg()[p], G=cmpGroups(M,{}), top=Math.max(5,...G.map(g=>g.a)), C="var(--gold)", note=t=>`<div class="cp-note">${t}</div>`;
+function vGraph(){ const p=sub.gper||"m1", M=cmpProg()[p], G=cmpGroups(M,{}), top=Math.max(5,...G.map(g=>g.a)), C="var(--gold)", note=t=>`<div class="cp-note">${t}</div>`;
   $("#pv").innerHTML=segHtml(PRG,p,"gPer")+(!G.length?`<div style="height:22px"></div>`+note("Pas encore assez de séances sur cette période."):
     `<div class="cp-tot"><div><b style="color:${C}">${cmpPc(cmpAvg(G.map(g=>g.a)))}</b><span>en ${PRG.find(x=>x[0]===p)[1]}</span></div></div>`+(G.length>2?cmpRadar(G,C,"",top):"")
     +note("Force gagnée par muscle<br>"+(G.length>2?`Pointillés : 0 % · bord : ${cmpPc(top)}`:"Le radar apparaît à partir de 3 muscles mesurés"))
@@ -4021,19 +4021,19 @@ function cmpShare(log){ const ws=weekStart(todayStr()), first=log[0]&&weekStart(
   return {mus,wk,prg:cmpProg()}; }
 // progression par période : [code, nom, durée, jours observés au début et à la fin]
 const PRG=[["m1","1 mois",30,14],["m3","3 mois",91,28],["m6","6 mois",182,28],["a1","1 an",365,28]];
-// par exercice : [groupe, charge et reps de départ, charge et reps d'arrivée, % de 1RM estimée gagné] ; 2 premières séances de la période contre les 2 dernières, rien si l'un des deux bouts manque
+// par exercice : [groupe, charge et reps de départ, charge et reps d'arrivée, % de 1RM estimée gagné] ; 2 premières séances de la période (les plus anciennes si l'exercice est plus récent ; 2 séances au moins) contre les 2 dernières, rien si l'un des deux bouts manque
 // meilleure série d'une séance sans les essais isolés : la charge doit servir au moins 2 fois, dans la séance ou celles juste avant et après. La toute dernière séance compte telle quelle (progrès pas encore confirmé) ; si aucune charge n'est répétée, la meilleure série
 function cmpBest(L,i){ const ok=L[i].sets.filter(s=>num(s.r)>0), n=w=>[i-1,i,i+1].reduce((t,j)=>t+(L[j]?L[j].sets.filter(s=>num(s.r)>0&&(num(s.w)||0)===w).length:0),0), K=i===L.length-1?ok:ok.filter(s=>n(num(s.w)||0)>1);
   return bestSet(K.length?K:ok); }
 function cmpProg(){ const H=allHist(), t=todayStr(), out={};
-  PRG.forEach(([p,,d,w])=>{ const a0=addDays(t,-d), a1=addDays(a0,w), b0=addDays(t,-w), o=out[p]={};
+  PRG.forEach(([p,,d,w])=>{ const a0=addDays(t,-d), b0=addDays(t,-w), o=out[p]={};
     for(const ex in H){ const k=cmpKey(exInfo(ex).muscle); if(k==="aut") continue;
-      const best=L=>L.map(x=>cmpBest(H[ex],H[ex].indexOf(x))).filter(Boolean).map(b=>({w:wTot(ex,b.w),r:b.r})), A=best(H[ex].filter(x=>x.date>=a0&&x.date<=a1).slice(0,2)), B=best(H[ex].filter(x=>x.date>=b0).slice(-2));
-      if(!A.length||!B.length||new Set([...A,...B].map(x=>x.w>0)).size>1) continue;   // avec puis sans charge : pas comparable
+      const best=L=>L.map(x=>cmpBest(H[ex],H[ex].indexOf(x))).filter(Boolean).map(b=>({w:wTot(ex,b.w),r:b.r})), P=H[ex].filter(x=>x.date>=a0), A=best(P.slice(0,2)), B=best(H[ex].filter(x=>x.date>=b0).slice(-2));
+      if(P.length<2||!A.length||!B.length||new Set([...A,...B].map(x=>x.w>0)).size>1) continue;   // avec puis sans charge : pas comparable
       const f=L=>L.reduce((s,x)=>s+(x.w>0?x.w*(1+x.r/30):x.r),0)/L.length, z=B[B.length-1];
       o[ex]=[k,A[0].w,A[0].r,z.w,z.r,Math.round((f(B)/f(A)-1)*1000)/10]; } });
   return out; }
-let CMP={t:"prog",o:"",a:0,p:"m3"};
+let CMP={t:"prog",o:"",a:0,p:"m1"};
 function cmpTab(t){ CMP={t,o:"",a:1,p:CMP.p}; render(); }
 function cmpPer(p){ CMP={t:"prog",o:CMP.o,a:1,p}; render(); }
 function cmpOpen(k){ CMP.o=CMP.o===k?"":k; render(); }
@@ -4147,7 +4147,7 @@ async function sendBg(write, push, done){ if(navigator.onLine===false){ toast("P
   finally{ clearTimeout(slow); } }
 function pingSend(){ const D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return;
   sendBg(me=>_fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:myName(),sets:D.sets,mins:D.mins,end:D.end}}))),
-    ()=>notify("ping",to,myName(),`Il me reste ${D.sets} série${D.sets>1?"s":""} · fini vers ${hhmm(D.end)}`), to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
+    ()=>notify("ping",to,myName(),`a encore ${D.sets} série${D.sets>1?"s":""} · fini vers ${hhmm(D.end)}`), to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
 function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
   return `<div class="sec">Pings reçus</div>${P.slice(0,5).map(x=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), name=esc(f?f.prof.name:x.name);
     const box=(inner,past)=>`<div class="gl" style="padding:13px 14px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;${nw?"border-color:rgba(94,230,255,.5);background:rgba(94,230,255,.08)":past?"opacity:.55":""}">${avHtml(f?f.prof:{name:x.name},40)}
@@ -4181,7 +4181,7 @@ function motivAdd(){ const i=$("#mvNew"), t=(i&&i.value||"").replace(/\s+/g," ")
   const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
 async function motivDel(i){ if(!await ask("Supprimer la phrase ?",(S.motivPerso||[])[i],"Supprimer")) return; (S.motivPerso||[]).splice(i,1); save(); const m=document.querySelector(".modal"); if(m) m.dispatchEvent(new Event("redraw")); }
 function motivSend(uid,tab,i){ const msg=tab==="perso"?(S.motivPerso||[])[i]:MOTIV[tab][i], now=Date.now(); if(!msg) return;
-  sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"motiv",msg}), ()=>notify("ping",[uid],myName(),msg), "Message envoyé"); }
+  sendBg(me=>_fb.set(`pings/${me}_${uid}_${now}`,{from:me,to:uid,at:now,name:myName(),kind:"motiv",msg}), ()=>notify("ping",[uid],myName(),`t'envoie : ${msg}`), "Message envoyé"); }
 async function unblock(uid){ if(!await ask("Débloquer ce compte ?","Il pourra de nouveau t'envoyer une demande d'ami.","Débloquer",{soft:true,fade:1})) return;
   socDo(()=>{ SOC.blocked=(SOC.blocked||[]).filter(x=>x.uid!==uid); },()=>_fb.del(`users/${SOC.user.uid}/blocked/${uid}`).then(blkPush),"Débloqué"); }
 
@@ -4208,7 +4208,8 @@ function pushToggle(){ const st=pushState(); if(st==="on"){ ask("Couper les noti
 // l'abonnement peut changer : on le renvoie de temps en temps
 function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>12*3600e3) pushSubscribe().catch(()=>{}); }
 // envoi « au mieux » : si ça échoue, l'ami verra quand même le ping dans l'appli
-function notify(kind,to,title,body){ if(!socOn()||!to.length) return; pushPost("/notify",{kind,to,title,body}).catch(()=>{}); }
+// titre « HYPE », le nom passe dans le texte : « Tao a réagi… »
+function notify(kind,to,title,body){ if(!socOn()||!to.length) return; if(title!=="HYPE"){ body=title+" "+body; title="HYPE"; } pushPost("/notify",{kind,to,title,body}).catch(()=>{}); }
 function pushCard(){ const st=pushState(); if(st==="on") return "";
   const sa=isStandalone();
   const [t,d,btn]=st==="denied"?["Notifications bloquées","Pour les recevoir : Réglages de l'iPhone › Notifications › HYPE",""]
@@ -5909,7 +5910,7 @@ function F_(){ const f=S.food=S.food||{};
 const fGoals=()=>F_().goals.list.filter(g=>g.on);
 const fr1=v=>Math.round((+v||0)*10)/10;
 const fN=(k,v)=>k==="eau"?fmt(v,2):k==="kcal"?Math.round(v||0).toLocaleString("fr-FR"):fmt(v,v<10?1:0);
-const fC=(k,v)=>`<span data-cu="${v||0}" data-dec="${k==="eau"?2:k==="kcal"||v>=10?0:1}">${fN(k,v)}</span>`; // nombre du hub prêt pour countUp
+const fC=(k,v)=>`<span data-k="${k}" data-cu="${v||0}" data-dec="${k==="eau"?2:k==="kcal"||v>=10?0:1}">${fN(k,v)}</span>`; // nombre du hub prêt pour countUp
 function momNow(){ const h=new Date().getHours()+new Date().getMinutes()/60; return h<10.5?"pdj":h<15?"midi":h<18.5?"coll":"soir"; }
 // macros d'un aliment pour q grammes / d'une entrée / d'une journée
 const itMac=it=>{ const o={}; MKEYS.forEach(k=>o[k]=((it.per&&it.per[k])||0)*(it.q||0)/100); return o; };
@@ -5923,9 +5924,21 @@ function dayTot(d){ const f=F_(), o={kcal:0,p:0,g:0,l:0,f:0};
 const macLine=(m,keys)=>(keys||["kcal","p"]).filter(k=>m[k]!=null).map(k=>k==="kcal"?`${Math.round(m.kcal)} kcal`:`${fmt(m[k],m[k]<10?1:0)} g ${MAC[k].s}`).join(" · ");
 
 /* ---------- Bloc du hub ---------- */
+// chiffres et barres : de 0 à l'arrivée sur la page ; après un repas noté, de l'ancienne valeur à la nouvelle une fois les menus fermés
+let FHUB=null;
+function foodHubAnim(ff,arrive){ const d=todayStr(), t=dayTot(d), old=FHUB&&FHUB.d===d?FHUB.t:null;
+  if(arrive||!old||!motionOK()){ FHUB={d,t}; if(arrive){ countUp(ff,1100); drawIn(ff.querySelectorAll(".fbar i"),1100); } return; }
+  const G=Object.fromEntries(fGoals().map(g=>[g.k,g.v])), ch=e=>Math.abs((old[e.dataset.k]||0)-(t[e.dataset.k]||0))>1e-6, w=(k,v)=>Math.min(100,G[k]?v/G[k]*100:0)+"%";
+  const N=[...ff.querySelectorAll("span[data-k]")].filter(ch), B=[...ff.querySelectorAll("i[data-k]")].filter(ch); if(!N.length&&!B.length) return;
+  N.forEach(e=>e.textContent=fmt(old[e.dataset.k]||0,+e.dataset.dec||0)); B.forEach(e=>e.style.width=w(e.dataset.k,old[e.dataset.k]||0));
+  const go=()=>{ if(!ff.isConnected) return; if(LAYERS.length) return setTimeout(go,150); FHUB={d,t}; const D=1000, t0=performance.now()+250;
+    B.forEach(e=>{ const k=e.dataset.k; e.style.width=w(k,t[k]); e.animate([{width:w(k,old[k]||0)},{width:w(k,t[k])}],{duration:D,delay:250,easing:"cubic-bezier(.3,.7,.2,1)",fill:"backwards"}); });
+    const f=n=>{ const p=Math.max(0,Math.min(1,(n-t0)/D)), e=1-Math.pow(1-p,3); N.forEach(s=>{ const k=s.dataset.k, a=old[k]||0; s.textContent=fmt(a+((t[k]||0)-a)*e,+s.dataset.dec||0); }); if(p<1) requestAnimationFrame(f); };
+    requestAnimationFrame(f); };
+  go(); }
 function foodHub(){ const f=F_(); if(f.goals.hub===false) return "";
   const d=todayStr(), t=dayTot(d), G=fGoals(), main=G[0], rest=G.slice(1,4);
-  const bar=(k,v,goal,h)=>`<div class="fbar"${h?` style="height:${h}px"`:""}><i style="width:${Math.min(100,goal?v/goal*100:0)}%;background:${MAC[k].c}"></i></div>`;
+  const bar=(k,v,goal,h)=>`<div class="fbar"${h?` style="height:${h}px"`:""}><i data-k="${k}" style="width:${Math.min(100,goal?v/goal*100:0)}%;background:${MAC[k].c}"></i></div>`;
   let h=`<div class="fsec"><h3>Alimentation</h3><button class="fsecr" onclick="foodDay()">Détail ›</button></div>`;
   h+=`<div class="gl ffood" onclick="if(!event.target.closest('.ffab'))foodDay()">`;
   if(!main) h+=`<div class="grow"><div class="small muted">Choisis ce que tu suis</div><button class="btn sm" style="margin-top:8px" onclick="event.stopPropagation();foodGoals()">Objectifs</button></div>`;
@@ -6341,7 +6354,7 @@ vSeance=(f=>function(){ if(S.draft) return f.apply(this,arguments);
       <button class="hgo" onclick="goBtn(this,()=>startStretch(sub.rsel))">Commencer</button></div>
       <div class="hsub"><button onclick="setMode('muscu')" aria-label="Passer à la musculation">${ic("swap")}Musculation</button><span>Cette semaine : <b class="num">${nSt}</b></span></div>`; }
   $("#view").innerHTML=h+foodHub();
-  const ff=$("#view .ffood"); if(ff&&PAGE_PREV!==PAGE_CUR){ countUp(ff,1100); drawIn(ff.querySelectorAll(".fbar i"),1100); }
+  const ff=$("#view .ffood"); if(ff) foodHubAnim(ff,PAGE_PREV!==PAGE_CUR);
 })(vSeance);
 
 function start3D(name){
