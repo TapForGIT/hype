@@ -259,7 +259,7 @@ EX["Élévations latérales haltères"]={ cam:{target:V(0,1.02,0),dist:3.8,h:1.3
   return { man, pose(t){ pose2(man,F,COTES.map(([k,s],i)=>{ const q=lateral(F,s,slerpDir(uni(0.15*s,-1,0.05),uni(0.93*s,-0.06,0.32),t)); placeDB(dbs[i],q.H,q.pouce); return q; })); }};
 }};
 // dos à la poulie haute, en fente, buste penché : les bras restent le long des oreilles
-function overhead(un){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(45), px=un?-0.10:0, F=repere(V(px,0.86,-0.06),T.up,T.fwd), {P,leve}=poste(scene,-1.02,1.98,1), fd=uni(0.08,-0.62,0.8), tire=corde(scene,P,un?1:2);
+function overhead(un){ return scene=>{ floor(scene); const man=Man(scene), T=tiltVecs(45), px=un?-0.10:0, F=repere(V(px,0.86,-0.06),T.up,T.fwd), {P,leve}=poste(scene,-1.02,1.40,1), fd=uni(0.08,-0.62,0.8), tire=corde(scene,P,un?1:2);
   F.bas={foot:{L:V(px-0.13,0.07,0.29),R:surPointe(V(px+0.13,0.018,-0.35),fd).setX(px+0.13)}, kneePole:{L:V(-0.1,0,1),R:V(0.1,-0.3,1)}, footDir:{L:V(-0.1,0,1),R:fd}, tete:0.35};
   return { man, pose(t){ const l=COTES.map(([k,s])=>plie(F,s,F.d((un?0.02:0.04)*s,1,0.14),F.d(0,0,-1),lerp(112,24,t),un?0:-0.15)); leve(0.04+0.45*t); if(un){ tire([l[1]]); unBras(man,F,l[1]); } else { tire(l); pose2(man,F,l); } }}; }; }
 EX["Extension triceps overhead poulie"]={ cam:{target:V(0,1.08,-0.1),dist:4.2,h:1.5,ang:68}, build:overhead(false) };
@@ -659,7 +659,7 @@ const breath=t=>t; // t va de 0 à 1 : on accentue légèrement l'étirement
 EX["Étirement pectoral à la porte"]={ cam:{target:V(0.1,1.1,0),dist:3.3,h:1.6,ang:-35}, build(scene){
   floor(scene); const man=Man(scene); fixed(scene,0.05,V(0.52,0,0.02),V(0.52,2.1,0.02)); fixed(scene,0.05,V(-0.52,0,0.02),V(-0.52,2.1,0.02)); fixed(scene,0.05,V(-0.52,2.1,0.02),V(0.52,2.1,0.02));
   return { man, pose(t){ const pz=lerp(0.08,0.18,t); const pelvis=V(-0.02,0.93,pz), T={up:V(0,1,0),fwd:V(-0.25,0,1)};
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.24,0.92,pz+0.05),R:V(0.46,1.72,0.02)}, elbow:{R:V(0.46,1.43,0.02)}, foot:{L:V(-0.15,0.07,pz+0.25),R:V(0.12,0.07,pz-0.20)}, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:kneeFwd, footDir:toesOut}); }}; }};
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.24,0.92,pz+0.05),R:V(0.42,1.72,0.02)}, elbow:{R:V(0.43,1.43,0.02)}, foot:{L:V(-0.15,0.07,pz+0.25),R:V(0.12,0.07,pz-0.20)}, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:kneeFwd, footDir:toesOut}); }}; }};
 EX["Étirement épaule bras croisé"]={ cam:{target:V(0,1.15,0),dist:3.0,h:1.4,ang:20}, build(scene){
   floor(scene); const man=Man(scene);
   return { man, pose(t){ const hr=V(lerp(-0.22,-0.30,t),1.37,lerp(0.24,0.20,t));
@@ -671,12 +671,12 @@ EX["Étirement triceps au-dessus de la tête"]={ cam:{target:V(0,1.3,0),dist:3.0
 EX["Livre ouvert (rotation thoracique)"]={ cam:{target:V(-0.15,0.2,0.0),dist:2.5,h:2.2,ang:260}, build(scene){
   floor(scene); const man=Man(scene); const fwd=V(-1,0,0);
   return { man, pose(t){ const e=ease(t), tw=lerp(0,140,e)*D, up=V(0,lerp(0.20,0.06,e),-1).normalize(), pelvis=V(0,0.17,0.25);
-    const base={pelvis, up, fwd, twist:TW*tw, elbowPole:{L:V(0,-1,0),R:V(0,1,0)}, kneePole:{L:V(-1,-0.2,0),R:V(-1,0.2,0)}, footDir:{L:V(0,0,1),R:V(0,0,1)},
+    const base={pelvis, up, fwd, tete:0, twist:TW*tw, elbowPole:{L:V(0,-1,0),R:V(0,0,1)}, kneePole:{L:V(-1,-0.2,0),R:V(-1,0.2,0)}, footDir:{L:V(0,0,1),R:V(0,0,1)},
       foot:{L:V(-0.42,0.07,0.66),R:V(-0.42,0.20,0.66)}};
     const J=man.set({...base, hand:{L:V(-0.6,0.07,-0.2),R:V(-0.6,0.2,-0.2)}});
-    const hl=V(-0.57,0.07,-0.27), d0=hl.clone().add(V(0,0.09,0)).sub(J.SR).normalize();
-    const hr=J.SR.clone().addScaledVector(slerpDir(d0,J.cn,Math.min(1,e*1.4)),0.57); if(hr.y<0.07) hr.y=0.07;
-    man.set({...base, hand:{L:hl,R:hr}}); }};
+    const hl=V(-0.46,0.07,-0.27), d0=hl.clone().add(V(0,0.09,0)).sub(J.SR).normalize();
+    const hr=J.SR.clone().addScaledVector(slerpDir(d0,J.cn,Math.min(1,e*1.4)),0.47); if(hr.y<0.07) hr.y=0.07;
+    man.set({...base, plat:{L:{dir:V(-1,0,0),dos:V(0,1,0)}}, hand:{L:hl,R:hr}}); }};
 }};
 EX["Suspension passive"]={ cam:{target:V(0,1.4,0),dist:4.0,h:1.6,ang:35}, build(scene){
   floor(scene); const man=Man(scene); const by=2.25; fixed(scene,0.018,V(-0.7,by,0),V(0.7,by,0)); for(const x of [-0.7,0.7]) fixed(scene,0.04,V(x,0,0),V(x,by+0.1,0));
@@ -685,55 +685,55 @@ EX["Suspension passive"]={ cam:{target:V(0,1.4,0),dist:4.0,h:1.6,ang:35}, build(
 EX["Posture de l'enfant latérale"]={ cam:{target:V(0,0.3,0.2),dist:3.0,h:1.4,ang:60}, build(scene){
   floor(scene); const man=Man(scene);
   return { man, pose(t){ const pelvis=V(0,lerp(0.34,0.30,t),-0.20); const up=V(lerp(-0.1,-0.35,t),-0.28,1).normalize(), fwd=V(0,-1,-0.28).normalize();
-    man.set({pelvis, up, fwd, bend:0.15, hand:{L:V(lerp(-0.30,-0.45,t),0.06,0.78),R:V(lerp(-0.12,-0.30,t),0.06,0.84)}, foot:{L:V(-0.12,0.07,-0.36),R:V(0.12,0.07,-0.36)},
+    man.set({pelvis, up, fwd, bend:0.15, plat:{L:{dir:V(0,0,1),dos:V(0,1,0)},R:{dir:V(0,0,1),dos:V(0,1,0)}}, hand:{L:V(lerp(-0.30,-0.45,t),0.06,0.78),R:V(lerp(-0.12,-0.30,t),0.06,0.84)}, foot:{L:V(-0.12,0.07,-0.36),R:V(0.12,0.07,-0.36)},
       elbowPole:{L:V(0,1,0),R:V(0,1,0)}, kneePole:{L:V(0,-1,1),R:V(0,-1,1)}, footDir:{L:V(0,-0.2,-1),R:V(0,-0.2,-1)}}); }}; }};
 EX["Étirement biceps au mur"]={ cam:{target:V(0.2,1.1,0),dist:3.2,h:1.5,ang:-30}, build(scene){
-  floor(scene); const man=Man(scene); wall(scene,0.80,0,1.6,'x');
+  floor(scene); const man=Man(scene); wall(scene,0.76,0,1.6,'x');
   return { man, pose(t){ const rot=lerp(0,25,t)*D; const fwd=V(-Math.sin(rot),0,Math.cos(rot));
-    man.set({pelvis:V(0,0.93,0), up:V(0,1,0), fwd, hand:{L:V(-0.24,0.92,0.06),R:V(0.76,1.40,-0.18)}, foot:feetStand(0.14), elbowPole:{L:V(-1,0,0),R:V(0,-1,0)}, kneePole:kneeFwd, footDir:toesOut}); }}; }};
+    man.set({pelvis:V(0,0.93,0), up:V(0,1,0), fwd, hand:{L:V(-0.24,0.92,0.06),R:V(0.71,1.40,-0.18)}, foot:feetStand(0.14), elbowPole:{L:V(-1,0,0),R:V(0,-1,0)}, kneePole:kneeFwd, footDir:toesOut}); }}; }};
 EX["Étirement avant-bras"]={ cam:{target:V(0.1,1.25,0.35),dist:2.2,h:1.45,ang:100}, build(scene){
   floor(scene); const man=Man(scene);
-  return { man, pose(t){ const e=ease(t); const hr=V(0.13,1.36,0.60); const a=lerp(0,70,e)*D; // angle d'extension du poignet
+  return { man, pose(t){ const e=ease(t); const hr=V(-0.06,1.30,0.42); const a=lerp(0,70,e)*D; // angle d'extension du poignet
     const dirR=V(0,-Math.sin(a),Math.cos(a)), nR=V(0,Math.cos(a),Math.sin(a)); // doigts : vers l'avant puis vers le bas ; paume vers le haut puis vers l'avant
-    const tip=hr.clone().addScaledVector(dirR,0.09); const hl=tip.clone().addScaledVector(nR,0.035).add(V(-0.02,0,0)); // la main gauche appuie sur les doigts côté paume
-    man.set({...STAND, hand:{L:hl,R:hr}, palm:{R:{dir:dirR,normal:nR},L:{dir:V(0.6,0,-0.2).addScaledVector(nR,-0.3),normal:nR.clone().negate()}}, foot:feetStand(0.14), elbowPole:{L:V(-1,-1,0),R:V(0.3,-1,0)}, kneePole:kneeFwd, footDir:toesOut}); }};
+    const tip=hr.clone().addScaledVector(dirR,0.07); const hl=tip.clone().addScaledVector(nR,0.035).add(V(-0.02,0,0)); // la main gauche appuie sur les doigts côté paume
+    man.set({...STAND, hand:{L:hl,R:hr}, palm:{R:{dir:dirR,normal:nR},L:{dir:V(1,0,0.1),normal:nR.clone().negate()}}, foot:feetStand(0.14), elbowPole:{L:V(-1,-1,0),R:V(0.3,-1,0)}, kneePole:kneeFwd, footDir:toesOut}); }};
 }};
 // Chat-vache : mains et genoux fixes ; c'est la colonne qui s'arrondit (chat) ou se creuse (vache), la tête suit
 EX["Chat-vache"]={ cam:{target:V(0,0.45,0.0),dist:3.0,h:1.05,ang:90}, build(scene){
-  floor(scene); const man=Man(scene); const down=V(0,-1,0), eD=V(0,0.12,0.46).normalize(), n=V(0,0.46,-0.12).normalize(), Sc=V(0,0.62,0.24);
+  floor(scene); const man=Man(scene); const down=V(0,-1,0), eD=V(0,0.12,0.46).normalize(), n=V(0,0.46,-0.12).normalize(), Sc=V(0,0.53,0.24);
   return { man, pose(t){ const e=ease(t); // 0 = vache (dos creusé, tête haute), 1 = chat (dos rond, tête basse)
     const al=lerp(-22,25,e)*D; const P=Sc.clone().addScaledVector(eD,-0.5*Math.cos(al));
     const u=eD.clone().multiplyScalar(Math.cos(al)).addScaledVector(n,Math.sin(al)).normalize();
-    man.set({pelvis:P, up:u, fwd:down, bend:2*al, hand:{L:V(-0.2,0.06,0.25),R:V(0.2,0.06,0.25)}, foot:{L:V(-0.12,0.07,P.z-0.46),R:V(0.12,0.07,P.z-0.46)}, elbowPole:{L:V(0,0,-1),R:V(0,0,-1)}, kneePole:{L:V(0,-1,0.3),R:V(0,-1,0.3)}, footDir:{L:V(0,-0.2,-1),R:V(0,-0.2,-1)}}); }};
+    man.set({pelvis:P, up:u, fwd:down, bend:2*al, plat:{L:{dir:V(0,0,1),dos:V(0,1,0)},R:{dir:V(0,0,1),dos:V(0,1,0)}}, hand:{L:V(-0.2,0.06,0.23),R:V(0.2,0.06,0.23)}, foot:{L:V(-0.12,0.07,P.z-0.46),R:V(0.12,0.07,P.z-0.46)}, elbowPole:{L:V(0,0,-1),R:V(0,0,-1)}, kneePole:{L:V(0,-1,0.3),R:V(0,-1,0.3)}, footDir:{L:V(0,-0.2,-1),R:V(0,-0.2,-1)}}); }};
 }};
 // Pigeon : jambe avant pliée en travers devant le bassin, jambe arrière tendue, buste qui se penche en avant
 EX["Fente basse (fléchisseurs de hanche)"]={ cam:{target:V(0,0.6,0),dist:3.2,h:1.2,ang:80}, build(scene){
   floor(scene); const man=Man(scene);
   return { man, pose(t){ const pelvis=V(0,lerp(0.50,0.46,t),lerp(-0.08,0.04,t)); const C=pelvis.clone().add(V(0,0.5,0));
-    man.set({pelvis, up:V(0,1,-0.05), fwd:V(0,0,1), hand:{L:V(-0.20,0.82,0.30),R:V(0.06,0.84,0.33)}, foot:{L:V(-0.12,0.07,0.42),R:V(0.13,0.07,-0.78)}, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,0,1),R:V(0,-1,0.3)}, footDir:{L:V(0,0,1),R:V(0,-0.1,-1)}}); }}; }};
+    man.set({pelvis, up:V(0,1,-0.05), fwd:V(0,0,1), hand:{L:V(-0.20,0.82,0.30),R:V(0.06,0.84,0.33)}, foot:{L:V(-0.12,0.07,0.42),R:V(0.13,0.07,-0.74)}, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(0,0,1),R:V(0,-1,0.3)}, footDir:{L:V(0,0,1),R:V(0,-0.6,-1)}}); }}; }};
 EX["Étirement quadriceps debout"]={ cam:{target:V(0,1.0,0),dist:3.2,h:1.4,ang:70}, build(scene){
   floor(scene); const man=Man(scene); wall(scene,-0.72,0,1.6,'x');
-  return { man, pose(t){ const f=V(0.11,lerp(0.70,0.76,t),lerp(-0.18,-0.22,t));
-    man.set({...STAND, hand:{L:V(-0.66,1.30,0.05),R:f.clone().add(V(0.05,0.03,-0.04))}, foot:{L:V(-0.12,0.07,0.02),R:f}, elbowPole:{L:V(0,-1,0),R:V(1,0,0)}, kneePole:{L:V(-0.1,0,1),R:V(0,-1,0.15)}, footDir:{L:V(-0.1,0,1),R:V(0,1,-0.2)}}); }}; }};
+  return { man, pose(t){ const f=V(0.11,lerp(0.84,0.88,t),lerp(-0.14,-0.18,t));
+    man.set({...STAND, hand:{L:V(-0.66,1.30,0.05),R:f.clone().add(V(0.05,0.03,-0.04))}, foot:{L:V(-0.12,0.07,0.02),R:f}, elbowPole:{L:V(0,-1,0),R:V(1,0,0)}, kneePole:{L:V(-0.1,0,1),R:V(0,-1,0.15)}, footDir:{L:V(-0.1,0,1),R:V(0,0.5,-1)}}); }}; }};
 EX["Étirement ischios sur banc"]={ cam:{target:V(0,0.8,0.2),dist:3.3,h:1.35,ang:80}, build(scene){
   floor(scene); const man=Man(scene); const b=box(0.32,0.07,0.6,MAT.pad); b.position.set(0.1,0.44,0.75); scene.add(b); fixed(scene,0.035,V(0.1,0.4,0.75),V(0.1,0,0.75));
   return { man, pose(t){ const T=tiltVecs(lerp(10,42,t)), pelvis=V(0,0.92,-0.08); const C=pelvis.clone().addScaledVector(T.up,0.5);
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(0.02,lerp(0.80,0.66,t),lerp(0.36,0.48,t)),R:V(0.18,lerp(0.80,0.66,t),lerp(0.36,0.48,t))}, foot:{L:V(-0.12,0.07,-0.05),R:V(0.10,0.52,0.72)}, elbowPole:{L:V(-1,-0.5,0),R:V(1,-0.5,0)}, kneePole:{L:V(0,0,1),R:V(0,1,0.2)}, footDir:{L:V(-0.1,0,1),R:V(0,1,0.3)}}); }}; }};
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(0.02,lerp(0.92,0.78,t),lerp(0.30,0.44,t)),R:V(0.18,lerp(0.92,0.78,t),lerp(0.30,0.44,t))}, foot:{L:V(-0.12,0.07,-0.05),R:V(0.10,0.52,0.67)}, elbowPole:{L:V(-1,-0.5,0),R:V(1,-0.5,0)}, kneePole:{L:V(0,0,1),R:V(0,1,0.2)}, footDir:{L:V(-0.1,0,1),R:V(0,1,0.3)}}); }}; }};
 EX["Pigeon"]={ cam:{target:V(0,0.3,0.0),dist:3.2,h:1.35,ang:110}, build(scene){
   floor(scene); const man=Man(scene);
-  return { man, pose(t){ const e=ease(t); const T=tiltVecs(lerp(22,62,e)), pelvis=V(0.04,0.24,0.0);
+  return { man, pose(t){ const e=ease(t); const T=tiltVecs(lerp(46,62,e)), pelvis=V(0.04,0.24,0.0);
     const C=pelvis.clone().addScaledVector(T.up,0.5);
-    const hand={L:V(-0.30,0.06,lerp(0.30,0.72,e)),R:V(0.30,0.06,lerp(0.30,0.72,e))};
-    man.set({pelvis, up:T.up, fwd:T.fwd, hand, foot:{L:V(-0.12,0.08,-0.82),R:V(-0.22,0.08,0.32)}, elbowPole:{L:V(-0.6,0,-1),R:V(0.6,0,-1)}, kneePole:{L:V(0,-1,0),R:V(1,-0.3,0.6)}, footDir:{L:V(0,-0.15,-1),R:V(-1,-0.1,0.1)}}); }};
+    const hand={L:V(-0.26,0.06,lerp(0.38,0.62,e)),R:V(0.26,0.06,lerp(0.38,0.62,e))};
+    man.set({pelvis, up:T.up, fwd:T.fwd, hand, plat:{L:{dir:V(0,0,1),dos:V(0,1,0)},R:{dir:V(0,0,1),dos:V(0,1,0)}}, foot:{L:V(-0.12,0.08,-0.82),R:V(-0.22,0.08,0.32)}, elbowPole:{L:V(-0.6,0,-1),R:V(0.6,0,-1)}, kneePole:{L:V(0,-1,0),R:V(1,-0.3,0.6)}, footDir:{L:V(0,-0.15,-1),R:V(-1,-0.1,0.1)}}); }};
 }};
 EX["Papillon"]={ cam:{target:V(0,0.3,0.1),dist:2.8,h:1.2,ang:25}, build(scene){
   floor(scene); const man=Man(scene);
   return { man, pose(t){ const T=tiltVecs(lerp(8,28,t)), pelvis=V(0,0.16,0.0);
     man.set({pelvis, up:T.up, fwd:T.fwd, hand:{L:V(-0.07,0.12,0.34),R:V(0.07,0.12,0.34)}, foot:{L:V(-0.06,0.08,0.36),R:V(0.06,0.08,0.36)}, elbowPole:{L:V(-1,0,0),R:V(1,0,0)}, kneePole:{L:V(-1,lerp(0.4,0.2,t),0.1),R:V(1,lerp(0.4,0.2,t),0.1)}, footDir:{L:V(1,0,0.3),R:V(-1,0,0.3)}}); }}; }};
 EX["Genou vers le mur (cheville)"]={ cam:{target:V(0,0.7,0.2),dist:3.2,h:1.25,ang:80}, build(scene){
-  floor(scene); const man=Man(scene); wall(scene,0,0.78,1.6,'z');
+  floor(scene); const man=Man(scene); wall(scene,0,0.68,1.6,'z');
   return { man, pose(t){ const pelvis=V(0,lerp(0.86,0.80,t),lerp(0.12,0.24,t));
-    man.set({pelvis, up:V(0,1,0.04), fwd:V(0,0,1), hand:{L:V(-0.25,1.30,0.72),R:V(0.25,1.30,0.72)}, foot:{L:V(0.12,0.07,0.58).setX(-0.12),R:V(0.12,0.07,-0.15)}, elbowPole:{L:V(-1,-1,0),R:V(1,-1,0)}, kneePole:{L:V(0,0,1),R:V(0,0,1)}, footDir:{L:V(0,0,1),R:V(0,-0.3,1)}}); }}; }};
+    man.set({pelvis, up:V(0,1,0.04), fwd:V(0,0,1), hand:{L:V(-0.22,1.38,0.62),R:V(0.22,1.38,0.62)}, foot:{L:V(0.12,0.07,0.55).setX(-0.12),R:V(0.12,0.07,-0.15)}, elbowPole:{L:V(-1,-1,0),R:V(1,-1,0)}, kneePole:{L:V(0,0,1),R:V(0,0,1)}, footDir:{L:V(0,0,1),R:V(0,-0.3,1)}}); }}; }};
 
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 

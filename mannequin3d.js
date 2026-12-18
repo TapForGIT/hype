@@ -19,7 +19,14 @@ const MUS={"Squat barre":SQ,"Squat Smith":SQ,"Hack squat":{...SQ,"Grand fessier"
   "Écartés poulie haute vers basse":{"Pec bas":1,"Pec milieu":.6,"Deltoïde antérieur":.25},"Écartés poulie basse vers haute":{"Pec haut":1,"Pec milieu":.4,"Deltoïde antérieur":.6},"Écartés haltères banc incliné":{"Pec haut":1,"Pec milieu":.5,"Deltoïde antérieur":.45},"Pec deck":{"Pec milieu":1,"Pec bas":.6,"Pec haut":.45,"Deltoïde antérieur":.35},
   "Développé épaules machine":EP,"Développé épaules haltères assis":EP,"Élévations latérales poulie":LA,"Élévations latérales haltères":LA,"Élévations latérales machine":LA,
   "Pushdown corde":TP,"Pushdown unilatéral prise supination":TP,"Pushdown unilatéral prise neutre":TP,"Kickback haltère":{...TL,"Triceps latéral et médial":.8},"Extension triceps overhead poulie":TL,"Extension triceps overhead unilatérale poulie":TL,"Extension nuque haltère deux mains":TL,"Extension nuque unilatérale haltère":TL,
-  "Dips machine assis":{...TP,"Pec bas":.45,"Deltoïde antérieur":.3},"Dips lestés":DP,"Dips (poids du corps)":DP};
+  "Dips machine assis":{...TP,"Pec bas":.45,"Deltoïde antérieur":.3},"Dips lestés":DP,"Dips (poids du corps)":DP,
+  // étirements : muscles étirés
+  "Étirement pectoral à la porte":{"Pec milieu":1,"Pec haut":.7,"Pec bas":.6,"Deltoïde antérieur":.6},"Étirement épaule bras croisé":{"Deltoïde postérieur":1,"Milieu du dos":.5,"Trapèzes":.3},
+  "Étirement triceps au-dessus de la tête":{"Triceps longue portion":1,"Triceps latéral et médial":.5,"Grand dorsal":.4},"Livre ouvert (rotation thoracique)":{"Obliques":.8,"Pec milieu":.6,"Pec haut":.4,"Milieu du dos":.5},
+  "Suspension passive":{"Grand dorsal":1,"Pec bas":.4,"Fléchisseurs et extenseurs":.5},"Posture de l'enfant latérale":{"Grand dorsal":1,"Obliques":.6,"Lombaires":.5},
+  "Étirement biceps au mur":{"Biceps longue portion":1,"Biceps courte portion":.8,"Deltoïde antérieur":.5,"Pec milieu":.3},"Étirement avant-bras":{"Fléchisseurs et extenseurs":1,"Brachio-radial":.4},
+  "Chat-vache":{"Lombaires":1,"Milieu du dos":.6,"Grand droit":.5},"Fente basse (fléchisseurs de hanche)":{"Droit fémoral":1,"Adducteurs":.3,"Grand droit":.3},"Étirement quadriceps debout":{"Droit fémoral":1,"Vastes":.8},
+  "Étirement ischios sur banc":{"Ischios":1,"Gastrocnémiens":.4},"Pigeon":{"Grand fessier":1,"Moyen fessier":.7,"Abducteurs":.4},"Papillon":{"Adducteurs":1},"Genou vers le mur (cheville)":{"Soléaire":1,"Gastrocnémiens":.7}};
 const C=window.CORPS3D, ECH=1.05;       // le modèle est 5 % plus petit que le squelette de exo3d.js
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), vec=a=>V(a[0],a[1],a[2]), RAD=Math.PI/180;
 const OS=C.os.map(o=>({...o,o:vec(o.o)})), N=Object.fromEntries(OS.map((o,i)=>[o.n,i])), REF=V(0,N&&OS[N.thigh_l].o.y+.04/ECH,OS[N.thigh_l].o.z);
@@ -57,7 +64,7 @@ function habille(scene,man){ const g0=geometrie(), g=new THREE.BufferGeometry(),
     for(const [k,c,s] of [["R","_l",1],["L","_r",-1]]){ const o=x=>N[x+c], sp=N.spine_05, qs=q[sp], sc=o("scapula"), ua=o("upper_arm"), fa=o("forearm"), ra=o("radius"), ha=o("hand");
       /* main : le poing ferme sur la barre ; pouces vers l'intérieur si elle est en travers, paumes vers le corps sinon ; P.pouce impose la direction du pouce, P.plat ouvre la main */
       const H=J["H"+k], pole=P.elbow&&P.elbow[k]?J["E"+k].clone().sub(J["S"+k]).addScaledVector(J.cn,-.02):(P.elbowPole&&P.elbowPole[k])||J["E"+k].clone().sub(J["S"+k]), pm=C.paume[c], t0=vec(pm.along).negate(), h0=dir(ha,o("middle_01")).normalize();
-      const plat=P.plat&&P.plat[k], impose=P.pouce&&P.pouce[k], pouce=impose?impose.clone():tenu(H)||J.cn.clone(), xt=pouce.dot(J.right), dd=H.clone().sub(J["E"+k]);
+      const plat=P.plat&&P.plat[k]||P.palm&&P.palm[k]&&{dir:P.palm[k].dir,dos:P.palm[k].normal.clone().negate()}, impose=P.pouce&&P.pouce[k], pouce=impose?impose.clone():tenu(H)||J.cn.clone(), xt=pouce.dot(J.right), dd=H.clone().sub(J["E"+k]);
       if(!impose&&(Math.abs(xt)>.6?xt*s>0:vec(pm.back).applyQuaternion(passe(t0,h0,pouce,dd)).dot(J.right)*s<0)) pouce.negate();
       const qh=Q(), M=H.clone(); let d=H.clone().sub(J["E"+k]);
       /* omoplate et clavicule suivent le bras levé */
