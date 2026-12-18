@@ -292,14 +292,23 @@ canvas{width:100%;display:block}
 .pdots{display:flex;justify-content:center;gap:5px;margin-top:8px}
 .pdots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
 .pdots i.on{width:16px;background:#fff}
-#tuto{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}
-#tuto .tdot{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
-#tuto .tdot.on{width:20px;background:#fff}
-#tuto .tupg{display:flex;flex-direction:column;padding:4px 18px;overflow-y:auto}
-#tuto .tuill{pointer-events:none;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:330px;margin:4px -6px 0;padding:18px 14px;border-radius:28px;background:radial-gradient(120% 80% at 50% 0%,var(--soft),transparent 70%)}
-#tuto .tutxt{padding:14px 2px 4px}
-#tuto .tutxt h2{font-size:28px;font-weight:800;letter-spacing:-.035em;margin:10px 0 6px;line-height:1.1}
-#tuto .tutxt p{font-size:16px;line-height:1.45;color:#C9C9D4;margin:0}
+#tuto{position:fixed;inset:0;z-index:300;pointer-events:none}
+#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);transition:left .3s,top .3s,width .3s,height .3s,opacity .2s;opacity:0}
+#tuto .tdim{position:fixed;inset:0;background:rgba(0,0,0,.68);opacity:0;transition:opacity .2s}
+#tuto.hello .tdim,#tuto.wait .tdim{opacity:1}#tuto.hello .tsp{opacity:0!important}
+#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:16px 16px 12px;border-radius:20px;transition:top .3s,opacity .2s}
+#tuto.wait .tbub{opacity:0;pointer-events:none}
+#tuto .tun{font-size:12px;font-weight:600;opacity:.55;font-variant-numeric:tabular-nums}
+#tuto .tut{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;margin:2px 0 4px}
+#tuto .tud{font-size:15px;line-height:1.42;margin:0;opacity:.82}
+#tuto .tbt{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#tuto .tbt button{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;padding:10px 18px;background:none;color:inherit}
+#tuto .tskip{opacity:.6;padding-left:2px!important}
+#tuto.hello .tbub{text-align:center}#tuto.hello .tut{font-size:28px}#tuto.hello .tbt{flex-direction:column-reverse;gap:6px}#tuto.hello .tbt button{width:100%;padding:14px}
+#tuto .tbub{background:#111116;color:#fff;border:.5px solid rgba(255,255,255,.18)}#tuto .tsp{outline:1.5px solid rgba(255,255,255,.9)}#tuto .tbt .tnext{background:#fff;color:#000}
+#tuto .tbt button{min-height:44px}
+#tuto .tpr{display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.12);margin:-4px 0 10px;overflow:hidden}#tuto .tpr b{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#tuto.hello .tpr{display:none}#tuto .tok{display:none}#tuto.fin .tok{display:block;font-size:44px;color:var(--good);margin-bottom:4px}
 /* Fiche ⓘ + 3D */
 .v3d{background:#e9e8e3;border-radius:16px;overflow:hidden;position:relative;margin-top:6px}
 .v3d canvas{width:100%;height:260px;display:block}
@@ -1119,7 +1128,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.80";
+const APP_VERSION = "3.81";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3259,82 +3268,115 @@ function showFiche(name){
 }
 
 /* =====================================================================
-   18. TUTORIEL (obligatoire une fois, puis accessible dans Plus)
+   18. TUTORIEL interactif (au premier lancement, puis Réglages › Tutoriel)
+   La vraie appli, avec un carnet de démo en mémoire : rien n'est écrit sur le téléphone ni envoyé en ligne
+   (localStorage bloqué, Firebase remplacé, notifications coupées). À la fin, l'appli se recharge telle qu'avant.
    ===================================================================== */
-function tutoSteps(){
-  const cs=k=>cvars(k), wk=["push","pull","legs",null,"push",null,null];
-  const week=`<div class="week">${wk.map((t,k)=>`<div class="d ${k===5?"today":""}"><i style="${t?`background:${TCOL[t][0]}`:""}"></i>${"LMMJVSD"[k]}</div>`).join("")}</div>`;
-  const demoCur={"Pec haut":5,"Pec milieu":8,"Pec bas":4,"Deltoïde antérieur":6,"Deltoïde latéral":5,"Deltoïde postérieur":7,"Grand dorsal":15,"Lombaires":0,"Trapèzes":2,"Biceps longue portion":6,"Biceps courte portion":4,"Brachial":2,"Triceps longue portion":8,"Triceps latéral et médial":8,"Brachio-radial":3,"Vastes":6,"Droit fémoral":3,"Ischios":8,"Grand fessier":4,"Adducteurs":2,"Abducteurs":2};
-  const map=muscleMapSvg(demoCur,groupSets(demoCur)).replace('id="mmap"','');
-  const bar=(g,v,lo,hi,col)=>`<div style="margin-bottom:9px"><div class="row between" style="font-size:12px"><b>${g}</b><span class="muted">${v}</span></div><div style="height:9px;border-radius:8px;background:rgba(255,255,255,.07);position:relative;margin-top:4px"><div style="position:absolute;top:0;bottom:0;left:${lo}%;width:${hi-lo}%;border-radius:8px;background:rgba(74,222,128,.12);border:.5px dashed rgba(74,222,128,.5)"></div><div style="position:absolute;left:0;top:2px;bottom:2px;border-radius:4px;width:${v*3.4}%;background:${col}"></div></div></div>`;
-  // carrousel figé, identique à celui de la saisie
-  const wh=(vals,cur,iw,lo)=>`<div class="wheel"><div class="win" style="width:${iw}px"></div><div class="fade l"></div><div class="fade r"></div><div class="rail" style="justify-content:center;overflow:hidden">${vals.map(v=>`<div class="it ${v===cur?"c":""} ${v===cur&&lo?"lo":""}" style="width:${iw}px">${v}</div>`).join("")}</div></div>`;
-  const spark=pts=>`<svg width="64" height="24" viewBox="0 0 64 24"><polyline points="${pts}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/></svg>`;
-  return [
-   {tag:"Bienvenue", c:"push", t:"Ton carnet de muscu", d:"Séances, progrès, conseils de charge. Tout reste sur ton téléphone.",
-    i:`<div style="text-align:center">${ic("barbell","font-size:72px;color:#fff")}<div style="font-weight:800;font-size:38px;letter-spacing:-.045em;margin-top:8px">HYPE</div>
-      <div class="row" style="justify-content:center;gap:8px;margin-top:16px">${["push","pull","legs"].map(k=>`<span class="chip" style="${cs(k)};background:var(--c);color:var(--on);font-size:14px;padding:7px 14px">${k==="push"?"Push":k==="pull"?"Pull":"Legs"}</span>`).join("")}</div></div>`},
-   {tag:"Séance", c:"legs", t:"Lance ta séance", d:"La prochaine séance t'attend. Touche son nom pour en changer.",
-    i:`<div class="gl hero" style="${cs("legs")};padding:16px"><div class="small muted">Prochaine séance</div><div class="nm" style="font-size:44px">Legs B${ic("chevD")}</div>
-      <div class="tile" style="margin-top:10px"><div class="row between"><span class="tiny muted">Cette semaine</span><b>4<span class="muted">/6</span></b></div>${week}</div>
-      <div class="btn main block" style="margin-top:12px;padding:13px">Commencer</div></div>`},
-   {tag:"Séance", c:"legs", t:"Avance exercice par exercice", d:"Glisse sur le côté pour passer au suivant. La barre du haut suit ta séance.",
-    i:`<div style="${cs("legs")}"><div class="row between"><div><div class="tiny muted">En cours · 24:05</div><div style="font-weight:800;font-size:22px">Legs B</div></div><div style="text-align:right"><b style="font-size:20px">≈ 29 min</b><div class="tiny muted">6/14 séries</div></div></div>
-      <div class="segs"><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm dn" style="background:var(--c);color:var(--on)">${ic("check")}</div><div class="sgm cu"><b style="width:66%;background:var(--c)"></b></div><div class="sgm"></div><div class="sgm"></div><button class="endb">Terminer</button></div>
-      <div class="gl" style="padding:16px;margin-top:10px"><div class="row between"><span class="tiny muted">Exercice 3 / 6</span><span class="row" style="gap:6px"><span class="ib sm">${ic("info")}</span><span class="ib sm">${ic("dots")}</span></span></div>
-      <div style="font-weight:800;font-size:20px;margin-top:4px">Leg curl assis</div><div class="big" style="font-size:46px;margin-top:8px">30<small> kg</small></div><div style="color:var(--c);font-weight:700;font-size:13px">Garde la charge, +1 rep</div>
-      <div class="caps" style="margin-top:12px"><span class="cap on">12<small>✓</small></span><span class="cap low">12<small>27,5 kg</small></span><span class="cap next">–<small>série 3</small></span></div></div></div>`},
-   {tag:"Séance", c:"legs", t:"Saisis tes séries", d:"Touche une capsule, glisse pour les reps et la charge, valide. Le repos démarre.",
-    i:`<div style="${cs("legs")};--wbg:#14141C;background:#14141C;border-radius:28px;padding:12px 16px 16px;border-top:.5px solid var(--gb)"><div class="grab"></div>
-      <div class="kick">Leg curl assis</div><h2 style="font-size:22px;font-weight:800;margin:0">Série 2</h2>
-      <div class="lb"><span>Reps</span><span>objectif 10–15 <span style="color:var(--c)">●</span></span></div>${wh([9,10,11,12,13,14,15],12,58)}
-      <div class="lb"><span>Charge (kg)</span><span>conseillée 30 <span style="color:var(--c)">●</span></span></div>
-      <div class="pills">${["0,5","1","1,25","2","2,5","5"].map(v=>`<button class="${v==="2,5"?"on":""}">${v}</button>`).join("")}</div>
-      <div style="margin-top:6px">${wh(["22,5","25","27,5","30","32,5"],"27,5",84,true)}</div><div class="wmsg" style="color:var(--gold)">Baissée de 2,5 kg pour cette série</div>
-      <div class="btn main block" style="margin-top:10px;padding:13px">Valider · 12 × 27,5 kg</div></div>`},
-   {tag:"Conseil", c:"push", t:"Progresse sans réfléchir", d:"Des reps d'abord, de la charge ensuite. L'appli te dit quoi faire.",
-    i:`<div style="display:flex;flex-direction:column;gap:8px">${[["Tout au maximum","Monte la charge","var(--good)","up"],["Sous le minimum","Baisse d'un pas","var(--bad)","down"],["Sinon","Garde la charge, +1 rep","var(--push)","right"]].map(([a,b,c,i])=>`<div class="tile row" style="gap:12px;padding:14px"><span class="ib" style="border:0;background:${c}22;color:${c}">${ic(i)}</span><div><div class="tiny muted">${a}</div><div style="font-weight:800;font-size:17px">${b}</div></div></div>`).join("")}</div>`},
-   {tag:"Historique", c:"pull", t:"Retrouve tes séances", d:"Glisse le calendrier. Touche une séance pour la revoir ou la corriger.",
-    i:`<div class="gl" style="padding:14px">${calGrid(todayStr().slice(0,7),ds=>{ const d=+ds.slice(8), t=[2,4,6,9,11,13,16,18,20,23,25,27].includes(d)?["push","pull","legs"][d%3]:null; return t&&ds<=todayStr()?{on:"",bg:TCOL[t][0],fg:TCOL[t][1]}:null; })}</div>`},
-   {tag:"Progrès", c:"push", t:"Vois tes progrès", d:"Records, charges et reps en hausse : chaque exercice a sa courbe et son statut.",
-    i:`<div class="gl" style="padding:14px;display:flex;gap:14px;align-items:center"><div><div class="tiny muted">Progrès ce mois</div><div style="font-weight:800;font-size:46px;letter-spacing:-.05em;line-height:1;color:var(--gold)">22</div><div class="tiny muted">dont 9 ★ records</div></div>
-      <div class="grow" style="display:flex;align-items:flex-end;gap:4px;height:64px">${[30,42,38,55,61,70,92].map((h,k)=>`<div style="flex:1;height:${h}%;border-radius:4px;background:${k===6?"#fff":"rgba(255,255,255,.14)"}"></div>`).join("")}</div></div>
-      <div class="gl" style="margin-top:8px;overflow:hidden">${[["Squat barre","legs","↑ reps","gold","good","2,22 10,18 20,19 30,13 40,11 52,6 62,3"],["Développé incliné haltères","push","↑ charge","gold","good","2,21 12,20 22,15 32,14 42,10 52,9 62,5"],["Curl pupitre","pull","4 sans progrès","bad","bad","2,18 12,12 22,9 32,10 42,9 52,10 62,9"]].map(([n,t,ch,cc,st,pts])=>`<div class="lrow" style="${cs(t)}"><span class="dot" style="background:var(--${st})"></span><div class="grow"><div class="t" style="font-size:14px">${n}</div><span class="chip ${cc}" style="margin-top:3px">${ch}</span></div>${spark(pts)}</div>`).join("")}</div>`},
-   {tag:"Progrès", c:"push", t:"Équilibre tes muscles", d:"Tes séries de la semaine par muscle, en liste ou sur la carte.",
-    i:`<div class="row" style="gap:8px;align-items:stretch"><div class="gl" style="flex:1.05;padding:12px 10px"><div class="tiny muted" style="margin-bottom:8px">Liste</div>${bar("Poitrine",17,24,80,"var(--good)")}${bar("Dos",15,40,88,"var(--good)")}${bar("Deltoïde lat.",5,32,88,"#EAD98F")}${bar("Triceps",16,24,56,"var(--bad)")}${bar("Biceps",12,32,80,"var(--good)")}</div>
-      <div class="gl" style="flex:1;padding:12px 4px 4px"><div class="tiny muted" style="margin:0 0 4px 8px">Carte</div>${map}</div></div>
-      <div class="row" style="justify-content:center;gap:12px;margin-top:10px;font-size:12px"><span style="color:var(--good)">● dans l'objectif</span><span style="color:#EAD98F">● en dessous</span><span style="color:var(--bad)">● au-dessus</span></div>`},
-   {tag:"Programme", c:"legs", t:"Adapte ton programme", d:"Séances, exercices, séries, repos : tout se modifie, à ta façon.",
-    i:`<div class="sgrid">${["Push A","Pull A","Legs A","Push B","Pull B","Legs B"].map((n,k)=>`<div class="stile ${k===2?"on":""}" style="${cs(typeOf(n))}"><div class="bar"></div><span class="o">${k+1}</span><div class="n">${n}</div><div class="s">6 exercices</div></div>`).join("")}</div>
-      <div class="gl" style="margin-top:8px;overflow:hidden;${cs("legs")}">${["Squat barre","Presse à cuisses","Leg extension"].map(e=>`<div class="lrow"><span class="grip-h">${ic("grip")}</span><div class="grow"><div class="t" style="font-size:14px">${e}</div><div class="s">3 × 8–12 · 2:00</div></div></div>`).join("")}</div>`},
-   {tag:"Réglages › Objectifs", c:"pull", t:"Fixe ton niveau", d:"Débutant, intermédiaire ou avancé : il règle tes séries par muscle. Ajuste-les si besoin.",
-    i:`<div class="gl" style="padding:14px"><div style="font-weight:800;font-size:20px">Objectifs</div><div class="lb"><span>Niveau</span></div>
-      <div class="pills"><button>Débutant</button><button class="on">Intermédiaire</button><button>Avancé</button></div>
-      <div style="margin-top:8px">${[["Poitrine","6–20",""],["Dos","10–22",""],["Deltoïde latéral","10–20","perso"],["Biceps","8–20",""]].map(([g,v,p])=>`<div class="mrow" style="padding:10px 2px"><span class="grow">${g}</span>${p?`<span class="chip c">${p}</span>`:""}<b>${v}</b></div>`).join("")}</div></div>`},
-   {tag:"C'est parti", c:"legs", t:"Pense à sauvegarder", d:"Tes données restent sur ce téléphone. Exporte-les de temps en temps (Social › Réglages), ou crée un compte dans Social.",
-    i:`<div style="text-align:center;margin-bottom:16px">${ic("check","font-size:64px;color:var(--good)")}</div>
-      <div class="gl" style="padding:14px;display:flex;align-items:center;gap:12px;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.08)">${ic("upload","font-size:28px;color:var(--legs)")}<div class="grow"><div style="font-weight:800">Exporter une sauvegarde</div><div class="small muted">Social › Réglages › Sauvegarde</div></div></div>
-      <div class="small muted" style="text-align:center;margin-top:14px">Tutoriel à revoir dans Social › Réglages</div>`}
-  ];
-}
 let TUTO=null;
-function tutoOpen(first){ window._tutoShown=true;
-  closeModal(); const steps=tutoSteps(), el=document.createElement("div"); el.id="tuto";
-  el.innerHTML=`<div class="row between" style="padding:calc(12px + env(safe-area-inset-top)) 16px 6px"><div class="row" id="tuDots" style="gap:5px">${steps.map((_,k)=>`<i class="tdot"></i>`).join("")}</div>
-      ${first?`<span class="tiny muted" id="tuN"></span>`:`<button class="ib" onclick="tutoClose()" aria-label="Fermer">${ic("x")}</button>`}</div>
-    <div class="car" id="tuCar" style="margin:0;flex:1">${steps.map(s=>`<div class="pg tupg" style="${cvars(s.c)}"><div class="tuill">${s.i}</div>
-      <div class="tutxt"><span class="chip" style="background:var(--soft);color:var(--c);font-size:12px;padding:4px 10px">${s.tag}</span><h2>${s.t}</h2><p>${s.d}</p></div></div>`).join("")}</div>
-    <div class="row" style="padding:10px 16px calc(16px + env(safe-area-inset-bottom))"><button class="btn" id="tuP" style="flex:1" onclick="tutoGo(-1)">Précédent</button><button class="btn main" id="tuS" style="flex:1.6;font-size:16px;padding:14px" onclick="tutoGo(1)">Suivant</button></div>`;
-  document.body.appendChild(el); TUTO={first,i:0,n:steps.length};
-  const car=el.querySelector("#tuCar"); car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==TUTO.i){ TUTO.i=i; tutoUpd(); } },{passive:true});
-  tutoUpd();
+function tutoDemo(){ const st=defaultState(), t=new Date(), now=Date.now(), D=n=>{ const d=new Date(t); d.setDate(t.getDate()-n); return dstr(d); };
+  Object.assign(st,{tutoDone:true,restV18:true,exV19:true,exV120:true,stretch:defaultStretch(),wrapSeen:[todayStr().slice(0,7),D(31).slice(0,7)]});
+  let k=0;
+  for(let n=44;n>0;n--){ if(n%7===0||n%7===3) continue; const sess=st.rotation[k%st.rotation.length]; k++;
+    st.log.push({id:"t"+n,date:D(n),created:1e3-n,session:sess,notes:"",entries:st.program[sess].map((l,i)=>({ex:l.ex,rir:null,notes:"",
+      sets:Array.from({length:l.sets},(_,j)=>({w:(l.start||20)+(i===l.sets?0:Math.floor((44-n)/14)*2.5),r:Math.min(l.rmax,l.rmin+Math.floor((44-n)/5)%4+((j+i)%2))}))}))}); }
+  for(let n=40;n>=0;n-=3) st.body.push({id:"b"+n,date:D(n),weight:Math.round((79.4-(40-n)*.035+(n%2)*.3)*10)/10});
+  [9,6,2].forEach(n=>st.stretch.log.push({id:"e"+n,date:D(n),routine:Object.keys(st.stretch.routines)[0],secs:300,steps:5,total:5}));
+  const mac=(kcal,p,g,l)=>({kcal,p,g,l,f:3}), f=st.food={};
+  f.meals=[{id:"m1",n:"Porridge banane",mac:mac(520,22,80,12),n2:9,cat:"c1"},{id:"m2",n:"Poulet riz brocolis",mac:mac(680,52,78,14),n2:14,cat:"c2"},{id:"m3",n:"Skyr et amandes",mac:mac(260,24,14,11),n2:6,cat:"c3"}];
+  f.days={}; [0,1,2].forEach(n=>{ const d=D(n), at=h=>new Date(d+"T"+h).getTime(); f.days[d]=[{id:"j"+n+"a",t:at("08:00"),m:"pdj",n:"Porridge banane",mac:mac(520,22,80,12),ml:"m1"},{id:"j"+n+"b",t:at("12:30"),m:"midi",n:"Poulet riz brocolis",mac:mac(680,52,78,14),ml:"m2"}]; });
+  f.supps=[{id:"s1",n:"Créatine",days:"all"},{id:"s2",n:"Whey",days:"all",prot:24,kcal:120}]; f.taken={[D(1)]:{s1:1,s2:1}}; f.water={[D(0)]:1};
+  return st; }
+// amis fictifs pour la page Social (passés par frProf/frStats comme de vraies données)
+function tutoSoc(){ const now=Date.now(), h=3600e3, y=addDays(todayStr(),-1), X=xpCompute();
+  const fr=(uid,name,color,lvl,st)=>({uid,since:now-40*864e5,prof:frProf({name,handle:name.toLowerCase(),color,lvl}),stats:frStats({v:1,upd:now,...st})});
+  Object.assign(SOC,{st:"ready",busy:true,loadedAt:now+1e10,user:{uid:"tuto",email:"",emailVerified:true},prof:frProf({name:"Toi",handle:"toi",color:AV_COLS[2],lvl:X.lvl}),reqIn:[],reqOut:[],
+    friends:[fr("tuA","Léa",AV_COLS[0],9,{live:{session:"Pull A",start:now-24*60e3,end:now+31*60e3},last:{date:y,session:"Legs B"},acts:[{at:now-5*h,t:"up",ex:"Squat barre",a:80,b:82.5,rx:{"🔥":2}},{at:now-20*h,s:"Legs B",n:18,m:64,ton:9400,rx:{"💪":1}}]}),
+             fr("tuB","Max",AV_COLS[3],12,{last:{date:y,session:"Push A"},acts:[{at:now-26*h,s:"Push A",n:16,m:52,ton:7100}]})],
+    pings:[{id:"tp",kind:"motiv",from:"tuB",to:"tuto",at:now-2*h,name:"Max",msg:"Allez, on lâche rien 💪"}]});
+  Object.assign(SL,{uid:"tuto",acts:[{at:now-28*h,s:"Push B",n:17,m:58,ton:8200,rx:{"🔥":1,"👏":1}}],
+    duels:{tuD:{id:"tuD",type:"reg",op:"tuA",name:"Léa",st:"on",start:now-2*864e5,end:now+5*864e5,days:7,them:2}}}); }
+function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(s=>s.done)), nav=v=>`#nav button[data-v="${v}"]`, vis=q=>[...document.querySelectorAll(q)].find(x=>{ const r=x.getBoundingClientRect(); return r.height&&r.top>60&&r.bottom<innerHeight-100; });
+  return [
+   {hello:1,t:"Bienvenue dans HYPE",d:"Un tour de 3 minutes, en touchant pour de vrai. C'est un carnet de démo : rien n'est gardé.",go:()=>go("seance","")},
+   // Commencer et remplir une séance
+   {el:".hcard .hgo",t:"Commencer une séance",d:"HYPE suit ta rotation (touche le nom pour en changer). Touche Commencer.",tap:1},
+   {el:".pg .caps .cap.next",zone:".pg .caps",t:"Remplir une série",d:"Touche la série 1.",tap:1},
+   {el:".modal",t:"Reps et charge",d:"Glisse les chiffres, puis Valider. Le repos démarre tout seul en bas.",until:ex},
+   {el:".pg .xtip",t:"Le conseil",d:"Pour la prochaine série : monter, garder et viser +1 rep, ou baisser."},
+   {el:".endb",t:"Terminer",d:"À la fin : ton bilan, puis l'enregistrement. Cette séance de démo ne sera pas gardée."},
+   // Repas
+   {el:".ffab",t:"Ajouter un repas",d:"Touche +.",go:()=>{ closeModal(); if(S.draft) cancelSession(true); },tap:1},
+   {el:()=>$(".modal button[aria-label^='Ajouter ']"),t:"Un repas gardé",d:"Touche + pour l'ajouter à ta journée, en un geste.",tap:1},
+   {el:".modal [onclick='mlNew()']",t:"Créer un repas",d:"Touche ici pour en composer un nouveau.",tap:1},
+   {el:()=>[...document.querySelectorAll(".modal .fsearch")].pop(),t:"Compose-le",d:"Cherche un aliment ou scanne un code-barres, règle les grammes : HYPE calcule les macros."},
+   // Historique
+   {el:nav("histo"),t:"Historique",d:"Touche l'onglet.",go:()=>closeModal(),until:()=>view==="histo"&&!LAYERS.length},
+   {el:()=>vis("#view .ag[onclick*='showSession']"),t:"Tes séances",d:"Chaque couleur du calendrier est une séance, listée ici. Touche-en une.",tap:1},
+   {el:".modal",t:"Une séance passée",d:"Tes séries, modifiables, et tes progrès."},
+   // Progrès
+   {el:nav("progres"),t:"Progrès",d:"Touche l'onglet.",go:()=>closeModal(),until:()=>view==="progres"&&!LAYERS.length},
+   {el:"#pv .pgrid",t:"Ton bilan",d:"Tes progrès du mois (↑ charge, ↑ reps). Plus bas : tonnage et exercices qui stagnent."},
+   {el:"[aria-label='Ajouter une mesure']",t:"Poids et mensurations",d:"Touche + pour noter ton poids. Glisse la carte pour tour de taille, bras…",tap:1},
+   {el:".modal",t:"Nouvelle mesure",d:"Glisse pour la valeur. Ici, rien n'est enregistré."},
+   {el:".modal.pop",t:"Le détail",d:"Exercices : la courbe de chacun. Graphique : ta force par muscle.",
+     go:()=>{ closeModal(); setTimeout(()=>{ const b=$("[onclick*='progMenu']"); if(b) progMenu(b); },300); }},
+   // Programme
+   {el:".stile[data-s]",t:"Modifier ton programme",d:"Tes séances, dans l'ordre de la rotation. Touche-en une.",go:()=>{ closeModal(); go("programme",""); },tap:1},
+   {el:"#subp .lrow",zone:"#subp",t:"Tout se modifie",d:"Touche une ligne : séries, reps, repos. Le + ajoute un exercice."},
+   // Social
+   {el:"[aria-label='Ajouter un ami']",t:"Ajouter un ami",d:"Ici, 2 amis de démo. Touche + pour en ajouter.",go:()=>{ go("programme",""); tutoSoc(); go("plus",""); },tap:1},
+   {el:".modal",t:"Par son pseudo",d:"Tape son pseudo, ou envoie-lui le tien. Il accepte, et vous voyez vos séances."},
+   {el:".sp-live",zone:".sp-live",t:"Encourager",d:"Léa s'entraîne. Touche Motiver.",go:()=>closeModal(),until:()=>LAYERS.length>0},
+   {el:".modal",t:"Encourager ou chambrer",d:"Choisis un message, ou écris les tiens. Rien ne part vraiment."},
+   {el:"[aria-label='Réglages']",t:"Réglages",d:"Touche la roue.",go:()=>closeModal(),tap:1},
+   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Confidentialité/.test(b.textContent)),t:"Partager tes performances",d:"Tes amis voient tes séances et tes records, jamais ton poids. Tu choisis ici ce que tu partages."},
+   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Tutoriel/.test(b.textContent)),t:"Revoir le tuto",d:"Il est ici. Juste au-dessus : la sauvegarde, à exporter de temps en temps."},
+   {fin:1,end:1,t:"Tu es prêt",d:"Ton appli revient à tes vraies données. Bonne séance !"}
+  ]; }
+function tutoOpen(first){ if(TUTO) return; window._tutoShown=true; closeModal();
+  const el=document.createElement("div"); el.id="tuto"; el.className="tuto";
+  el.innerHTML=`<div class="tsp"></div><div class="tdim"></div><div class="tbub"><span class="tok">${ic("check")}</span><i class="tpr"><b></b></i><div class="tun"></div><b class="tut"></b><p class="tud"></p><div class="tbt"><button class="tskip" onclick="tutoClose()">Passer</button><button class="tnext" onclick="tutoNext()">Suivant</button></div></div>`;
+  document.body.appendChild(el);
+  const guard=e=>{ const T=TUTO, t=e.target; if(!T||t.closest&&t.closest(".tbub")) return; const s=T.steps[T.i], z=s&&T.ok&&tutoEl(s.zone||(s.tap||s.until?s.el:null));
+    if(z&&z.contains(t)){ if(e.type==="click"&&s.tap&&(!s.el2||t.closest(s.el2))) setTimeout(tutoNext,300); return; }
+    e.preventDefault(); e.stopPropagation(); };
+  TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard,tick:setInterval(tutoTick,120)};
+  ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.addEventListener(k,guard,{capture:true,passive:false}));
+  tutoNext();
 }
-function tutoUpd(){ const t=TUTO, last=t.i===t.n-1;
-  document.querySelectorAll("#tuDots .tdot").forEach((d,k)=>d.classList.toggle("on",k===t.i)); const n=$("#tuN"); if(n) n.textContent=`${t.i+1} / ${t.n}`;
-  $("#tuP").style.visibility=t.i?"visible":"hidden"; $("#tuS").textContent=last?(t.first?"C'est parti":"Terminer"):"Suivant"; }
-function tutoGo(d){ const t=TUTO, car=$("#tuCar"); if(!t||!car) return; if(d>0&&t.i===t.n-1) return tutoClose(true);
-  const i=Math.max(0,Math.min(t.n-1,t.i+d)); car.scrollTo({left:i*car.clientWidth,behavior:"smooth"}); }
-function tutoClose(done){ if(TUTO&&TUTO.first&&!done) return; if(done||!S.tutoDone){ S.tutoDone=true; save(); } const el=$("#tuto"); if(el) el.remove(); TUTO=null; }
+// « Commencer » : bac à sable, plus aucune écriture sur le téléphone ni en ligne jusqu'au rechargement de la fin
+function tutoBox(){ const T=TUTO; T.real=S; T.set0=Storage.prototype.setItem; const set0=T.set0;
+  Storage.prototype.setItem=function(k,v){ if(this!==localStorage) set0.call(this,k,v); };
+  const f0=window.fetch; window.fetch=(u,...a)=>String(u&&u.url||u).startsWith(PUSH_URL)?Promise.reject(new Error("tuto")):f0(u,...a);
+  _fb=new Proxy({},{get:(_,k)=>k==="then"?undefined:k==="token"?()=>Promise.reject(new Error("tuto")):k==="watch"?()=>()=>{}:()=>Promise.resolve(null)});
+  S=tutoDemo(); sub={}; view="seance"; render(); }
+const tutoEl=x=>typeof x==="function"?x():x?document.querySelector(x):null;
+function tutoNext(){ const T=TUTO; if(!T) return; const c=T.steps[T.i]; if(c&&c.end) return tutoClose(true); if(c&&c.hello) tutoBox();
+  T.i++; T.ok=false; T.since=Date.now(); const s=T.steps[T.i]; if(!s) return tutoClose(true);
+  if(s.go) s.go(); T.el.classList.add("wait"); }
+function tutoTick(){ const T=TUTO; if(!T) return; const s=T.steps[T.i]; if(!s) return;
+  const e=s.hello||s.fin?null:tutoEl(s.el), r=e&&e.getBoundingClientRect(), vis=r&&r.width>0&&r.height>0;
+  if(T.ok&&s.until&&s.until()) return tutoNext();
+  if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
+  if(!T.ok&&vis&&r.height<innerHeight*.6&&(r.top<70||r.bottom>innerHeight-150)&&!T.scr){ T.scr=1; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
+  if(!T.ok&&T.scr&&Date.now()-T.since<450) return;
+  if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait");
+    T.el.querySelector(".tun").textContent=s.hello||s.fin?"":`${T.i} / ${T.steps.length-2}`; T.el.querySelector(".tpr b").style.width=100*T.i/(T.steps.length-1)+"%"; T.el.querySelector(".tut").textContent=s.t; T.el.querySelector(".tud").textContent=s.d;
+    const nx=T.el.querySelector(".tnext"); nx.style.display=s.tap||s.until?"none":""; nx.textContent=s.hello?"Commencer":s.end?"Terminer":"Suivant";
+    T.el.querySelector(".tskip").style.display=s.end?"none":""; T.el.classList.toggle("hello",!!(s.hello||s.fin)); T.el.classList.toggle("fin",!!s.fin); }
+  const sp=T.el.querySelector(".tsp"), b=T.el.querySelector(".tbub"), bh=b.offsetHeight;
+  if(!vis){ sp.style.opacity=0; b.style.top=Math.max(80,(innerHeight-bh)/2)+"px"; return; }
+  const p=6, R={l:Math.max(4,r.left-p),t:Math.max(4,r.top-p),r:Math.min(innerWidth-4,r.right+p),b:Math.min(innerHeight-4,r.bottom+p)};
+  Object.assign(sp.style,{opacity:1,left:R.l+"px",top:R.t+"px",width:R.r-R.l+"px",height:R.b-R.t+"px"});
+  // la bulle ne couvre jamais l'élément : dessous, sinon dessus, sinon le bord où elle le cache le moins
+  const lo=innerHeight-bh-12, cand=[R.b+12,R.t-12-bh,12,lo].map(y=>Math.max(12,Math.min(lo,y))), cover=y=>Math.max(0,Math.min(y+bh,R.b)-Math.max(y,R.t));
+  b.style.top=cand.reduce((a,y)=>cover(y)<cover(a)?y:a)+"px"; }
+function tutoClose(){ const T=TUTO; if(!T) return; clearInterval(T.tick);
+  if(!T.real){ ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.removeEventListener(k,T.guard,{capture:true})); T.el.remove(); TUTO=null;   // passé dès l'accueil : rien n'a changé
+    if(!S.tutoDone){ S.tutoDone=true; save(); } return; }
+  Storage.prototype.setItem=T.set0; S=T.real; if(!S.tutoDone){ S.tutoDone=true; save(); }
+  try{ sessionStorage.setItem("hype-maj",T.first?"seance":"plus"); }catch(e){}
+  location.reload(); }
 
 /* =====================================================================
    19. WRAP : résumé du mois (s'ouvre au début du mois, et dans Plus › Mes wraps)
@@ -4259,7 +4301,7 @@ function pushNag(){ if(!socOn()||!SOC_START_UID||window._tutoShown) return; cons
 /* ---------- Bouton « retour » d'Android : ferme la fenêtre ouverte / revient en arrière au lieu de quitter ---------- */
 function backStep(){
   if(Date.now()-(window._swBack||0)<900) return true;   // le glissé vers la droite vient déjà de faire « retour »
-  if($("#tuto")){ if(typeof TUTO!=="undefined"&&TUTO&&TUTO.first) return true; tutoClose(); return true; }
+  if($("#tuto")) return true;   // tutoriel : seul « Passer » le ferme
   if($("#wrap")){ wrapClose(); return true; }
   if(LAYERS.length){ tryClose(LAYERS[LAYERS.length-1]); return true; }
   if(view==="plus"&&sub.plus){ go("plus",subParent(sub.plus)||""); return true; }
