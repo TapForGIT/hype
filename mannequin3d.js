@@ -21,12 +21,12 @@ const MUS={"Squat barre":SQ,"Squat Smith":SQ,"Hack squat":{...SQ,"Grand fessier"
   "Pushdown corde":TP,"Pushdown unilatéral prise supination":TP,"Pushdown unilatéral prise neutre":TP,"Kickback haltère":{...TL,"Triceps latéral et médial":.8},"Extension triceps overhead poulie":TL,"Extension triceps overhead unilatérale poulie":TL,"Extension nuque haltère deux mains":TL,"Extension nuque unilatérale haltère":TL,
   "Dips machine assis":{...TP,"Pec bas":.45,"Deltoïde antérieur":.3},"Dips lestés":DP,"Dips (poids du corps)":DP,
   // étirements : muscles étirés
-  "Étirement pectoral à la porte":{"Pec milieu":1,"Pec haut":.7,"Pec bas":.6,"Deltoïde antérieur":.6},"Étirement épaule bras croisé":{"Deltoïde postérieur":1,"Milieu du dos":.5,"Trapèzes":.3},
-  "Étirement triceps au-dessus de la tête":{"Triceps longue portion":1,"Triceps latéral et médial":.5,"Grand dorsal":.4},"Livre ouvert (rotation thoracique)":{"Obliques":.8,"Pec milieu":.6,"Pec haut":.4,"Milieu du dos":.5},
+  "Étirement pectoral à la porte":{cote:"R","Pec milieu":1,"Pec haut":.7,"Pec bas":.6,"Deltoïde antérieur":.6},"Étirement épaule bras croisé":{cote:"R","Deltoïde postérieur":1,"Milieu du dos":.5,"Trapèzes":.3},
+  "Étirement triceps au-dessus de la tête":{cote:"R","Triceps longue portion":1,"Triceps latéral et médial":.5,"Grand dorsal":.4},"Livre ouvert (rotation thoracique)":{cote:"R","Obliques":.8,"Pec milieu":.6,"Pec haut":.4,"Milieu du dos":.5},
   "Suspension passive":{"Grand dorsal":1,"Pec bas":.4,"Fléchisseurs et extenseurs":.5},"Posture de l'enfant latérale":{"Grand dorsal":1,"Obliques":.6,"Lombaires":.5},
-  "Étirement biceps au mur":{"Biceps longue portion":1,"Biceps courte portion":.8,"Deltoïde antérieur":.5,"Pec milieu":.3},"Étirement avant-bras":{"Fléchisseurs et extenseurs":1,"Brachio-radial":.4},
-  "Chat-vache":{"Lombaires":1,"Milieu du dos":.6,"Grand droit":.5},"Fente basse (fléchisseurs de hanche)":{"Droit fémoral":1,"Adducteurs":.3,"Grand droit":.3},"Étirement quadriceps debout":{"Droit fémoral":1,"Vastes":.8},
-  "Étirement ischios sur banc":{"Ischios":1,"Gastrocnémiens":.4},"Pigeon":{"Grand fessier":1,"Moyen fessier":.7,"Abducteurs":.4},"Papillon":{"Adducteurs":1},"Genou vers le mur (cheville)":{"Soléaire":1,"Gastrocnémiens":.7}};
+  "Étirement biceps au mur":{cote:"R","Biceps longue portion":1,"Biceps courte portion":.8,"Deltoïde antérieur":.5,"Pec milieu":.3},"Étirement avant-bras":{cote:"R","Fléchisseurs et extenseurs":1,"Brachio-radial":.4},
+  "Chat-vache":{"Lombaires":1,"Milieu du dos":.6,"Grand droit":.5},"Fente basse (fléchisseurs de hanche)":{cote:"R","Droit fémoral":1,"Adducteurs":.3,"Grand droit":.3},"Étirement quadriceps debout":{cote:"R","Droit fémoral":1,"Vastes":.8},
+  "Étirement ischios sur banc":{cote:"R","Ischios":1,"Gastrocnémiens":.4},"Pigeon":{cote:"R","Grand fessier":1,"Moyen fessier":.7,"Abducteurs":.4},"Papillon":{"Adducteurs":1},"Genou vers le mur (cheville)":{cote:"L","Soléaire":1,"Gastrocnémiens":.7}};
 const C=window.CORPS3D, ECH=1.05;       // le modèle est 5 % plus petit que le squelette de exo3d.js
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), vec=a=>V(a[0],a[1],a[2]), RAD=Math.PI/180;
 const OS=C.os.map(o=>({...o,o:vec(o.o)})), N=Object.fromEntries(OS.map((o,i)=>[o.n,i])), REF=V(0,N&&OS[N.thigh_l].o.y+.04/ECH,OS[N.thigh_l].o.z);
@@ -48,7 +48,8 @@ function habille(scene,man){ const g0=geometrie(), g=new THREE.BufferGeometry(),
   const col=new Uint8Array(id.length*3); g.setAttribute("color",new THREE.BufferAttribute(col,3,true));
   const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.05,side:THREE.DoubleSide})); mesh.frustumCulled=false; mesh.bindMode="detached"; mesh.bind(new THREE.Skeleton(os,inv),new THREE.Matrix4()); scene.add(mesh);
   function muscles(on,couleur){ const a=new THREE.Color(couleur||"#FF3B30"), t=C.noms.map((nom,i)=>{ const c=i===1||i===2?[.66,.66,.69]:[.38,.38,.42], k=(on||{})[nom]||0; return k?[a.r,a.g,a.b].map((v,q)=>c[q]*(.55-.55*k)+v*(.45+.55*k)):c; });
-    for(let i=0;i<id.length;i++){ const c=t[id[i]], o=.16+.84*om[i]/255; for(let q=0;q<3;q++) col[i*3+q]=Math.min(255,c[q]*o*255); } g.attributes.color.needsUpdate=true; }
+    const px=g.attributes.position.array, cote=on&&on.cote==='R'?1:on&&on.cote==='L'?-1:0, gris=t.map((x,i)=>i===1||i===2?[.66,.66,.69]:[.38,.38,.42]);       // cote : un seul côté allumé (« R » de exo3d.js = +x)
+    for(let i=0;i<id.length;i++){ const c=cote&&px[i*3]*cote<0?gris[id[i]]:t[id[i]], o=.16+.84*om[i]/255; for(let q=0;q<3;q++) col[i*3+q]=Math.min(255,c[q]*o*255); } g.attributes.color.needsUpdate=true; }
   const q=OS.map(Q), p=OS.map(()=>V(0,0,0)), ech=V(ECH,ECH,ECH);       // pose de chaque os, dans le monde
   const place=i=>{ const a=OS[i].p; return p[i].copy(OS[i].o).sub(OS[a].o).multiplyScalar(ECH).applyQuaternion(q[a]).add(p[a]); };
   const long=(a,b)=>OS[a].o.distanceTo(OS[b].o)*ECH, dir=(a,b)=>OS[b].o.clone().sub(OS[a].o);

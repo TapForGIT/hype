@@ -52,7 +52,7 @@
   --push:#5EE6FF; --pull:#B8A4FF; --legs:#FF8A5C; --gold:#FFC857; --rest:#FF5FA2; --good:#4ADE80; --bad:#FF6B6B; --stable:#A0A0B0;
   --c:#5EE6FF; --on:#04232B; --soft:rgba(94,230,255,.15);
   --r:22px;
-  --nb:max(8px, env(safe-area-inset-bottom));   /* pas plus bas : en dessous, iOS prend le doigt pour son geste « changer d’appli » (écran qui rétrécit) */
+  --nb:max(8px, calc(env(safe-area-inset-bottom) - 8px));   /* 26 px sur iPhone : plus bas, iOS prend le doigt pour son geste « changer d’appli » (écran qui rétrécit) */
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
@@ -1118,7 +1118,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.77";
+const APP_VERSION = "3.78";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
