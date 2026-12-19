@@ -292,23 +292,38 @@ canvas{width:100%;display:block}
 .pdots{display:flex;justify-content:center;gap:5px;margin-top:8px}
 .pdots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
 .pdots i.on{width:16px;background:#fff}
-#tuto{position:fixed;inset:0;z-index:300;pointer-events:none}
-#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);transition:left .3s,top .3s,width .3s,height .3s,opacity .2s;opacity:0}
+#tuto{position:fixed;inset:0;z-index:300;pointer-events:none;--thb:#111116}
+#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);outline:1.5px solid rgba(255,255,255,.9);transition:left .28s,top .28s,width .28s,height .28s,opacity .2s;opacity:0}
+#tuto .tsp::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid #fff;opacity:0}
+#tuto .tsp.tap::after{animation:tpulse 1.5s ease-out infinite}
+@keyframes tpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){#tuto .tsp.tap::after{animation:none}}
 #tuto .tdim{position:fixed;inset:0;background:rgba(0,0,0,.68);opacity:0;transition:opacity .2s}
 #tuto.hello .tdim,#tuto.wait .tdim{opacity:1}#tuto.hello .tsp{opacity:0!important}
-#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:16px 16px 12px;border-radius:20px;transition:top .3s,opacity .2s}
+/* bandeau du haut : catégories et Passer */
+#tuto .thd{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 6px);max-width:440px;margin:0 auto;pointer-events:auto;background:var(--thb);border:.5px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 6px 6px 12px;display:flex;align-items:center;gap:8px;color:#fff}
+#tuto .tcn{font-size:13px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums;white-space:nowrap}#tuto .tcn b{color:#fff;font-weight:700}
+#tuto .tcs{flex:1;display:flex;gap:4px;min-width:0}
+#tuto .tcs span{flex:1;display:flex}
+#tuto .tcs i{display:block;width:100%;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#tuto .tcs b{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}
+#tuto .tcs span.ok b{background:var(--good)}
+#tuto .tskip{font:inherit;font-weight:700;font-size:14px;border:0;background:rgba(255,255,255,.08);color:#fff;border-radius:99px;min-height:36px;padding:0 14px;flex:none}
+#tuto .tcs{flex-basis:120px}
+html.tuton body{padding-top:calc(env(safe-area-inset-top) + 56px)}html.tuton .stop{padding-top:calc(env(safe-area-inset-top) + 58px)}
+html.tuton #setpIn{padding-top:calc(env(safe-area-inset-top) + 62px)}html.tuton #subp>div{padding-top:calc(env(safe-area-inset-top) + 62px)}
+/* bulle */
+#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:14px 16px;border-radius:20px;transition:top .28s cubic-bezier(.2,.8,.2,1),opacity .15s;background:var(--thb);color:#fff;border:.5px solid rgba(255,255,255,.18)}
 #tuto.wait .tbub{opacity:0;pointer-events:none}
-#tuto .tun{font-size:12px;font-weight:600;opacity:.55;font-variant-numeric:tabular-nums}
-#tuto .tut{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;margin:2px 0 4px}
-#tuto .tud{font-size:15px;line-height:1.42;margin:0;opacity:.82}
-#tuto .tbt{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
-#tuto .tbt button{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;padding:10px 18px;background:none;color:inherit}
-#tuto .tskip{opacity:.6;padding-left:2px!important}
-#tuto.hello .tbub{text-align:center}#tuto.hello .tut{font-size:28px}#tuto.hello .tbt{flex-direction:column-reverse;gap:6px}#tuto.hello .tbt button{width:100%;padding:14px}
-#tuto .tbub{background:#111116;color:#fff;border:.5px solid rgba(255,255,255,.18)}#tuto .tsp{outline:1.5px solid rgba(255,255,255,.9)}#tuto .tbt .tnext{background:#fff;color:#000}
-#tuto .tbt button{min-height:44px}
-#tuto .tpr{display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.12);margin:-4px 0 10px;overflow:hidden}#tuto .tpr b{display:block;height:100%;width:0;background:#fff;transition:width .3s}
-#tuto.hello .tpr{display:none}#tuto .tok{display:none}#tuto.fin .tok{display:block;font-size:44px;color:var(--good);margin-bottom:4px}
+#tuto .tar{position:absolute;width:12px;height:12px;margin-left:-6px;background:var(--thb);transform:rotate(45deg);border:.5px solid rgba(255,255,255,.18)}
+#tuto .tar.dn{top:-6.5px;border-right:0;border-bottom:0}#tuto .tar.up{bottom:-6.5px;border-left:0;border-top:0}
+#tuto .tut{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;margin:0 0 3px}
+#tuto .tud{font-size:15px;line-height:1.4;margin:0;opacity:.8}
+#tuto .tbt{display:flex;justify-content:flex-end;align-items:center;margin-top:10px}
+#tuto .tnext{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;min-height:44px;padding:0 20px;background:#fff;color:#000}
+#tuto .thint{display:none;align-items:center;gap:6px;font-size:13px;font-weight:700;color:rgba(255,255,255,.6)}#tuto .thint svg{width:15px;height:15px}
+#tuto.act .tnext{display:none}#tuto.act .thint{display:flex}#tuto.act .tbt{justify-content:flex-start;margin-top:8px}
+#tuto.hello .tbub{text-align:center;padding:20px 16px 16px}#tuto.hello .tut{font-size:26px}#tuto.hello .tnext{width:100%}
+#tuto .tok{display:none}#tuto.fin .tok{display:block;font-size:44px;color:var(--good);margin-bottom:4px}
 /* Fiche ⓘ + 3D */
 .v3d{background:#e9e8e3;border-radius:16px;overflow:hidden;position:relative;margin-top:6px}
 .v3d canvas{width:100%;height:260px;display:block}
@@ -1128,7 +1143,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.81";
+const APP_VERSION = "3.82";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3295,52 +3310,56 @@ function tutoSoc(){ const now=Date.now(), h=3600e3, y=addDays(todayStr(),-1), X=
     pings:[{id:"tp",kind:"motiv",from:"tuB",to:"tuto",at:now-2*h,name:"Max",msg:"Allez, on lâche rien 💪"}]});
   Object.assign(SL,{uid:"tuto",acts:[{at:now-28*h,s:"Push B",n:17,m:58,ton:8200,rx:{"🔥":1,"👏":1}}],
     duels:{tuD:{id:"tuD",type:"reg",op:"tuA",name:"Léa",st:"on",start:now-2*864e5,end:now+5*864e5,days:7,them:2}}}); }
-function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(s=>s.done)), nav=v=>`#nav button[data-v="${v}"]`, vis=q=>[...document.querySelectorAll(q)].find(x=>{ const r=x.getBoundingClientRect(); return r.height&&r.top>60&&r.bottom<innerHeight-100; });
+const TUTO_CATS=[["seance","Séance"],["repas","Repas"],["histo","Historique"],["progres","Progrès"],["prog","Programme"],["social","Social"],["regl","Réglages"]];
+function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(s=>s.done)), nav=v=>`#nav button[data-v="${v}"]`, vis=q=>[...document.querySelectorAll(q)].find(x=>{ const r=x.getBoundingClientRect(); return r.height&&r.top>110&&r.bottom<innerHeight-100; });
+  const C=(c,L)=>L.map(x=>({c,...x}));
   return [
-   {hello:1,t:"Bienvenue dans HYPE",d:"Un tour de 3 minutes, en touchant pour de vrai. C'est un carnet de démo : rien n'est gardé.",go:()=>go("seance","")},
-   // Commencer et remplir une séance
-   {el:".hcard .hgo",t:"Commencer une séance",d:"HYPE suit ta rotation (touche le nom pour en changer). Touche Commencer.",tap:1},
-   {el:".pg .caps .cap.next",zone:".pg .caps",t:"Remplir une série",d:"Touche la série 1.",tap:1},
-   {el:".modal",t:"Reps et charge",d:"Glisse les chiffres, puis Valider. Le repos démarre tout seul en bas.",until:ex},
-   {el:".pg .xtip",t:"Le conseil",d:"Pour la prochaine série : monter, garder et viser +1 rep, ou baisser."},
-   {el:".endb",t:"Terminer",d:"À la fin : ton bilan, puis l'enregistrement. Cette séance de démo ne sera pas gardée."},
-   // Repas
+   {hello:1,t:"Bienvenue dans HYPE",d:"Un tour rapide, en touchant pour de vrai. Carnet de démo : rien n'est gardé.",go:()=>go("seance","")},
+   ...C("seance",[
+   {el:".hcard .hgo",t:"Ta séance du jour",d:"Touche Commencer.",tap:1},
+   {el:".pg .caps .cap.next",zone:".pg .caps",t:"Ta première série",d:"Touche la série 1.",tap:1},
+   {el:".modal",t:"Reps et charge",d:"Glisse les chiffres, puis Valider.",until:ex},
+   {el:".pg .xtip",t:"Le conseil",d:"Il te dit quoi faire à la prochaine série."},
+   {el:".endb",t:"Terminer",d:"Pour finir et enregistrer. Ici, rien n'est gardé."}]),
+   ...C("repas",[
    {el:".ffab",t:"Ajouter un repas",d:"Touche +.",go:()=>{ closeModal(); if(S.draft) cancelSession(true); },tap:1},
-   {el:()=>$(".modal button[aria-label^='Ajouter ']"),t:"Un repas gardé",d:"Touche + pour l'ajouter à ta journée, en un geste.",tap:1},
-   {el:".modal [onclick='mlNew()']",t:"Créer un repas",d:"Touche ici pour en composer un nouveau.",tap:1},
-   {el:()=>[...document.querySelectorAll(".modal .fsearch")].pop(),t:"Compose-le",d:"Cherche un aliment ou scanne un code-barres, règle les grammes : HYPE calcule les macros."},
-   // Historique
+   {el:()=>$(".modal button[aria-label^='Ajouter ']"),t:"Un repas gardé",d:"Touche + pour l'ajouter.",tap:1},
+   {el:".modal [onclick='mlNew()']",t:"Créer un repas",d:"Touche Créer un repas.",tap:1},
+   {el:()=>[...document.querySelectorAll(".modal .fsearch")].pop(),t:"Compose-le",d:"Cherche un aliment ou scanne un code-barres."}]),
+   ...C("histo",[
    {el:nav("histo"),t:"Historique",d:"Touche l'onglet.",go:()=>closeModal(),until:()=>view==="histo"&&!LAYERS.length},
-   {el:()=>vis("#view .ag[onclick*='showSession']"),t:"Tes séances",d:"Chaque couleur du calendrier est une séance, listée ici. Touche-en une.",tap:1},
-   {el:".modal",t:"Une séance passée",d:"Tes séries, modifiables, et tes progrès."},
-   // Progrès
+   {el:()=>vis("#view .ag[onclick*='showSession']"),t:"Tes séances",d:"Touche une séance.",tap:1},
+   {el:".modal",t:"Une séance passée",d:"Tout se revoit et se corrige."}]),
+   ...C("progres",[
    {el:nav("progres"),t:"Progrès",d:"Touche l'onglet.",go:()=>closeModal(),until:()=>view==="progres"&&!LAYERS.length},
-   {el:"#pv .pgrid",t:"Ton bilan",d:"Tes progrès du mois (↑ charge, ↑ reps). Plus bas : tonnage et exercices qui stagnent."},
-   {el:"[aria-label='Ajouter une mesure']",t:"Poids et mensurations",d:"Touche + pour noter ton poids. Glisse la carte pour tour de taille, bras…",tap:1},
-   {el:".modal",t:"Nouvelle mesure",d:"Glisse pour la valeur. Ici, rien n'est enregistré."},
-   {el:".modal.pop",t:"Le détail",d:"Exercices : la courbe de chacun. Graphique : ta force par muscle.",
-     go:()=>{ closeModal(); setTimeout(()=>{ const b=$("[onclick*='progMenu']"); if(b) progMenu(b); },300); }},
-   // Programme
-   {el:".stile[data-s]",t:"Modifier ton programme",d:"Tes séances, dans l'ordre de la rotation. Touche-en une.",go:()=>{ closeModal(); go("programme",""); },tap:1},
-   {el:"#subp .lrow",zone:"#subp",t:"Tout se modifie",d:"Touche une ligne : séries, reps, repos. Le + ajoute un exercice."},
-   // Social
-   {el:"[aria-label='Ajouter un ami']",t:"Ajouter un ami",d:"Ici, 2 amis de démo. Touche + pour en ajouter.",go:()=>{ go("programme",""); tutoSoc(); go("plus",""); },tap:1},
-   {el:".modal",t:"Par son pseudo",d:"Tape son pseudo, ou envoie-lui le tien. Il accepte, et vous voyez vos séances."},
-   {el:".sp-live",zone:".sp-live",t:"Encourager",d:"Léa s'entraîne. Touche Motiver.",go:()=>closeModal(),until:()=>LAYERS.length>0},
-   {el:".modal",t:"Encourager ou chambrer",d:"Choisis un message, ou écris les tiens. Rien ne part vraiment."},
+   {el:"#pv .pgrid",t:"Ton bilan",d:"Tes progrès du mois : ↑ charge, ↑ reps."},
+   {el:"[aria-label='Ajouter une mesure']",t:"Poids et mensurations",d:"Touche +.",tap:1},
+   {el:".modal",t:"Nouvelle mesure",d:"Glisse pour régler la valeur."},
+   {el:".modal.pop",t:"Le détail",d:"Courbe par exercice, force par muscle.",go:()=>{ closeModal(); setTimeout(()=>{ const b=$("[onclick*='progMenu']"); if(b) progMenu(b); },300); }}]),
+   ...C("prog",[
+   {el:".stile[data-s]",t:"Ton programme",d:"Touche une séance.",go:()=>{ closeModal(); go("programme",""); },tap:1},
+   {el:"#subp .lrow",zone:"#subp",t:"Tout se modifie",d:"Touche une ligne pour la changer."}]),
+   ...C("social",[
+   {el:"[aria-label='Ajouter un ami']",t:"Ajouter un ami",d:"Touche +.",go:()=>{ go("programme",""); tutoSoc(); go("plus",""); },tap:1},
+   {el:".modal",t:"Par son pseudo",d:"Il accepte, et vous voyez vos séances."},
+   {el:".sp-live",zone:".sp-live",t:"Encourager",d:"Léa s'entraîne : touche Motiver.",go:()=>closeModal(),until:()=>LAYERS.length>0},
+   {el:".modal",t:"Un message",d:"Encourage ou chambre. Rien ne part ici."}]),
+   ...C("regl",[
    {el:"[aria-label='Réglages']",t:"Réglages",d:"Touche la roue.",go:()=>closeModal(),tap:1},
-   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Confidentialité/.test(b.textContent)),t:"Partager tes performances",d:"Tes amis voient tes séances et tes records, jamais ton poids. Tu choisis ici ce que tu partages."},
-   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Tutoriel/.test(b.textContent)),t:"Revoir le tuto",d:"Il est ici. Juste au-dessus : la sauvegarde, à exporter de temps en temps."},
-   {fin:1,end:1,t:"Tu es prêt",d:"Ton appli revient à tes vraies données. Bonne séance !"}
+   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Confidentialité/.test(b.textContent)),t:"Ce que tu partages",d:"Tes amis ne voient jamais ton poids."},
+   {el:()=>[...document.querySelectorAll("#setp .mrow,#view .mrow")].find(b=>/Tutoriel/.test(b.textContent)),t:"Revoir le tuto",d:"Il est ici, sous la sauvegarde."}]),
+   {fin:1,end:1,t:"Tu es prêt",d:"Retour à tes vraies données. Bonne séance !"}
   ]; }
 function tutoOpen(first){ if(TUTO) return; window._tutoShown=true; closeModal();
-  const el=document.createElement("div"); el.id="tuto"; el.className="tuto";
-  el.innerHTML=`<div class="tsp"></div><div class="tdim"></div><div class="tbub"><span class="tok">${ic("check")}</span><i class="tpr"><b></b></i><div class="tun"></div><b class="tut"></b><p class="tud"></p><div class="tbt"><button class="tskip" onclick="tutoClose()">Passer</button><button class="tnext" onclick="tutoNext()">Suivant</button></div></div>`;
+  const el=document.createElement("div"); el.id="tuto"; el.className="tuto"; document.documentElement.classList.add("tuton");
+  el.innerHTML=`<div class="tsp"></div><div class="tdim"></div>
+    <div class="thd"><span class="tcn"></span><div class="tcs">${TUTO_CATS.map(([k])=>`<span data-c="${k}"><i><b></b></i></span>`).join("")}</div><button class="tskip" onclick="tutoClose()">Passer</button></div>
+    <div class="tbub"><i class="tar"></i><span class="tok">${ic("check")}</span><b class="tut"></b><p class="tud"></p><div class="tbt"><span class="thint">${ic("up")} Touche la zone éclairée</span><button class="tnext" onclick="tutoNext()">Suivant</button></div></div>`;
   document.body.appendChild(el);
-  const guard=e=>{ const T=TUTO, t=e.target; if(!T||t.closest&&t.closest(".tbub")) return; const s=T.steps[T.i], z=s&&T.ok&&tutoEl(s.zone||(s.tap||s.until?s.el:null));
-    if(z&&z.contains(t)){ if(e.type==="click"&&s.tap&&(!s.el2||t.closest(s.el2))) setTimeout(tutoNext,300); return; }
+  const guard=e=>{ const T=TUTO, t=e.target; if(!T||t.closest&&t.closest(".tbub,.thd")) return; const s=T.steps[T.i], z=s&&T.ok&&tutoEl(s.zone||(s.tap||s.until?s.el:null));
+    if(z&&z.contains(t)){ if(e.type==="click"&&s.tap&&(!s.el2||t.closest(s.el2))) setTimeout(tutoNext,250); return; }
     e.preventDefault(); e.stopPropagation(); };
-  TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard,tick:setInterval(tutoTick,120)};
+  TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard,tick:setInterval(tutoTick,60)};
   ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.addEventListener(k,guard,{capture:true,passive:false}));
   tutoNext();
 }
@@ -3353,26 +3372,38 @@ function tutoBox(){ const T=TUTO; T.real=S; T.set0=Storage.prototype.setItem; co
 const tutoEl=x=>typeof x==="function"?x():x?document.querySelector(x):null;
 function tutoNext(){ const T=TUTO; if(!T) return; const c=T.steps[T.i]; if(c&&c.end) return tutoClose(true); if(c&&c.hello) tutoBox();
   T.i++; T.ok=false; T.since=Date.now(); const s=T.steps[T.i]; if(!s) return tutoClose(true);
-  if(s.go) s.go(); T.el.classList.add("wait"); }
+  T.el.querySelector(".tsp").classList.remove("tap"); if(s.go) s.go(); }
+// bandeau du haut : une jauge par catégorie (étapes faites dans la catégorie)
+function tutoHead(){ const T=TUTO, s=T.steps[T.i], c=s.c||"", cat=TUTO_CATS.find(x=>x[0]===c), L=T.steps.filter(x=>x.c===c), k=L.indexOf(s);
+  T.el.querySelector(".tcn").innerHTML=cat?`<b>${cat[1]}</b> ${k+1}/${L.length}`:"";
+  T.el.querySelectorAll(".tcs>span").forEach(sp=>{ const n=T.steps.filter(x=>x.c===sp.dataset.c), d=n.filter(x=>T.steps.indexOf(x)<T.i).length+(sp.dataset.c===c?1:0);
+    sp.querySelector("b").style.width=100*(s.fin?1:d/n.length)+"%"; sp.classList.toggle("on",sp.dataset.c===c); sp.classList.toggle("ok",s.fin||d===n.length&&sp.dataset.c!==c); }); }
 function tutoTick(){ const T=TUTO; if(!T) return; const s=T.steps[T.i]; if(!s) return;
   const e=s.hello||s.fin?null:tutoEl(s.el), r=e&&e.getBoundingClientRect(), vis=r&&r.width>0&&r.height>0;
   if(T.ok&&s.until&&s.until()) return tutoNext();
-  if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
-  if(!T.ok&&vis&&r.height<innerHeight*.6&&(r.top<70||r.bottom>innerHeight-150)&&!T.scr){ T.scr=1; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
-  if(!T.ok&&T.scr&&Date.now()-T.since<450) return;
-  if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait");
-    T.el.querySelector(".tun").textContent=s.hello||s.fin?"":`${T.i} / ${T.steps.length-2}`; T.el.querySelector(".tpr b").style.width=100*T.i/(T.steps.length-1)+"%"; T.el.querySelector(".tut").textContent=s.t; T.el.querySelector(".tud").textContent=s.d;
-    const nx=T.el.querySelector(".tnext"); nx.style.display=s.tap||s.until?"none":""; nx.textContent=s.hello?"Commencer":s.end?"Terminer":"Suivant";
-    T.el.querySelector(".tskip").style.display=s.end?"none":""; T.el.classList.toggle("hello",!!(s.hello||s.fin)); T.el.classList.toggle("fin",!!s.fin); }
-  const sp=T.el.querySelector(".tsp"), b=T.el.querySelector(".tbub"), bh=b.offsetHeight;
-  if(!vis){ sp.style.opacity=0; b.style.top=Math.max(80,(innerHeight-bh)/2)+"px"; return; }
+  if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>250) T.el.classList.add("wait"); if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
+  const top=T.el.querySelector(".thd").getBoundingClientRect().bottom+8;
+  if(!T.ok&&vis&&r.height<innerHeight*.6&&(r.top<top||r.bottom>innerHeight-150)&&!T.scr){ T.scr=1; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
+  if(!T.ok&&T.scr&&Date.now()-T.since<350) return;
+  const b=T.el.querySelector(".tbub");
+  if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait"); tutoHead();
+    T.el.querySelector(".tut").textContent=s.t; T.el.querySelector(".tud").textContent=s.d;
+    const act=!!(s.tap||s.until); T.el.classList.toggle("act",act); T.el.querySelector(".tsp").classList.toggle("tap",act);
+    T.el.querySelector(".tnext").textContent=s.hello?"Commencer":s.end?"Terminer":"Suivant";
+    T.el.querySelector(".tskip").style.visibility=s.end?"hidden":""; T.el.classList.toggle("hello",!!(s.hello||s.fin)); T.el.classList.toggle("fin",!!s.fin);
+    if(motionOK()&&b.animate) b.animate([{opacity:.4,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:220,easing:"cubic-bezier(.2,.8,.2,1)"}); }
+  const sp=T.el.querySelector(".tsp"), bh=b.offsetHeight, ar=T.el.querySelector(".tar");
+  if(!vis){ sp.style.opacity=0; ar.style.display="none"; b.style.top=Math.max(top,(innerHeight-bh)/2)+"px"; return; }
   const p=6, R={l:Math.max(4,r.left-p),t:Math.max(4,r.top-p),r:Math.min(innerWidth-4,r.right+p),b:Math.min(innerHeight-4,r.bottom+p)};
   Object.assign(sp.style,{opacity:1,left:R.l+"px",top:R.t+"px",width:R.r-R.l+"px",height:R.b-R.t+"px"});
   // la bulle ne couvre jamais l'élément : dessous, sinon dessus, sinon le bord où elle le cache le moins
-  const lo=innerHeight-bh-12, cand=[R.b+12,R.t-12-bh,12,lo].map(y=>Math.max(12,Math.min(lo,y))), cover=y=>Math.max(0,Math.min(y+bh,R.b)-Math.max(y,R.t));
-  b.style.top=cand.reduce((a,y)=>cover(y)<cover(a)?y:a)+"px"; }
+  const lo=innerHeight-bh-12, cand=[R.b+14,R.t-14-bh,top,lo].map(y=>Math.max(top,Math.min(lo,y))), cover=y=>Math.max(0,Math.min(y+bh,R.b)-Math.max(y,R.t)), y=cand.reduce((a,y)=>cover(y)<cover(a)?y:a);
+  b.style.top=y+"px";
+  // petite pointe de la bulle vers l'élément
+  const bl=b.getBoundingClientRect().left, x=Math.max(22,Math.min(b.offsetWidth-22,(R.l+R.r)/2-bl)), dn=y>=R.b, up=y+bh<=R.t;
+  ar.style.display=dn||up?"":"none"; ar.className="tar "+(dn?"dn":"up"); ar.style.left=x+"px"; }
 function tutoClose(){ const T=TUTO; if(!T) return; clearInterval(T.tick);
-  if(!T.real){ ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.removeEventListener(k,T.guard,{capture:true})); T.el.remove(); TUTO=null;   // passé dès l'accueil : rien n'a changé
+  if(!T.real){ ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.removeEventListener(k,T.guard,{capture:true})); T.el.remove(); TUTO=null; document.documentElement.classList.remove("tuton");   // passé dès l'accueil : rien n'a changé
     if(!S.tutoDone){ S.tutoDone=true; save(); } return; }
   Storage.prototype.setItem=T.set0; S=T.real; if(!S.tutoDone){ S.tutoDone=true; save(); }
   try{ sessionStorage.setItem("hype-maj",T.first?"seance":"plus"); }catch(e){}
