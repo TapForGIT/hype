@@ -1143,7 +1143,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.83";
+const APP_VERSION = "3.84";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3314,7 +3314,7 @@ const TUTO_CATS=[["seance","Séance"],["repas","Repas"],["histo","Historique"],[
 function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(s=>s.done)), nav=v=>`#nav button[data-v="${v}"]`, vis=q=>[...document.querySelectorAll(q)].find(x=>{ const r=x.getBoundingClientRect(); return r.height&&r.top>110&&r.bottom<innerHeight-100; });
   const C=(c,L)=>L.map(x=>({c,...x}));
   return [
-   {hello:1,t:"Bienvenue sur HYPE",d:"Découvre l'appli en 2 minutes ! Rien de ce que tu fais ici n'est enregistré.",go:()=>go("seance","")},
+   {hello:1,t:"Bienvenue sur HYPE",d:"Découvre l'appli en 2 minutes !",go:()=>go("seance","")},
    ...C("seance",[
    {el:".hcard .hgo",t:"Ta séance du jour",d:"Touche Commencer.",tap:1},
    {el:".pg .caps .cap.next",zone:".pg .caps",t:"Ta première série",d:"Touche la série 1.",tap:1},
