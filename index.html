@@ -293,7 +293,9 @@ canvas{width:100%;display:block}
 .pdots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
 .pdots i.on{width:16px;background:#fff}
 #tuto{position:fixed;inset:0;z-index:300;pointer-events:none;--thb:#111116}
-#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);outline:1.5px solid rgba(255,255,255,.9);transition:left .18s ease-out,top .18s ease-out,width .18s ease-out,height .18s ease-out,opacity .15s;opacity:0}
+#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);outline:1.5px solid rgba(255,255,255,.9);transition:opacity .15s;opacity:0}
+#tuto.jump .tbub{transition:top .2s cubic-bezier(.2,.8,.2,1),opacity .12s}
+#tuto.jump .tsp{transition:left .18s ease-out,top .18s ease-out,width .18s ease-out,height .18s ease-out,opacity .15s}
 #tuto .tsp::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid #fff;opacity:0}
 #tuto .tsp.tap::after{animation:tpulse 1.5s ease-out infinite}
 @keyframes tpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
@@ -312,7 +314,7 @@ canvas{width:100%;display:block}
 html.tuton body{padding-top:calc(env(safe-area-inset-top) + 56px)}html.tuton .stop{padding-top:calc(env(safe-area-inset-top) + 58px)}
 html.tuton #setpIn{padding-top:calc(env(safe-area-inset-top) + 62px)}html.tuton #subp>div{padding-top:calc(env(safe-area-inset-top) + 62px)}
 /* bulle */
-#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:14px 16px;border-radius:20px;transition:top .2s cubic-bezier(.2,.8,.2,1),opacity .12s;background:var(--thb);color:#fff;border:.5px solid rgba(255,255,255,.18)}
+#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:14px 16px;border-radius:20px;transition:opacity .12s;background:var(--thb);color:#fff;border:.5px solid rgba(255,255,255,.18)}
 #tuto.wait .tbub{opacity:0;pointer-events:none}
 #tuto .tar{position:absolute;width:12px;height:12px;margin-left:-6px;background:var(--thb);transform:rotate(45deg);border:.5px solid rgba(255,255,255,.18)}
 #tuto .tar.dn{top:-6.5px;border-right:0;border-bottom:0}#tuto .tar.up{bottom:-6.5px;border-left:0;border-top:0}
@@ -1143,7 +1145,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.84";
+const APP_VERSION = "3.85";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3361,7 +3363,7 @@ function tutoOpen(first){ if(TUTO) return; window._tutoShown=true; closeModal();
     e.preventDefault(); e.stopPropagation(); };
   TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard};
   ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.addEventListener(k,guard,{capture:true,passive:false}));
-  const loop=()=>{ if(TUTO!==T) return; tutoTick(); requestAnimationFrame(loop); }; const T=TUTO; requestAnimationFrame(loop);   // suivi image par image : la zone et la bulle suivent les fenêtres qui s'ouvrent
+  const loop=()=>{ if(TUTO!==T) return; try{ tutoTick(); }catch(e){ console.error(e); } requestAnimationFrame(loop); }; const T=TUTO; requestAnimationFrame(loop);   // suivi image par image : la zone et la bulle suivent les fenêtres qui s'ouvrent
   tutoNext();
 }
 // « Commencer » : bac à sable, plus aucune écriture sur le téléphone ni en ligne jusqu'au rechargement de la fin
@@ -3384,10 +3386,12 @@ function tutoTick(){ const T=TUTO; if(!T) return; const s=T.steps[T.i]; if(!s) r
   if(T.ok&&s.until&&s.until()) return tutoNext();
   if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>700) T.el.classList.add("wait"); if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
   const top=T.el.querySelector(".thd").getBoundingClientRect().bottom+8;
-  if(!T.ok&&vis&&r.height<innerHeight*.6&&(r.top<top||r.bottom>innerHeight-150)&&!T.scr){ T.scr=1; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
-  if(!T.ok&&T.scr&&Date.now()-T.since<300) return;
+  // une fenêtre (modal) ne défile pas : jamais d'attente pour elle
+  const dk=$("#dock").getBoundingClientRect().top, low=vis&&(r.bottom>innerHeight-8||r.bottom>dk&&!e.closest("#subp,#setp"));
+  if(!T.ok&&vis&&!e.closest(".modal-bg")&&r.height<innerHeight*.6&&(r.top<top||low)&&!T.scr){ T.scr=1; T.st=r.top; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
+  if(!T.ok&&T.scr&&Date.now()-T.since<300&&!(Date.now()-T.since>60&&Math.abs(r.top-T.st)<1)) return;   // rien n'a bougé : on n'attend pas
   const b=T.el.querySelector(".tbub");
-  if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait"); tutoHead();
+  if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait"); tutoHead(); T.el.classList.add("jump"); clearTimeout(T.jt); T.jt=setTimeout(()=>T.el.classList.remove("jump"),220);   // glissé seulement d'une étape à l'autre ; ensuite la zone colle à l'élément
     T.el.querySelector(".tut").textContent=s.t; T.el.querySelector(".tud").textContent=s.d;
     const act=!!(s.tap||s.until); T.el.classList.toggle("act",act); T.el.querySelector(".tsp").classList.toggle("tap",act);
     T.el.querySelector(".tnext").textContent=s.hello?"Commencer":s.end?"Terminer":"Suivant";
