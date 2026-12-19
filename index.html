@@ -1146,7 +1146,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.87";
+const APP_VERSION = "3.88";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -2016,15 +2016,16 @@ function segCur(i){ document.querySelectorAll("#stop .sgm").forEach((s,k)=>s.cla
 setInterval(()=>{ const e=$("#elT"); if(e&&S.draft&&S.draft.start) e.textContent=mmss((Date.now()-S.draft.start)/1000); },1000);
 function refW(e){ const a=advice({...e.line, ex:e.ex}); if(a.w!==null&&a.w!==undefined) return a.w; const f=e.sets.find(s=>num(s.w)!==null); return f?num(f.w):null; }
 // S.uni[ex] : exercice fait un côté après l'autre ; la série garde s.lr = [gauche, droite] et s.r = le côté le plus faible (progrès, XP et records inchangés)
-const uniOf=ex=>!!(S.uni&&S.uni[ex]), lrOf=x=>x&&Array.isArray(x.lr)&&x.lr.length===2?x.lr:null;
+// pas encore réglé : activé d'office si le nom dit « unilatéral » (ou élévations latérales poulie, souvent un bras après l'autre) ; le menu ⋯ garde un oui ou un non explicite
+const uniOf=ex=>S.uni&&ex in S.uni?!!S.uni[ex]:/unilat|vations? lat.*poulie/i.test(ex), lrOf=x=>x&&Array.isArray(x.lr)&&x.lr.length===2?x.lr:null;
 const lrTxt=x=>{ const L=lrOf(x); return L?L.join(" | "):x.r; };
 const lrKeep=x=>{ const L=lrOf(x); return L&&Math.min(...L.map(Number))===+x.r?{lr:L.map(Number)}:{}; };   // gardé seulement s'il correspond encore aux reps notées
-function uniTog(i){ const ex=S.draft.entries[i].ex; S.uni=S.uni||{}; if(S.uni[ex]) delete S.uni[ex]; else S.uni[ex]=true; save(); render(); }
+function uniTog(i){ const ex=S.draft.entries[i].ex; S.uni=S.uni||{}; S.uni[ex]=!uniOf(ex); save(); render(); }
 function capHtml(s,j,ref,next,fn,pv,ex){
   const av=`<em>${pv?`avant ${pv}`:"avant –"}</em>`;
   if(s.done){ const w=num(s.w)||0, lo=ref!==null&&w<ref-1e-9;
     return `<button class="cap ${lo?"low":"on"}" onclick="${fn}">${lrOf(s)?lrOf(s).map(Number).join('<span class="lrs">|</span>'):esc(s.r)}<small>${lo?fmt(wTot(ex,w),2)+" kg":`série ${j+1}`}</small>${av}</button>`; }
-  return `<button class="cap ${next?"next":""}" onclick="${fn}">–<small>série ${j+1}</small>${av}</button>`;
+  return `<button class="cap ${next?"next":""}" onclick="${fn}">${uniOf(ex)?'–<span class="lrs">|</span>–':"–"}<small>série ${j+1}</small>${av}</button>`;
 }
 // conseil de charge sur une ligne
 function advLine(a){ const t=a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""), first=/^1ère/.test(t), k=first?["★","var(--gold)"]:a.up?["↑","var(--good)"]:a.down?["↓","var(--bad)"]:["→","var(--c)"];
