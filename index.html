@@ -293,7 +293,7 @@ canvas{width:100%;display:block}
 .pdots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.2);display:block;transition:width .2s,background .2s}
 .pdots i.on{width:16px;background:#fff}
 #tuto{position:fixed;inset:0;z-index:300;pointer-events:none;--thb:#111116}
-#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);outline:1.5px solid rgba(255,255,255,.9);transition:left .28s,top .28s,width .28s,height .28s,opacity .2s;opacity:0}
+#tuto .tsp{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68);outline:1.5px solid rgba(255,255,255,.9);transition:left .18s ease-out,top .18s ease-out,width .18s ease-out,height .18s ease-out,opacity .15s;opacity:0}
 #tuto .tsp::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid #fff;opacity:0}
 #tuto .tsp.tap::after{animation:tpulse 1.5s ease-out infinite}
 @keyframes tpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
@@ -312,7 +312,7 @@ canvas{width:100%;display:block}
 html.tuton body{padding-top:calc(env(safe-area-inset-top) + 56px)}html.tuton .stop{padding-top:calc(env(safe-area-inset-top) + 58px)}
 html.tuton #setpIn{padding-top:calc(env(safe-area-inset-top) + 62px)}html.tuton #subp>div{padding-top:calc(env(safe-area-inset-top) + 62px)}
 /* bulle */
-#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:14px 16px;border-radius:20px;transition:top .28s cubic-bezier(.2,.8,.2,1),opacity .15s;background:var(--thb);color:#fff;border:.5px solid rgba(255,255,255,.18)}
+#tuto .tbub{text-align:left;position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;pointer-events:auto;padding:14px 16px;border-radius:20px;transition:top .2s cubic-bezier(.2,.8,.2,1),opacity .12s;background:var(--thb);color:#fff;border:.5px solid rgba(255,255,255,.18)}
 #tuto.wait .tbub{opacity:0;pointer-events:none}
 #tuto .tar{position:absolute;width:12px;height:12px;margin-left:-6px;background:var(--thb);transform:rotate(45deg);border:.5px solid rgba(255,255,255,.18)}
 #tuto .tar.dn{top:-6.5px;border-right:0;border-bottom:0}#tuto .tar.up{bottom:-6.5px;border-left:0;border-top:0}
@@ -1143,7 +1143,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.82";
+const APP_VERSION = "3.83";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3314,7 +3314,7 @@ const TUTO_CATS=[["seance","Séance"],["repas","Repas"],["histo","Historique"],[
 function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(s=>s.done)), nav=v=>`#nav button[data-v="${v}"]`, vis=q=>[...document.querySelectorAll(q)].find(x=>{ const r=x.getBoundingClientRect(); return r.height&&r.top>110&&r.bottom<innerHeight-100; });
   const C=(c,L)=>L.map(x=>({c,...x}));
   return [
-   {hello:1,t:"Bienvenue dans HYPE",d:"Un tour rapide, en touchant pour de vrai. Carnet de démo : rien n'est gardé.",go:()=>go("seance","")},
+   {hello:1,t:"Bienvenue sur HYPE",d:"Découvre l'appli en 2 minutes ! Rien de ce que tu fais ici n'est enregistré.",go:()=>go("seance","")},
    ...C("seance",[
    {el:".hcard .hgo",t:"Ta séance du jour",d:"Touche Commencer.",tap:1},
    {el:".pg .caps .cap.next",zone:".pg .caps",t:"Ta première série",d:"Touche la série 1.",tap:1},
@@ -3323,7 +3323,7 @@ function tutoSteps(){ const ex=()=>S.draft&&S.draft.entries.some(e=>e.sets.some(
    {el:".endb",t:"Terminer",d:"Pour finir et enregistrer. Ici, rien n'est gardé."}]),
    ...C("repas",[
    {el:".ffab",t:"Ajouter un repas",d:"Touche +.",go:()=>{ closeModal(); if(S.draft) cancelSession(true); },tap:1},
-   {el:()=>$(".modal button[aria-label^='Ajouter ']"),t:"Un repas gardé",d:"Touche + pour l'ajouter.",tap:1},
+   {el:()=>$(".modal button[aria-label^='Ajouter ']:not([aria-label*='déjà'])"),t:"Un repas gardé",d:"Touche + pour l'ajouter.",tap:1},
    {el:".modal [onclick='mlNew()']",t:"Créer un repas",d:"Touche Créer un repas.",tap:1},
    {el:()=>[...document.querySelectorAll(".modal .fsearch")].pop(),t:"Compose-le",d:"Cherche un aliment ou scanne un code-barres."}]),
    ...C("histo",[
@@ -3357,10 +3357,11 @@ function tutoOpen(first){ if(TUTO) return; window._tutoShown=true; closeModal();
     <div class="tbub"><i class="tar"></i><span class="tok">${ic("check")}</span><b class="tut"></b><p class="tud"></p><div class="tbt"><span class="thint">${ic("up")} Touche la zone éclairée</span><button class="tnext" onclick="tutoNext()">Suivant</button></div></div>`;
   document.body.appendChild(el);
   const guard=e=>{ const T=TUTO, t=e.target; if(!T||t.closest&&t.closest(".tbub,.thd")) return; const s=T.steps[T.i], z=s&&T.ok&&tutoEl(s.zone||(s.tap||s.until?s.el:null));
-    if(z&&z.contains(t)){ if(e.type==="click"&&s.tap&&(!s.el2||t.closest(s.el2))) setTimeout(tutoNext,250); return; }
+    if(z&&z.contains(t)){ if(e.type==="click"&&s.tap&&(!s.el2||t.closest(s.el2))) setTimeout(tutoNext,0); return; }
     e.preventDefault(); e.stopPropagation(); };
-  TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard,tick:setInterval(tutoTick,60)};
+  TUTO={first,i:-1,steps:tutoSteps(),el,since:0,guard};
   ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.addEventListener(k,guard,{capture:true,passive:false}));
+  const loop=()=>{ if(TUTO!==T) return; tutoTick(); requestAnimationFrame(loop); }; const T=TUTO; requestAnimationFrame(loop);   // suivi image par image : la zone et la bulle suivent les fenêtres qui s'ouvrent
   tutoNext();
 }
 // « Commencer » : bac à sable, plus aucune écriture sur le téléphone ni en ligne jusqu'au rechargement de la fin
@@ -3381,17 +3382,17 @@ function tutoHead(){ const T=TUTO, s=T.steps[T.i], c=s.c||"", cat=TUTO_CATS.find
 function tutoTick(){ const T=TUTO; if(!T) return; const s=T.steps[T.i]; if(!s) return;
   const e=s.hello||s.fin?null:tutoEl(s.el), r=e&&e.getBoundingClientRect(), vis=r&&r.width>0&&r.height>0;
   if(T.ok&&s.until&&s.until()) return tutoNext();
-  if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>250) T.el.classList.add("wait"); if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
+  if(!s.hello&&!s.fin&&!vis){ if(Date.now()-T.since>700) T.el.classList.add("wait"); if(Date.now()-T.since>4000) tutoNext(); return; }   // élément absent (ancienne donnée, écran trop petit) : on passe l'étape
   const top=T.el.querySelector(".thd").getBoundingClientRect().bottom+8;
   if(!T.ok&&vis&&r.height<innerHeight*.6&&(r.top<top||r.bottom>innerHeight-150)&&!T.scr){ T.scr=1; e.scrollIntoView({block:"center",behavior:motionOK()?"smooth":"auto"}); T.since=Date.now(); return; }   // hors de l'écran : on l'amène au milieu
-  if(!T.ok&&T.scr&&Date.now()-T.since<350) return;
+  if(!T.ok&&T.scr&&Date.now()-T.since<300) return;
   const b=T.el.querySelector(".tbub");
   if(!T.ok){ T.ok=true; T.scr=0; T.el.classList.remove("wait"); tutoHead();
     T.el.querySelector(".tut").textContent=s.t; T.el.querySelector(".tud").textContent=s.d;
     const act=!!(s.tap||s.until); T.el.classList.toggle("act",act); T.el.querySelector(".tsp").classList.toggle("tap",act);
     T.el.querySelector(".tnext").textContent=s.hello?"Commencer":s.end?"Terminer":"Suivant";
     T.el.querySelector(".tskip").style.visibility=s.end?"hidden":""; T.el.classList.toggle("hello",!!(s.hello||s.fin)); T.el.classList.toggle("fin",!!s.fin);
-    if(motionOK()&&b.animate) b.animate([{opacity:.4,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:220,easing:"cubic-bezier(.2,.8,.2,1)"}); }
+    if(motionOK()&&b.animate) b.animate([{opacity:.6},{opacity:1}],{duration:140,easing:"ease-out"}); }
   const sp=T.el.querySelector(".tsp"), bh=b.offsetHeight, ar=T.el.querySelector(".tar");
   if(!vis){ sp.style.opacity=0; ar.style.display="none"; b.style.top=Math.max(top,(innerHeight-bh)/2)+"px"; return; }
   const p=6, R={l:Math.max(4,r.left-p),t:Math.max(4,r.top-p),r:Math.min(innerWidth-4,r.right+p),b:Math.min(innerHeight-4,r.bottom+p)};
@@ -3402,7 +3403,7 @@ function tutoTick(){ const T=TUTO; if(!T) return; const s=T.steps[T.i]; if(!s) r
   // petite pointe de la bulle vers l'élément
   const bl=b.getBoundingClientRect().left, x=Math.max(22,Math.min(b.offsetWidth-22,(R.l+R.r)/2-bl)), dn=y>=R.b, up=y+bh<=R.t;
   ar.style.display=dn||up?"":"none"; ar.className="tar "+(dn?"dn":"up"); ar.style.left=x+"px"; }
-function tutoClose(){ const T=TUTO; if(!T) return; clearInterval(T.tick);
+function tutoClose(){ const T=TUTO; if(!T) return;
   if(!T.real){ ["click","pointerdown","touchstart","mousedown"].forEach(k=>document.removeEventListener(k,T.guard,{capture:true})); T.el.remove(); TUTO=null; document.documentElement.classList.remove("tuton");   // passé dès l'accueil : rien n'a changé
     if(!S.tutoDone){ S.tutoDone=true; save(); } return; }
   Storage.prototype.setItem=T.set0; S=T.real; if(!S.tutoDone){ S.tutoDone=true; save(); }
