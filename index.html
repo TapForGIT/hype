@@ -1146,7 +1146,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.86";
+const APP_VERSION = "3.87";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -5593,14 +5593,14 @@ const wBase=ex=>S.wbase&&S.wbase[ex]!=null?+S.wbase[ex]:(wmOf(ex)||[])[0]==="Mac
 // S.wincl[ex] : le chiffre noté comprend déjà la barre ou la machine (oui / non ; absent = pas encore répondu, compté comme non)
 const wIncl=ex=>!!(S.wincl&&S.wincl[ex])&&!!(wmOf(ex)||[])[5];
 const wVide=ex=>wmOf(ex)[0]==="Barre"?"la barre":"la machine";
-// S.wfrom[ex] = {d, ok} : notation choisie le jour d, alors que l'exercice avait déjà des séances. ok true : elles étaient déjà notées comme ça ;
-// sinon (Non ou pas encore répondu) elles comptent telles que notées. Absent : la notation vaut pour tout l'historique (réglages d'avant 3.86).
+// S.wfrom[ex] = {d, ok, p, b} : notation choisie le jour d, alors que l'exercice avait déjà des séances. ok true : elles étaient déjà notées comme ça ;
+// sinon (Non ou pas encore répondu) elles gardent la notation d'avant (p, poids à vide b), ou comptent telles que notées s'il n'y en avait pas. Absent : la notation vaut pour tout l'historique.
 // shortcut: une seule date par exercice ; changer de notation un autre jour remet les séances d'entre-deux « telles que notées ».
-const wOld=(ex,d)=>{ const f=S.wfrom&&S.wfrom[ex]; return !!(f&&d&&d<f.d&&!f.ok); };
-const wOldAsk=ex=>{ const f=S.wfrom&&S.wfrom[ex], m=wmOf(ex); return !!(f&&m&&(m[4]!==1||m[5])&&hist(ex).some(x=>x.date<f.d)); };   // question utile : la notation change le total
+const wOld=(ex,d)=>{ const f=S.wfrom&&S.wfrom[ex]; return f&&d&&d<f.d&&!f.ok?f:null; };
+const wOldAsk=ex=>{ const f=S.wfrom&&S.wfrom[ex]; return !!(f&&wmOf(ex)&&hist(ex).some(x=>x.date<f.d)); };
 function wFromSet(ex,v){ if(S.wfrom&&S.wfrom[ex]){ S.wfrom[ex].ok=v; save(); } }
 // d = date de la séance (absent = séance en cours)
-function wTot(ex,w,d){ w=+w||0; const m=wmOf(ex); return w<=0||!m||wIncl(ex)||wOld(ex,d)?w:(m[5]?wBase(ex):0)+m[4]*w; }
+function wTot(ex,w,d){ w=+w||0; const o=wOld(ex,d), m=o?WK[o.p]:wmOf(ex); if(w<=0||!Array.isArray(m)||!o&&wIncl(ex)) return w; return (m[5]?(o?+o.b||0:wBase(ex)):0)+m[4]*w; }
 const wHasB=ex=>{ const m=wmOf(ex); return !!m&&(!!m[5]||S.wmode[ex]==="b0"); };   // poids à vide à préciser (barre comprise : seulement pour l'info)
 // partagé avec les amis : code de notation ("" = pas précisé) et poids à vide, à la suite de [total, reps, 1RM]
 const wShare=ex=>{ const m=wmOf(ex); return m?[S.wmode[ex],wHasB(ex)?wBase(ex):0]:["",0]; };
@@ -5644,7 +5644,8 @@ function wmSheet(ex,w){ let kit=(wmOf(ex)||[wmGuess(ex)])[0]; w=w>0?w:0;
   const bind=()=>{ const q=(s,f)=>L.el.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset));
     q("[data-k]",d=>{ kit=d.k; draw(); }); q("[data-b]",d=>{ base(+d.b); draw(); });
     q("[data-c]",d=>{ const old=wmOf(ex); if(old&&old[0]!==kit&&S.wbase) delete S.wbase[ex]; if(S.wincl) delete S.wincl[ex];
-      if((S.wmode||{})[ex]!==d.c){ S.wfrom=S.wfrom||{}; if(hist(ex).length) S.wfrom[ex]={d:todayStr()}; else delete S.wfrom[ex]; }   // nouvelle notation : question reposée ; exercice jamais fait : rien à demander
+      if((S.wmode||{})[ex]!==d.c){ S.wfrom=S.wfrom||{}; const t=todayStr(), f=S.wfrom[ex], c=(S.wmode||{})[ex];   // nouvelle notation : question reposée ; exercice jamais fait : rien à demander
+        if(!hist(ex).length) delete S.wfrom[ex]; else S.wfrom[ex]=f&&f.d===t?{d:t,p:f.p,b:f.b}:c?{d:t,p:c,b:old&&old[5]?wBase(ex):0}:{d:t}; }   // p : la notation du début de journée, même après plusieurs essais
       S.wmode=S.wmode||{}; S.wmode[ex]=d.c; save(); draw(); });
     const rep=()=>L.el.querySelectorAll("[data-i]").forEach(x=>x.onclick=()=>{ wFromSet(ex,!!x.dataset.i); draw(); }); rep();
     const i=L.el.querySelector(".wkv input"); if(!i) return;
