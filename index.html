@@ -953,6 +953,16 @@ nav .npill{fill:#2D2D35;transition:fill .4s}
 .cap .lrs{opacity:.35;font-weight:600;margin:0 3px}.mrow .ck.on{color:var(--c)}.mrow .ck.on svg{width:18px;height:18px}
 /* point de nouveauté sur l'onglet Social (navBadge, app5.js) */
 nav button.nbad::after{content:"";position:absolute;top:calc(50% - 14px);left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:#FF453A;box-shadow:0 0 0 2px var(--bg)}
+
+/* bannière de notification, appli ouverte (banShow, app5.js) */
+#ban{position:fixed;z-index:120;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));height:68px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:22px;background:#1a1a1fd9;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:.5px solid #ffffff1f;box-shadow:0 14px 40px #000a;overflow:hidden;cursor:pointer;max-width:520px;margin:0 auto}
+#ban .bav{flex:none;display:flex}
+#ban .bico{width:38px;height:38px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff}
+#ban .btx{flex:1;min-width:0}
+#ban .bt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+#ban .bt b{font-weight:800;min-width:0}
+#ban .bt span{font-size:11px;color:var(--muted);flex:none}
+#ban .bb{font-size:13px;color:#ccc;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1148,7 +1158,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.90";
+const APP_VERSION = "3.91";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3262,11 +3272,13 @@ function stretchPrev(){ if(ST) stretchGo(ST.i-1); }
 function finishStretch(done){
   if(!ST) return; const secs=Math.round((Date.now()-ST.t0)/1000), r=ST.r, n=ST.i+(done?1:0), total=ST.steps.length;
   stopStretchTimer(); ST=null; keepAwake(false);
+  const nw=S.stretch.log.some(x=>x.date===todayStr());   // XP : une routine par jour
   if(n>0){ S.stretch.log.push({id:uid(),date:todayStr(),routine:r,secs,steps:n,total}); save(); }
   closeModal(); render();
   openSheet(`<div class="kick">${esc(r)}</div><h2>${done?"Étirements terminés":"Étirements arrêtés"}</h2>
     <div class="tiles t2" style="margin-top:12px"><div class="tile"><div class="v">${mmss(secs)}</div><div class="l">durée</div></div><div class="tile"><div class="v">${n}<small> / ${total}</small></div><div class="l">étapes</div></div></div>
-    <div class="small muted" style="margin-top:10px">${n>0?"Enregistré dans ton suivi d'étirements (à part de la muscu).":"Rien n'a été enregistré."}</div>`,{style:svars(r)});
+    <div class="small muted" style="margin-top:10px">${n>0?"Enregistré dans ton suivi d'étirements (à part de la muscu).":"Rien n'a été enregistré."}</div>
+    ${n>0?`<div class="small" style="margin-top:6px;font-weight:700;color:${nw?"var(--muted)":"var(--good)"}">${nw?"Déjà une routine aujourd'hui : pas d'XP en plus":"+25 XP"}</div>`:""}`,{style:svars(r),onClose:()=>setTimeout(xpWelcome,400)});
 }
 function showFicheStretch(name){
   // consignes par-dessus la routine, sans l'arrêter (texte seulement : la 3D reste celle de la routine)
@@ -4315,6 +4327,50 @@ function pushCard(){ const st=pushState(); if(st==="on") return "";
     :["Active les notifications","Pour être prévenu des pings et des demandes d'ami","Activer"];
   return `<div class="gl" style="padding:13px 14px;margin-top:10px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;color:var(--rest);flex:none">${ic("send")}</span><div class="grow" style="min-width:0"><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div>${btn?`<button class="btn sm white" style="flex:none;padding:8px 13px" onclick="pushEnable()">${btn}</button>`:""}</div>`; }
 // Appli affichée ou non, c'est toujours le téléphone qui montre la notification (sw.js) ; l'appli met seulement Social à jour.
+/* ---------- Appli ouverte : pas de notification du téléphone, une bannière à la place (v3.91) ----------
+   Toutes les 8 s, l'appli dit au Worker qu'elle est ouverte sur ce téléphone (SL.dev) : il ne l'y envoie plus rien et garde
+   les notifications, rendues ici (sauf le chrono, déjà visible en bas). En quittant : « fermée », les notifications reprennent. */
+let _fgT=0, _fgTok="";
+function fgSync(){ clearTimeout(_fgT); if(!socOn()||!_fb||pushState()!=="on"||!SL.dev) return;
+  if(document.hidden){ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} return; }
+  _fgT=setTimeout(fgSync,8000);
+  _fb.token().then(t=>{ _fgTok=t; return fetch(PUSH_URL+"/fg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t,dev:SL.dev,on:1})}); })
+    .then(r=>r.ok?r.json():null).then(r=>{ if(r&&r.inbox&&r.inbox.length) r.inbox.forEach(banShow); }).catch(()=>{}); }
+document.addEventListener("visibilitychange",fgSync); window.addEventListener("pagehide",()=>{ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} });
+setInterval(()=>{ if(!_fgT&&!document.hidden) fgSync(); },3000);   // démarrage : dès que le compte est prêt
+
+// Bannière (version B) : descend du haut ; si elle vient de Social, elle se resserre sur la photo de l'ami qui file dans l'onglet Social
+const BAN_Q=[]; let _banOn=false;
+function banShow(d){ if(!d||!d.body&&!d.title) return; BAN_Q.push(d); if(!_banOn) banNext(); }
+function banNext(){ const d=BAN_Q.shift(); if(!d){ _banOn=false; return; } _banOn=true;
+  const [kind,from]=String(d.tag||"").split(":"), social=["req","acc","ping","act","start","react","duel"].includes(kind);
+  const f=social&&(SOC.friends||SL.friends||[]).find(x=>x.uid===from), p=f&&f.prof;
+  let name=p?p.name:social?"HYPE":(d.title||"HYPE"), txt=String(d.body||"");
+  if(p&&txt.startsWith(p.name+" ")) txt=txt.slice(p.name.length+1);
+  txt=txt.charAt(0).toUpperCase()+txt.slice(1);
+  const av=p?avHtml0(p,38):`<span class="bico">${ic(social?"users":"clock")}</span>`;
+  const o=document.createElement("div"); o.id="ban"; o.setAttribute("role","status");
+  o.innerHTML=`<span class="bav">${av}</span><div class="btx"><div class="bt"><b class="ell">${esc(name)}</b><span>maintenant</span></div><div class="bb">${esc(txt)}</div></div>`;
+  document.body.appendChild(o);
+  const mo=motionOK(), done=()=>{ o.remove(); setTimeout(banNext,120); };
+  o.animate(mo?[{transform:"translateY(-90px) scale(.94)",opacity:0},{transform:"none",opacity:1}]:[{opacity:0},{opacity:1}],{duration:mo?520:200,easing:"cubic-bezier(.2,1.25,.4,1)"});
+  let gone=false; const leave=(tap)=>{ if(gone) return; gone=true; clearTimeout(tm);
+    if(social){ SOC.loadedAt=0; if(socOn()) socLoadReq(); }
+    if(tap){ o.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"}).finished.then(done); if(social){ closeModal(); go("plus",""); } else if(view!=="seance") go("seance"); return; }
+    const tab=document.querySelector('#nav [data-v="plus"]'), tr=tab&&tab.getBoundingClientRect();
+    if(!mo||!social||!tr||!tr.width){ o.animate([{transform:"none",opacity:1},{transform:"translateY(-26px) scale(.96)",opacity:0}],{duration:mo?380:200,easing:"cubic-bezier(.2,.8,.3,1)",fill:"forwards"}).finished.then(done); return; }
+    const r=o.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2, S_=54, ease="cubic-bezier(.65,0,.35,1)";
+    Object.assign(o.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",right:"auto"});
+    o.querySelector(".btx").animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"});
+    o.animate([{width:r.width+"px",height:r.height+"px",left:r.left+"px",top:r.top+"px",gap:"12px",paddingLeft:"14px",borderRadius:"22px"},
+      {width:S_+"px",height:S_+"px",left:cx-S_/2+"px",top:cy-S_/2+"px",gap:"0px",paddingLeft:"8px",borderRadius:"27px"}],{duration:340,delay:60,easing:ease,fill:"forwards"})
+    .finished.then(()=>o.animate([{transform:"none",opacity:1,offset:0},{opacity:1,offset:.75},{transform:`translate(${tr.left+tr.width/2-cx}px,${tr.top+tr.height/2-cy}px) scale(.18)`,opacity:0}],{duration:420,easing:ease,fill:"forwards"}).finished)
+    .then(()=>{ const ic_=tab.querySelector("svg:not(.puce)")||tab; ic_.animate([{transform:"scale(1)"},{transform:"scale(1.22)"},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.3,1.6,.5,1)"}); done(); }); };
+  const tm=setTimeout(()=>leave(false),3200);
+  o.onclick=()=>leave(true);
+  let y0=null; o.addEventListener("touchstart",e=>{ y0=e.touches[0].clientY; },{passive:true});
+  o.addEventListener("touchmove",e=>{ if(y0!=null&&e.touches[0].clientY-y0<-14){ y0=null; gone=true; clearTimeout(tm); o.animate([{transform:"none",opacity:1},{transform:"translateY(-80px)",opacity:0}],{duration:240,easing:"ease-in",fill:"forwards"}).finished.then(done); } },{passive:true});
+}
 // message du service worker (notification reçue ou touchée)
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
   if(d.type==="push"){ if(socOn()&&d.tag!=="rest"){ SOC.loadedAt=0; socLoadReq(); } }
@@ -5149,7 +5205,7 @@ function xpCompute(){
   // progrès : chaque flèche de l'historique (↑ charge ou ↑ reps) = +6 XP, sans autre règle
   const H=allHist(), pw={}; let progs=0;
   for(const ex in H) H[ex].forEach(x=>{ if(!isProg(x.rec)) return; const w=wkOf(x.date); pw[w]=(pw[w]||0)+1; progs++; ev.push({d:x.date,xp:6,k:"prog",t:ex,sid:x.sid}); });
-  const sw={}; [...SL_].sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{ const w=wkOf(r.date); sw[w]=(sw[w]||0)+1; if(sw[w]<=3) ev.push({d:r.date,xp:25,k:"etir",t:"Étirements · "+r.routine}); });
+  const sw={}; [...SL_].sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{ if(sw[r.date]) return; sw[r.date]=1; ev.push({d:r.date,xp:25,k:"etir",t:"Étirements · "+r.routine}); });
   // semaines régulières (objectif de séances atteint) + bonus semaines d'affilée
   const wc={}; log.forEach(s=>{ if(counted.has(s.id)){ const w=wkOf(s.date); wc[w]=(wc[w]||0)+1; } });
   let streak=0, maxStreak=0, streakNow=0;
@@ -5251,12 +5307,12 @@ function vNiveau(){ const X=xpCompute(), W=X.week, pc=X.need?Math.round(100*X.in
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.streak}</div><div class="tiny muted">semaine${W.streak>1?"s":""} d'affilée</div></div></div>
    <div class="sec">Récompenses par niveau</div>${lvlCarousel(X)}
    <div class="sec">Comment gagner de l'XP</div><div class="gl" style="overflow:hidden">
-    ${rule("barbell","Séance terminée","au moins 70 % des séries prévues","+100")}
-    ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+150")}
-    ${rule("flame","Semaines d'affilée","+25 par semaine, jusqu'à +200","+25…")}
-    ${rule("trend","Progrès","chaque flèche de progrès dans l'historique","+5")}
-    ${rule("stretch","Étirements","3 par semaine","+20")}
-    ${rule("flame","Duel gagné","égalité : +50 XP chacun","+150")}</div>
+    ${rule("barbell","Séance terminée","au moins 70 % des séries prévues","+120")}
+    ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+180")}
+    ${rule("flame","Semaines d'affilée","+30 par semaine, jusqu'à +240","+30…")}
+    ${rule("trend","Progrès","chaque flèche de progrès dans l'historique","+6")}
+    ${rule("stretch","Étirements","une routine par jour","+25")}
+    ${rule("flame","Duel gagné","égalité : +60 XP chacun","+180")}</div>
    <div class="sec">Derniers gains</div><div class="gl" style="overflow:hidden">${G.slice(0,8).map(g=>`<div class="mrow" style="padding:11px 13px;gap:10px"><span class="grow" style="min-width:0"><span style="display:block;font-weight:700" class="ell">${esc(g.t||"Séance")}</span><span class="tiny muted" style="display:block">${fdayL(g.d)}${g.p.length?` · ${g.p.length} progrès (${esc(g.p.join(", "))})`:""}</span></span><b style="color:var(--good);flex:none">+${g.xp}</b></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>`;
   lvcInit(X);
 }
