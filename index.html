@@ -951,6 +951,8 @@ nav .npill{fill:#2D2D35;transition:fill .4s}
 .cp-wk{display:flex;justify-content:space-between;margin:14px 8px 0;text-align:center}.cp-wk>div>div{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:104px}.cp-wk span{font-weight:800;font-size:12px}.cp-wk i{display:block;width:22px;border-radius:8px;margin-top:4px}.cp-wk small{display:block;font-size:11px;color:var(--muted);margin-top:7px}
 .cp-last{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:15px;padding:0 2px}.cp-last small{display:block;font-weight:700;font-size:13px;color:var(--muted);margin-top:2px}
 .cap .lrs{opacity:.35;font-weight:600;margin:0 3px}.mrow .ck.on{color:var(--c)}.mrow .ck.on svg{width:18px;height:18px}
+/* point de nouveauté sur l'onglet Social (navBadge, app5.js) */
+nav button.nbad::after{content:"";position:absolute;top:calc(50% - 14px);left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:#FF453A;box-shadow:0 0 0 2px var(--bg)}
 </style>
 </head>
 <body>
@@ -1146,7 +1148,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.88";
+const APP_VERSION = "3.89";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1842,7 +1844,7 @@ function navPillTo(v){ const k=VIEWS.findIndex(x=>x[0]===v); $("#nav").querySele
 // barre d'onglets : pastille qui glisse vers l'onglet choisi ; on peut aussi glisser le doigt sur la barre (comme Instagram)
 function renderNav(){ const nav=$("#nav"), k=VIEWS.findIndex(x=>x[0]===view);
   if(!nav.querySelector(".npill")){ nav.innerHTML=`<svg class="puce" aria-hidden="true"><path class="npill"/></svg>`+VIEWS.map(([k,i,l])=>`<button data-v="${k}" aria-label="${l}">${ic(i)}</button>`).join(""); navWire(nav); }
-  nav.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("on",j===k)); navPill(k); }
+  nav.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("on",j===k)); navPill(k); navBadge(); }
 // La puce file comme une goutte : h = tête (ressort rapide), t = traîne (ressort lent), en fraction de la barre, donc elle suit aussi la goutte du repos. x : sous le doigt.
 const PUCE={h:0,t:0,vh:0,vt:0,to:0,k:0,at:0,raf:0,drag:false,init:false};
 function navPill(k,x){ const p=PUCE, b=$("#nav button"); if(!b) return; p.drag=x!==undefined; if(!p.drag) p.k=k;
@@ -3792,7 +3794,7 @@ function vPlus(){
    ${frRow()}
    ${liveHtml()}${duelsHtml()}${pushCard()}${feedHtml()}
    <div class="tiny muted" style="text-align:center;margin-top:14px;line-height:1.5">Tes amis ne voient jamais ton poids ni tes mensurations.</div><div style="height:24px"></div>`;
-  const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); }
+  const P=SOC.pings||[]; if(P.length&&P[0].at>(SL.pingSeen||0)){ SL.pingSeen=P[0].at; slSave(); navBadge(); }
 }
 // chargement : même mise en page que la page finale, avec ce qu'on connaît déjà (profil, niveau, nombre d'amis), le reste en squelette
 const syncTxt=()=>SL.lastUp?`${ic("cloud","font-size:13px;vertical-align:-2px")} Sauvegardé ${agoTxt(SL.lastUp)}`:"";
@@ -3933,8 +3935,8 @@ function socStats(){ const ym=todayStr().slice(0,7), log=sortedLog(), H=allHist(
       if(!top||x.perf>top.perf) top=x; if(isProg(x.rec)&&(!lastRec||x.date>=lastRec.date)){ const b=bestSet(x.sets); if(b) lastRec={ex,w:wTot(ex,b.w,x.date),r:b.r,date:x.date}; } }
     const b=top&&bestSet(top.sets); if(b){ const tw=wTot(ex,b.w,top.date); rec[ex]=[tw,b.r,tw>0?Math.round(tw*(1+b.r/30)*10)/10:Math.round(top.perf*10)/10,...wShare(ex)]; } }
   const l=log[log.length-1];
-  const d=S.draft, live=d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null;
-  return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live, ...cmpShare(log)}; }
+  return {v:1, upd:Date.now(), ym, mSess:log.filter(s=>s.date.startsWith(ym)).length, mRec, last:l?{date:l.date,session:l.session}:null, lastRec, rec, live:liveNow(), ...cmpShare(log)}; }
+function liveNow(){ const d=S.draft; return d&&!d.id&&remainSecs(d)&&SOC.prof&&SOC.prof.showLive!==false?{session:d.session==="Libre"?"Séance libre":d.session,start:d.start||Date.now(),end:Date.now()+remainSecs(d)*1000}:null; }
 // un ami est « en séance » si sa dernière mise à jour dit qu'il a une séance en cours (et date de moins de 3 h)
 const liveOf=f=>{ const s=f&&f.stats; return s&&!s.hidden&&s.live&&Date.now()-s.upd<3*3600e3?s.live:null; };
 
@@ -3972,7 +3974,9 @@ async function backupChoose(k){ const me=SOC.user.uid;
     localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); SL.choice=me; SL.hash=hashStr(JSON.stringify(S)); SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
   }catch(e){ toast(e.msg||socErr(e)); } }
 // chaque enregistrement local déclenche une sauvegarde quelques secondes plus tard
-save=(f=>function(){ f(); if(socOn()) socPushSoon(); })(save);
+// séance commencée ou finie : les amis le voient tout de suite (sinon 15 s d'attente). Clé sans l.start : sans début noté il vaut Date.now()
+let _liveK;
+save=(f=>function(){ f(); if(!socOn()) return; const l=liveNow(), k=l?l.session+(S.draft.start||0):""; if(_liveK!==undefined&&k!==_liveK){ _liveK=k; socPushSoon(300); return; } _liveK=k; socPushSoon(); })(save);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
 
 /* ---------- Amis ---------- */
@@ -4003,7 +4007,7 @@ async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=
     SOC.friends=F.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
     SL.friends=SOC.friends.map(f=>({uid:f.uid,prof:{name:f.prof.name,color:f.prof.color,photo:f.prof.photo||"",nrc:f.prof.nrc||null,frame:f.prof.frame||"",lvl:f.prof.lvl||0,title:f.prof.title||""}})); slSave(); // gardés pour le bouton ping à la réouverture
-    pingBtnRefresh();
+    pingBtnRefresh(); navBadge();
   }catch(e){ SOC.loadErr=Date.now(); } SOC.busy=false; if(view==="plus"&&sub.plus==="amis") listFx(render); else if(view==="plus"&&sub.plus!=="reglages") render(); }
 // Personne bloquée : ses réactions et ses messages sont masqués, pas effacés (débloquer les ramène). SL.blk : liste gardée pour l'ouverture et sans réseau
 const isBlk=uid=>SOC.blocked?SOC.blocked.some(x=>x.uid===uid):(SL.blk||[]).includes(uid);
@@ -4029,6 +4033,10 @@ function socWatch(){ const on=socOn()&&_fb&&_fb.watch&&!document.hidden&&view===
     const f=SOC.friends.find(x=>x.uid===u); if(!f||f.stats&&f.stats.upd===d.upd) return; f.stats=d;
     clearTimeout(_wtT); _wtT=setTimeout(()=>{ if(view==="plus"&&sub.plus!=="reglages") render(); },150); }); }); }
 render=(f=>function(){ const r=f.apply(this,arguments); socWatch(); return r; })(render);
+// point sur l'onglet Social : ping ou message d'un ami pas encore vu, ou demande d'ami en attente
+function navBadge(){ const b=document.querySelector('#nav [data-v="plus"]'); if(!b) return;
+  const n=(SOC.pings||[]).filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel"&&!isBlk(x.from)).length+(SOC.reqIn||[]).length;
+  b.classList.toggle("nbad",n>0); b.setAttribute("aria-label",n?`Social, ${n} nouveauté${n>1?"s":""}`:"Social"); }
 document.addEventListener("visibilitychange",socWatch);
 const reqProf=r=>({name:r.fromName,handle:r.fromHandle,color:r.fromColor,photo:r.fromPhoto});
 function friendLine(f){ if(f.pend) return "Ajout en cours…"; const s=f.stats||{}, lv=liveOf(f); if(lv) return `<span style="color:var(--good);font-weight:700">● En séance</span> · ${esc(lv.session)}`; if(s.hidden) return "Ne partage pas ses performances"; if(!s.last) return "Pas encore de séance"; return `Séance ${relDay(s.last.date)} · ${esc(s.last.session)}`; }
