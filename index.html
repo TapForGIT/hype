@@ -1148,7 +1148,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.89";
+const APP_VERSION = "3.90";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -3974,9 +3974,9 @@ async function backupChoose(k){ const me=SOC.user.uid;
     localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); SL.choice=me; SL.hash=hashStr(JSON.stringify(S)); SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
   }catch(e){ toast(e.msg||socErr(e)); } }
 // chaque enregistrement local déclenche une sauvegarde quelques secondes plus tard
-// séance commencée ou finie : les amis le voient tout de suite (sinon 15 s d'attente). Clé sans l.start : sans début noté il vaut Date.now()
+// séance commencée, finie ou abandonnée : les stats (petites) partent tout de suite, sans attendre la sauvegarde (15 s, lourde : l'appli quittée juste après la coupait). Clé sans l.start : sans début noté il vaut Date.now()
 let _liveK;
-save=(f=>function(){ f(); if(!socOn()) return; const l=liveNow(), k=l?l.session+(S.draft.start||0):""; if(_liveK!==undefined&&k!==_liveK){ _liveK=k; socPushSoon(300); return; } _liveK=k; socPushSoon(); })(save);
+save=(f=>function(){ f(); if(!socOn()) return; const l=liveNow(), k=l?l.session+(S.draft.start||0):""; if(_liveK!==undefined&&k!==_liveK&&SL.choice===SOC.user.uid) socStatsPush().catch(()=>{}); _liveK=k; socPushSoon(); })(save);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
 
 /* ---------- Amis ---------- */
