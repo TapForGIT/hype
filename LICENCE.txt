@@ -1,0 +1,21 @@
+﻿HYPE - application de musculation
+© 2026 HYPE (compte GitHub TapForGIT). Tous droits réservés.
+
+Le code, les textes (fiches, consignes, conseils du coach), les animations, les thèmes,
+les visuels et l'organisation des écrans de HYPE sont protégés par le droit d'auteur.
+
+Tu peux utiliser l'application à titre personnel.
+Sans accord écrit, il est interdit de copier, modifier, traduire, héberger, vendre ou
+redistribuer tout ou partie de HYPE, d'en extraire le contenu en série, ou d'en tirer
+une autre application. Le fait que les fichiers soient lisibles en ligne ne donne
+aucune autorisation supplémentaire.
+
+Éléments d'autres auteurs, sous leur propre licence (non concernés par ce qui précède)
+- three.js, © 2010-2023 Three.js Authors, licence MIT
+- zxing-wasm, © 2023 Ze-Zheng Wu, licence MIT ; ZXing-C++, licence Apache 2.0
+- Police Inter, © The Inter Project Authors, SIL Open Font License 1.1
+- Corps 3D : human-muscle-rig, © 2026 Robin Neubauer, CC BY 4.0, modifié ;
+  d'après BodyParts3D, © The Database Center for Life Science, CC BY 4.0
+- Table Ciqual 2025, Anses, CC BY 4.0
+- Produits du commerce : Open Food Facts, base de données sous licence ODbL
+- SDK Firebase, © Google, licence Apache 2.0
