@@ -1316,7 +1316,7 @@ draft:null
 };
 }
 const neuf=()=>({...defaultState(),program:{},rotation:[]});
-const APP_VERSION = "4.01";
+const APP_VERSION = "4.02";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1461,6 +1461,15 @@ function avgTop(sets, rmin){ const a=workSets(sets, rmin); return a.length ? a.r
 const isProg = r => r==="rp"||r==="wp";
 const REC_LABEL = {rp:"↑ reps", wp:"↑ charge", ref:"réf."};
 const sortedLog = () => [...S.log].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
+const memeS = (H,s) => s&&s!=="Libre" ? H.filter(y=>y.session===s) : H;
+const REC_SEP = "2026-12-25";
+function recOf(x, before){
+const maxTop = Math.max(...before.map(y=>y.top));
+if(x.perf>Math.max(...before.map(y=>y.perf))) return x.top>maxTop ? "wp" : "rp";
+if(x.top>0 && x.top>maxTop && x.minr>=x.rm) return "wp";
+const comp = before.filter(y=>y.top>=x.top);
+return comp.length && x.avg>Math.max(...comp.map(y=>y.avg))+1e-9 && x.top>=before[before.length-1].top ? "rp" : "";
+}
 let _histCache = null;
 function invalidate(){ _histCache = null; _xpC = null; }
 function allHist(){
@@ -1475,15 +1484,9 @@ const p = perfOf(e.sets); if(p===null) continue; const rm = lineFor(s.session, e
 for(const ex in map){
 const h = map[ex];
 h.forEach((x,i)=>{
-const before = h.slice(0,i);
-const best = before.length ? Math.max(...before.map(y=>y.perf)) : null;
-if(best===null){ x.rec="ref"; return; }
-const maxTop = Math.max(...before.map(y=>y.top));
-if(x.perf>best){ x.rec = x.top>maxTop ? "wp" : "rp"; return; }
-if(x.top>0 && x.top>maxTop && x.minr>=x.rm){ x.rec="wp"; return; }
-const comp = before.filter(y=>y.top>=x.top);
-const bestAvg = comp.length ? Math.max(...comp.map(y=>y.avg)) : null;
-x.rec = (bestAvg!==null && x.avg>bestAvg+1e-9 && x.top>=before[before.length-1].top) ? "rp" : "";
+const tout = h.slice(0,i), before = memeS(tout,x.session);
+x.rec = before.length ? recOf(x,before) : "ref";
+if(x.date<REC_SEP && tout.length && !isProg(x.rec)) x.rec = recOf(x,tout)||x.rec;
 });
 }
 return (_histCache = map);
@@ -1491,8 +1494,8 @@ return (_histCache = map);
 const hist = ex => allHist()[ex] || [];
 const histIn = (ex,s) => s&&s!=="Libre" ? hist(ex).filter(x=>x.session===s) : [];
 const histS = (ex,s) => { const h=histIn(ex,s); return h.length?h:hist(ex); };
-function statusOf(ex){
-const h = hist(ex);
+function statusOf(ex, sess){
+const h = memeS(hist(ex),sess);
 if(h.length<2) return {code:0, since:null, h};
 let lastIdx = 0; h.forEach((x,i)=>{ if(x.rec) lastIdx = i; });
 const lastRec = h[lastIdx].date, since = h.length-1-lastIdx;
@@ -1682,7 +1685,7 @@ ctx.strokeStyle=col||cssv("--push"); ctx.lineWidth=1.8; ctx.lineJoin="round"; ct
 values.forEach((v,i)=>{ const x=2+i*(w-4)/(values.length-1), y=h-3-(h-6)*(v-mn)/r; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
 ctx.stroke();
 }
-function drawSparks(){ document.querySelectorAll("canvas[data-spark]").forEach(c=>spark(c, hist(c.dataset.spark).slice(-15).map(x=>x.perf), c.dataset.col)); }
+function drawSparks(){ document.querySelectorAll("canvas[data-spark]").forEach(c=>spark(c, memeS(hist(c.dataset.spark),c.dataset.s).slice(-15).map(x=>x.perf), c.dataset.col)); }
 const Timer = {
 end:0, iv:null, ac:null, beeped:false,
 unlock(){ try{ if(!this.ac){ this.ac = new (window.AudioContext||window.webkitAudioContext)(); } if(this.ac.state==="suspended") this.ac.resume(); }catch(e){} },
@@ -2177,11 +2180,8 @@ if(!document.hidden && !(pause&&pause())){ ex.pose(EXO3D.phase(def,ts)); st.dess
 st.raf=requestAnimationFrame(loop); };
 st.raf=requestAnimationFrame(loop); }
 function draftRec(e){ const d=S.draft, sets=e.sets.filter(s=>s.done&&num(s.r)>0); if(!sets.length) return null;
-const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=hist(e.ex).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
-const x={perf:p,top:workW(sets,rm),minr:Math.min(...workSets(sets,rm)),avg:avgTop(sets,rm)}, best=Math.max(...before.map(y=>y.perf));
-const maxTop=Math.max(...before.map(y=>y.top)); if(x.perf>best) return {rec:x.top>maxTop?"wp":"rp",x,sets}; if(x.top>0&&x.top>maxTop&&x.minr>=rm) return {rec:"wp",x,sets};
-const comp=before.filter(y=>y.top>=x.top), bestAvg=comp.length?Math.max(...comp.map(y=>y.avg)):null;
-return bestAvg!==null&&x.avg>bestAvg+1e-9&&x.top>=before[before.length-1].top?{rec:"rp",x,sets}:null; }
+const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=memeS(hist(e.ex),d.session).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
+const x={perf:p,top:workW(sets,rm),minr:Math.min(...workSets(sets,rm)),avg:avgTop(sets,rm),rm}, rec=recOf(x,before); return rec?{rec,x,sets}:null; }
 let FIN=null;
 function finData(d){ const ds=d.entries.flatMap(e=>e.sets.filter(s=>s.done)), tot=d.entries.reduce((a,e)=>a+e.sets.length,0), ton=d.entries.reduce((t,e)=>t+volOf(e.sets.filter(s=>s.done)),0);
 const prev=sortedLog().filter(s=>s.session===d.session&&s.id!==d.id&&s.date<=d.date).pop();
@@ -2327,7 +2327,7 @@ exSwap(i, ex, p ? {...p,ss:!!e.line.ss} : {...e.line, ex, alt:"", reglages:"", n
 let EE=null;
 function editEntry(i){
 const e=S.draft.entries[i], l=e.line; EE={i, ch:false};
-openSheet(`<h2>${esc(e.ex)}</h2><button class="eepr" data-ex="${esc(e.ex)}" onclick="closeModal();showEx(this.dataset.ex)">${STATUS[statusOf(e.ex).code][1]} ${ic("chevR")}</button>
+openSheet(`<h2>${esc(e.ex)}</h2><button class="eepr" data-ex="${esc(e.ex)}" onclick="closeModal();showEx(this.dataset.ex,S.draft.session)">${STATUS[statusOf(e.ex,S.draft.session).code][1]} ${ic("chevR")}</button>
     ${stp("Séries","eeSets",'<b id="eeS"></b>',"Retirer une série","Ajouter une série")}
     <div class="stp"><span>Reps</span><b id="eeR_"></b></div>${dual("eeR",1,Math.max(20,l.rmax),l.rmin,l.rmax,"eeReps")}
     ${stp('Poids (kg)<small id="eeKh"></small>',"eeKg",kgIn("eeK","",'onchange="eeKgSet(this.value)"'),"Moins lourd","Plus lourd")}
@@ -2557,11 +2557,12 @@ if((PAGE_PREV!==PAGE_CUR||sub.ganim)&&motionOK()) cmpGrow($("#pv"));
 sub.ganim=0; }
 function weekRing(v,o,l){ const L=2*Math.PI*28.5, p=Math.min(1,v/Math.max(1,+o||1));
 return `<div role="img" aria-label="${l} : ${v} sur ${o} cette semaine"><div class="rd"><svg viewBox="0 0 62 62" fill="none" stroke-width="4"><circle cx="31" cy="31" r="28.5" stroke="currentColor" stroke-opacity=".2"/>${p?`<circle class="rg" cx="31" cy="31" r="28.5" stroke="currentColor" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-p)}" data-l="${L}" transform="rotate(-90 31 31)"/>`:""}</svg><b>${cuN(v)}<small>/${o}</small></b></div>${l}</div>`; }
+const exSes=()=>S.rotation.flatMap(s=>[...new Set((S.program[s]||[]).map(l=>l.ex))].map(ex=>({ex,s,st:statusOf(ex,s)})));
 function vBilan(){
 const today=todayStr(), ws=weekStart(today), ms=today.slice(0,8)+"01";
 const sessW=new Set(S.log.filter(s=>s.date>=ws).map(s=>s.date)).size, sessM=new Set(S.log.filter(s=>s.date>=ms).map(s=>s.date)).size;
 const all=allHist(); let progM=0; for(const ex in all){ progM+=all[ex].filter(x=>isProg(x.rec)&&x.date>=ms).length; }
-const exList=[...new Set(Object.values(S.program).flat().map(l=>l.ex))], stag=exList.map(ex=>({ex,st:statusOf(ex)})).filter(x=>x.st.code===3);
+const stag=exSes().filter(x=>x.st.code===3);
 const weeks=[...Array(12)].map((_,k)=>addDays(ws,-7*(11-k)));
 const ton=weeks.map(w=>S.log.filter(s=>s.date>=w&&s.date<addDays(w,7)).reduce((a,s)=>a+s.entries.reduce((b,e)=>b+volOf(e.sets),0),0));
 const nses=weeks.map(w=>new Set(S.log.filter(s=>s.date>=w&&s.date<addDays(w,7)).map(s=>s.date)).size);
@@ -2583,7 +2584,7 @@ $("#pv").innerHTML=`<div class="phero">
       <div class="pdots" id="bcDots"><i class="${bc==="ton"?"on":""}"></i><i class="${bc==="ses"?"on":""}"></i></div></div>
     ${stag.length?`<div style="margin-top:26px;padding:0 2px">
       <div class="row between"><b style="font-size:20px;letter-spacing:-.02em">À surveiller</b><span class="chip bad">${stag.length}</span></div>
-      ${stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex)" data-ex="${esc(x.ex)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${x.st.since} séances sans progrès · meilleur 1RM ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-col="${cssv("--bad")}" style="width:70px"></canvas></div>`).join("")}</div>`:""}`;
+      ${stag.map(x=>`<div class="row tap" style="padding:9px 0;border-bottom:.5px solid var(--line)" onclick="showEx(this.dataset.ex,this.dataset.s)" data-ex="${esc(x.ex)}" data-s="${esc(x.s)}"><div class="grow"><div style="font-weight:800;font-size:14px">${esc(x.ex)}</div><div class="tiny muted">${esc(x.s)} · ${x.st.since} séances sans progrès · meilleur 1RM ${fmt(x.st.best)}</div></div><canvas data-spark="${esc(x.ex)}" data-s="${esc(x.s)}" data-col="${cssv("--bad")}" style="width:70px"></canvas></div>`).join("")}</div>`:""}`;
 if(fresh&&motionOK()) document.querySelectorAll("#pv .duo .rg").forEach((c,i)=>c.animate([{strokeDashoffset:c.dataset.l},{strokeDashoffset:c.getAttribute("stroke-dashoffset")}],{duration:1000,delay:i*120,easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"}));
 let wi=weeks.indexOf(sub.bweek); if(wi<0) wi=weeks.length-1;
 const pick=(i,g)=>{ sub.bweek=weeks[i];
@@ -2609,20 +2610,20 @@ const foot=st=>{ const h=st.h, l=h[h.length-1]; if(!l) return `<span class="mute
 if(isProg(l.rec)) return `<span class="jn">${REC_LABEL[l.rec]}${h.length>1?` · ${fdayl(l.date)}`:""}</span>`;
 if(st.code===0) return `<span class="muted">${h.length} séance${h.length>1?"s":""}</span>`;
 return `<span style="color:${st.code===3?"var(--bad)":"var(--muted)"}">${st.since} sans progrès</span>`; };
-const card=(ex,t)=>{ const st=statusOf(ex), l=st.h[st.h.length-1];
-return `<button class="exc" data-ex="${esc(ex)}" onclick="showEx(this.dataset.ex)"><div class="row between" style="gap:6px;align-items:flex-start"><span class="nm">${esc(ex)}</span><span class="dot" style="background:${ST_HEAD[st.code][0]};flex:none;margin-top:4px"></span></div>
-      <div class="v">${perfTxt(l)}</div><canvas data-spark="${esc(ex)}" data-col="${TCOL[t][0]}"></canvas><div class="f">${foot(st)}</div></button>`; };
+const card=(ex,t,s)=>{ const st=statusOf(ex,s), l=st.h[st.h.length-1];
+return `<button class="exc" data-ex="${esc(ex)}" data-s="${esc(s||"")}" onclick="showEx(this.dataset.ex,this.dataset.s)"><div class="row between" style="gap:6px;align-items:flex-start"><span class="nm">${esc(ex)}</span><span class="dot" style="background:${ST_HEAD[st.code][0]};flex:none;margin-top:4px"></span></div>
+      <div class="v">${perfTxt(l)}</div><canvas data-spark="${esc(ex)}" data-s="${esc(s||"")}" data-col="${TCOL[t][0]}"></canvas><div class="f">${foot(st)}</div></button>`; };
 let h=`<div class="gl" style="padding:12px 0 12px;position:relative">
     <button class="ib" style="position:absolute;left:12px;top:16px;z-index:2" onclick="exPg(-1)" aria-label="Séance précédente">${ic("chevL")}</button>
     <button class="ib" style="position:absolute;right:12px;top:16px;z-index:2" onclick="exPg(1)" aria-label="Séance suivante">${ic("chevR")}</button>
-    <div class="car" id="exCar" data-ci="${ci}" style="margin:0;align-items:flex-start;overflow-y:hidden;transition:height .25s">${pages.map(p=>{ const np=p.list.filter(e=>statusOf(e).code===1).length;
+    <div class="car" id="exCar" data-ci="${ci}" style="margin:0;align-items:flex-start;overflow-y:hidden;transition:height .25s">${pages.map(p=>{ const np=p.list.filter(e=>statusOf(e,p.sub?"":p.name).code===1).length;
 return `<div class="pg" style="padding:0 12px;${cvars(p.t)}"><div style="text-align:center;padding:0 44px"><div class="ell" style="font-weight:800;font-size:24px;letter-spacing:-.03em;color:var(--c)">${esc(p.name)}</div>
         <div class="tiny muted">${p.list.length} exercice${p.list.length>1?"s":""}${p.sub?` · ${p.sub}`:` · ${np} en progrès`}</div></div>
-        <div class="excg">${p.list.map(e=>card(e,p.t)).join("")||'<div class="empty" style="grid-column:1/-1">Aucun exercice.</div>'}</div></div>`; }).join("")}</div>
+        <div class="excg">${p.list.map(e=>card(e,p.t,p.sub?"":p.name)).join("")||'<div class="empty" style="grid-column:1/-1">Aucun exercice.</div>'}</div></div>`; }).join("")}</div>
     <div class="pdots" id="exDots" style="position:absolute;top:66px;left:0;right:0;margin:0">${pages.map((p,k)=>`<i class="${k===ci?"on":""}"></i>`).join("")}</div></div>`;
 const lg=(sym,col,t)=>`<div class="row" style="gap:8px;padding:3px 0"><span style="width:84px;flex:none;color:${col};font-weight:700;white-space:nowrap">${col==="var(--gold)"?`<span class="jn">${sym}</span>`:sym}</span><span>${t}</span></div>`;
 $("#pv").innerHTML=h+`<div class="tiny muted" style="margin:18px 4px 6px;line-height:1.35">
-    <div style="font-weight:700;margin-bottom:4px">Ce qui compte comme un progrès</div>
+    <div style="font-weight:700;margin-bottom:4px">Ce qui compte comme un progrès, dans la même séance</div>
     ${lg("↑ charge","var(--gold)","charge jamais utilisée, minimum de reps tenu")}${lg("↑ reps","var(--gold)","plus de reps à charge égale ou plus lourde")}
     <div style="font-weight:700;margin:10px 0 4px">Statut, selon les séances sans progrès</div>
     ${lg("● stable","var(--stable)",`à partir de ${S.settings.stable} séance${S.settings.stable>1?"s":""}`)}${lg("● stagnation","var(--bad)",`à partir de ${S.settings.stag} séance${S.settings.stag>1?"s":""}`)}</div>`;
@@ -2637,10 +2638,12 @@ c.addEventListener("scroll",()=>{ clearTimeout(tm); tm=setTimeout(fit,90); },{pa
 const names=[...S.rotation]; if(c.children.length>names.length) names.push("Autres");
 c.addEventListener("scroll",()=>{ const i=Math.round(c.scrollLeft/c.clientWidth); if(names[i]&&sub.expg!==names[i]){ const was=+c.dataset.ci; c.dataset.ci=i; sub.expg=names[i];
 if(motionOK()){ c.children[was]?.querySelectorAll("canvas[data-spark]").forEach(x=>x.style.clipPath="inset(0 100% 0 0)"); const sp=c.children[i].querySelectorAll("canvas[data-spark]"); sp.forEach(x=>x.style.clipPath=""); drawIn(sp); } document.querySelectorAll("#exDots i").forEach((d,k)=>d.classList.toggle("on",k===i)); } },{passive:true}); }
-function showEx(ex){
-const h=hist(ex), st=statusOf(ex), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
-window._exS=ex;
+function showEx(ex,s){
+const N=[...new Set(hist(ex).map(x=>x.session).filter(n=>n&&n!=="Libre"))]; if(!N.includes(s)) s="";
+const h=memeS(hist(ex),s), st=statusOf(ex,s), inf=exInfo(ex), t=exType(ex), last=h[h.length-1];
+window._exS=ex; window._exN=s;
 openSheet(`<div class="row between" style="align-items:flex-start"><div class="grow"><div class="kick">${esc(inf.muscle||"")}${inf.muscle2?" · + "+esc(inf.muscle2):""}</div><h2>${esc(ex)}</h2></div>${infoBtn(ex,"")}</div>
+    ${N.length>1?`<div class="pills" style="margin-top:12px;--pf:0 0 auto">${["",...N].map(n=>`<button class="${n===s?"on":""}" data-s="${esc(n)}" onclick="const n=this.dataset.s;closeTop();showEx(_exS,n)">${esc(n||"Toutes")}</button>`).join("")}</div>`:""}
     <div class="tiles t3" style="margin-top:12px"><div class="tile"><div class="v" style="color:var(--gold);font-size:21px">${st.best?fmt(st.best):(last?fmt(last.perf):"–")}</div><div class="l">meilleur 1RM est.</div></div>
       <div class="tile"><div class="v" style="font-size:21px">${last&&last.top?fmt(last.top,2):"–"}</div><div class="l">charge de travail</div></div>
       <div class="tile"><div class="v" style="font-size:15px;padding-top:4px;color:${ST_HEAD[st.code][0]}">● ${STATUS[st.code][1]}</div><div class="l">${h.length} séance${h.length>1?"s":""}</div></div></div>
@@ -2650,7 +2653,7 @@ openSheet(`<div class="row between" style="align-items:flex-start"><div class="g
 exChart(sub.exc||"perf");
 }
 function exChart(k){
-sub.exc=k; const ex=window._exS, h=hist(ex).slice(-30), box=$("#exc"); if(!box) return;
+sub.exc=k; const ex=window._exS, h=memeS(hist(ex),_exN).slice(-30), box=$("#exc"); if(!box) return;
 box.innerHTML=`<div class="pills" style="margin-top:12px">${[["perf","Perf"],["charge","Charge"],["vol","Volume"]].map(([v,l])=>`<button class="${k===v?"on":""}" onclick="exChart('${v}')">${l}</button>`).join("")}</div>
     <canvas id="cEx" style="margin-top:10px"></canvas><div class="legend" style="justify-content:flex-start">${k==="perf"?'<span><i style="background:var(--cf)"></i>perf (1RM est.)</span><span><i style="background:var(--goldf)"></i>progrès</span>':k==="charge"?'<span><i style="background:var(--cf)"></i>charge de travail (kg)</span>':'<span><i style="background:var(--text)"></i>volume par séance (kg)</span>'}</div>${k==="vol"?`<div class="tile row between" style="margin-top:8px;padding:9px 11px;gap:10px" id="vInfo"></div><div class="tiny muted" style="margin-top:6px">Volume = charge × reps, additionné sur toutes les séries de la séance. Il monte quand tu fais plus de reps, plus de séries ou plus lourd.</div>`:""}`;
 const col=getComputedStyle(box).getPropertyValue("--c").trim()||"#5EE6FF", lab=h.map(x=>fdate(x.date));
@@ -3245,7 +3248,7 @@ openSheet(`<div class="help"><h2>Aide</h2><button class="btn block" style="margi
     <p>Tant que toutes tes séries ne sont pas en haut de la fourchette, garde la charge et ajoute des reps. Quand c'est le cas, l'appli te propose de monter du pas de l'exercice. Une série sous le minimum : elle te propose de baisser (sauf si seule la dernière série rate d'1 rep).</p>
     <h3>Perf, progrès et statuts</h3>
     <p><b>Perf</b> = 1RM estimé de ta meilleure série : charge × (1 + reps/30).</p>
-    <p>Un <b>progrès</b> : <b>↑ charge</b> (charge de travail jamais utilisée, en tenant le minimum de reps) ou <b>↑ reps</b> (plus de reps en moyenne à charge égale ou plus lourde, pas si la charge a baissé).</p>
+    <p>Un <b>progrès</b>, par rapport à la même séance : <b>↑ charge</b> (charge de travail jamais utilisée, en tenant le minimum de reps) ou <b>↑ reps</b> (plus de reps en moyenne à charge égale ou plus lourde, pas si la charge a baissé).</p>
     <p><span style="color:var(--good)">●</span> progression · <span style="color:var(--stable)">●</span> stable après ${S.settings.stable} séances sans progrès · <span style="color:var(--bad)">●</span> stagnation après ${S.settings.stag}.</p>
     <h3>Séries par muscle</h3>
     <p>Réglages › Objectifs : choisis ton niveau (débutant, intermédiaire, pro), puis ajuste la fourchette de séries par semaine de chaque groupe si besoin. Les portions (pec haut, milieu, bas ; grand dorsal, milieu du dos, lombaires) s'additionnent dans leur groupe. Progrès › Muscles les montre en liste ou sur la carte du corps.</p>
@@ -3516,8 +3519,8 @@ const pd=PL.map(durMin).filter(x=>x&&x>5&&x<300);
 D.prev={m:plabel,n:PL.length,ton:PL.reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volOf(e.sets),0),0),rec:pr,dur:pd.length?pd.reduce((x,y)=>x+y,0)/pd.length:null,str:(S.stretch.log||[]).filter(x=>x.date>=pa&&x.date<a).length}; }
 const better=D.prev&&D.recN>D.prev.rec;
 D.verdict=D.pct>=90&&better?"Un mois au top":D.pct>=90?"Régulier comme une horloge":better?"En pleine progression":D.pct>=60?"Un mois solide":"Un mois plus calme, on repart";
-D.cap=[]; const stag=[...new Set(Object.values(S.program).flat().map(l=>l.ex))].map(ex=>({ex,st:statusOf(ex)})).filter(x=>x.st.code===3).sort((x,y)=>y.st.since-x.st.since);
-stag.slice(0,2).forEach(x=>D.cap.push(["trend",`Relancer <b>${esc(x.ex)}</b> · ${x.st.since} séances sans progrès`]));
+D.cap=[]; const stag=exSes().filter(x=>x.st.code===3).sort((x,y)=>y.st.since-x.st.since);
+stag.slice(0,2).forEach(x=>D.cap.push(["trend",`Relancer <b>${esc(x.ex)}</b> (${esc(x.s)}) · ${x.st.since} séances sans progrès`]));
 if(D.low) D.cap.push(["plus",`Remonter <b>${esc(D.low.g.toLowerCase())}</b> · ${fmt(Math.round(D.low.v*10)/10)} série${D.low.v>=2?"s":""}/sem. sur ${D.low.t[0]} minimum`]);
 if(!D.cap.length) D.cap.push(["check","Continue comme ça : aucun exercice bloqué, tous les muscles dans l'objectif"]);
 return D;
@@ -6560,7 +6563,7 @@ const leger=()=>{ coD().dl=addDays(todayStr(),6); }, dlOk=!C.dl||C.dl<coAgo(28);
 if(dlOk&&arret>=12) add(100,{id:"leger",t:"On reprend en douceur",w:`${coJ(arret)} sans séance. Tu n'as presque rien perdu, mais tes muscles ont oublié l'effort : si tu repars à fond, tu le paies en courbatures.`,pl:[["Cette semaine","Une série de moins par exercice. Garde 3 reps en réserve, même si c'est frustrant."],["Ensuite","Tes séries normales reviennent. Laisse-toi une à deux semaines pour retrouver tes charges."]],av:"3 séries",ap:"2 séries",sub:"par exercice, pendant 7 jours",f:leger});
 else if(dlOk&&baisse.length>=3&&baisse.length>=suivis.length*.4) add(95,{id:"leger",t:"Lève le pied une semaine",w:`${baisse.length} exercices sur ${suivis.length} ont baissé en même temps. Un seul, c'est un mauvais jour. Plusieurs à la fois, c'est de la fatigue, pas un manque de force.`,pl:[["Cette semaine","Une série de moins par exercice, et tu t'arrêtes 3 reps avant l'échec. Dors, mange : c'est là que tu progresses."],["Ensuite","Reprends tes séries normales. Tes charges devraient remonter dès la première semaine."]],av:"3 séries",ap:"2 séries",sub:"par exercice, pendant 7 jours",f:leger});
 if(arret>=12) return out;
-lignes.forEach(({s,l,i,n})=>{ const h=histS(l.ex,s), x=h[h.length-1], st=statusOf(l.ex), e=exInfo(l.ex), dj=C.ok.filter(o=>o.ex===l.ex).map(o=>o.k), poly=polyEx(e), nom=COW[groupOf(e.muscle)]||COW[e.muscle]||"ce muscle", ch=x&&x.top>0?coKg(l.ex,x.top):"";
+lignes.forEach(({s,l,i,n})=>{ const h=histS(l.ex,s), x=h[h.length-1], st=statusOf(l.ex,s), e=exInfo(l.ex), dj=C.ok.filter(o=>o.ex===l.ex).map(o=>o.k), poly=polyEx(e), nom=COW[groupOf(e.muscle)]||COW[e.muscle]||"ce muscle", ch=x&&x.top>0?coKg(l.ex,x.top):"";
 const V=h.slice(-4), bas=V.filter(z=>z.minr<l.rmin).length, repos=l.rest||S.settings.rest; if(!dj.includes("repos")&&V.length===4&&bas>=3&&x.top<=V[0].top&&repos<180&&x.date>coAgo(21)){ const q=coReps(x), chute=q.length>1&&q[0]-q[q.length-1]>=2;
 add(70,{id:"repos:"+s+l.ex,k:"repos",s,ex:l.ex,g:"courbe",t:"Repose-toi 30 secondes de plus",w:chute?`Tu fais ${q.join(", ")} reps. Tu pars bien, puis ça s'écroule : ton muscle a encore de la force, c'est ton souffle qui n'a pas suivi.`:`${bas} de tes 4 dernières séances finissent sous ${l.rmin} reps. Avant de baisser la charge, donne-toi le temps de récupérer.`,pl:[["Prochaine séance",`${mmss(repos+30)} entre les séries${ch?`, toujours à ${ch}`:""}. Assieds-toi, respire, laisse le chrono finir.`],["Ce que j'attends",`Une ou deux reps de plus sur ta dernière série. Dès que tu tiens ${l.rmin} partout, on remonte.`]],av:mmss(repos),ap:mmss(repos+30),f:chg(s,l.ex,(P,k)=>P[k]={...P[k],rest:repos+30})}); }
 if(h.length>=S.settings.stag+1&&st.code===3&&x.date>coAgo(21)){ const bloc=`${st.since} séances que tu restes ${ch?`à ${ch}`:"au même point"}.`;
@@ -6572,11 +6575,11 @@ if(a) add(80+st.since,{id:"alt:"+s+l.ex,k:"alt",s,ex:l.ex,g:"courbe",t:"Change d
 const Q=L.filter(z=>z.session===s).slice(-4), sk=Q.filter(z=>!z.entries.some(y=>y.ex===l.ex||y.ex===l.alt)).length; if(n>3&&Q.length===4&&sk>=3&&h.length){ const g=groupOf(e.muscle), t=targetOf(g), v=Math.round((coVol(coFreq())[g]||0)-l.sets*coFreq()/Math.max(1,S.rotation.length)); add(60,{id:"saute:"+s+l.ex,k:"saute",s,ex:l.ex,t:"On le retire",w:`Tu l'as sauté ${sk} fois sur 4. Aucun reproche : une séance que tu finis vaut mieux qu'une séance parfaite sur le papier.`,pl:[["Prochaine séance",`${coN(n-1,"exercice")}, et tu les fais tous.`],["Et le muscle ?",t&&t[0]&&v<t[0]?`Il restera ${coN(Math.max(0,v),"série")} par semaine pour ${nom}, c'est peu. Si tu tiens bien la nouvelle séance, on en remettra.`:`Tu gardes assez de travail pour ${nom} avec le reste.`]],av:coN(n,"exercice"),ap:coN(n-1,"exercice"),f:chg(s,l.ex,(P,k)=>ssOut(P,k))}); }
 const G=h.slice(-3).map(z=>z.sets.map(y=>lrOf(y)).filter(Boolean)).filter(z=>z.length); if(G.length===3&&!l.notes){ const M=G.map(z=>z.reduce((a,b)=>a+(+b[0]||0)-(+b[1]||0),0)/z.length), c=M.every(v=>v<=-1.5)?"gauche":M.every(v=>v>=1.5)?"droit":"", au=c==="gauche"?"droit":"gauche"; if(c) add(50,{id:"cote:"+s+l.ex,k:"cote",s,ex:l.ex,t:`Commence par le côté ${c}`,w:`Il fait environ ${fmt(Math.abs(M.reduce((a,b)=>a+b,0)/3),0)} reps de moins que l'autre depuis 3 séances. C'est courant, et ça se rattrape si tu arrêtes de creuser l'écart.`,pl:[["Prochaine séance",`Côté ${c} d'abord. Puis exactement le même nombre de reps du côté ${au}, même s'il t'en reste.`],["En quelques semaines","L'écart se réduit. Garde la même charge des deux côtés jusque-là."]],av:"sans note",ap:`« Côté ${c} d'abord »`,f:chg(s,l.ex,(P,k)=>P[k]={...P[k],notes:`Côté ${c} d'abord, puis autant de reps de l'autre.`})}); } });
 const f=coFreq(), V=coVol(f), tx=f?`${fmt(f,1)} séance${f>=2?"s":""} par semaine`:""; if(f>=1) for(const g in V){ const t=targetOf(g), v=Math.round(V[g]); if(!t||!t[1]) continue; const X=lignes.filter(x=>groupOf(exInfo(x.l.ex).muscle)===g&&!rec(x.l.ex)), nom=COW[g]||g.toLowerCase(), pl=/^tes/.test(nom), gr={v,t};
-if(t[0]&&v<t[0]){ const x=X.filter(x=>x.l.sets<4).sort((a,b)=>a.l.sets-b.l.sets||(statusOf(a.l.ex).code===3)-(statusOf(b.l.ex).code===3))[0], why=v?`À ${tx}, ${nom} ${pl?"font":"fait"} ${coN(v,"série")} par semaine. En dessous de ${t[0]}, tu entretiens plus que tu ne construis.`:`Je ne vois aucun exercice pour ${nom} dans ton programme. Pour un physique équilibré, il faut lui donner un peu de travail à lui.`;
+if(t[0]&&v<t[0]){ const x=X.filter(x=>x.l.sets<4).sort((a,b)=>a.l.sets-b.l.sets||(statusOf(a.l.ex,a.s).code===3)-(statusOf(b.l.ex,b.s).code===3))[0], why=v?`À ${tx}, ${nom} ${pl?"font":"fait"} ${coN(v,"série")} par semaine. En dessous de ${t[0]}, tu entretiens plus que tu ne construis.`:`Je ne vois aucun exercice pour ${nom} dans ton programme. Pour un physique équilibré, il faut lui donner un peu de travail à lui.`;
 if(x) add(40+t[0]-v,{id:"plus:"+g,k:"plus",s:x.s,ex:x.l.ex,g:gr,t:`Donne plus de travail ${coA(nom)}`,w:why,pl:[["Prochaine séance",`Une série de plus sur ${x.l.ex}, à la même charge.`],["À surveiller","Si cette série perd plus de 3 reps sur la première, prends 30 secondes de repos en plus."]],av:coN(x.l.sets,"série"),ap:coN(x.l.sets+1,"série"),f:chg(x.s,x.l.ex,(P,k)=>P[k]={...P[k],sets:P[k].sets+1})});
 else if(!X.length||X.every(x=>x.l.sets>=4)){ const z=zoneOf(groupMembers(g)[0]), S0=S.rotation.filter(s=>(S.program[s]||[]).length).map(s=>({s,k:S.program[s].filter(l=>zoneOf(exInfo(l.ex).muscle)===z).length,m:estL(S.program[s])})).sort((a,b)=>(b.k>0)-(a.k>0)||a.m-b.m)[0], e=S0&&creChoix(g,S.program[S0.s])[0];
 if(e){ const l=creLigne(e), T=[...S.program[S0.s],l]; add(42+t[0]-v,{id:"plus:"+g,k:"ajout",s:S0.s,ex:e.name,g:gr,t:`Ajoute un exercice pour ${nom}`,w:why,pl:[["Prochaine séance",`${e.name}, ${l.sets} × ${l.rmin}–${l.rmax}. Compte ${Math.max(1,estL(T)-S0.m)} minutes de plus.`],["Pour commencer","Une charge légère et un mouvement lent. On montera quand tu tiendras toutes tes reps."]],av:coN(S.program[S0.s].length,"exercice"),ap:`${S.program[S0.s].length+1}, avec ${e.name}`,f:()=>creIns(S.program[S0.s],creLigne(e))}); } } }
-else if(v>t[1]+2){ const x=X.filter(x=>x.l.sets>2).sort((a,b)=>b.l.sets-a.l.sets||statusOf(b.l.ex).code-statusOf(a.l.ex).code)[0]; if(x) add(30+v-t[1],{id:"moins:"+g,k:"moins",s:x.s,ex:x.l.ex,g:gr,t:`Allège ${nom}`,w:`${coN(v,"série")} par semaine : c'est plus que ce que tu peux récupérer. Au-delà de ${t[1]}, tes dernières séries te fatiguent plus qu'elles ne te servent.`,pl:[["Prochaine séance",`Une série de moins sur ${x.l.ex}. Mets cette énergie dans les ${x.l.sets-1} qui restent.`],["Ce que j'attends","Des reps en plus sur les mêmes charges d'ici 2 à 3 semaines."]],av:coN(x.l.sets,"série"),ap:coN(x.l.sets-1,"série"),f:chg(x.s,x.l.ex,(P,k)=>P[k]={...P[k],sets:P[k].sets-1})}); } }
+else if(v>t[1]+2){ const x=X.filter(x=>x.l.sets>2).sort((a,b)=>b.l.sets-a.l.sets||statusOf(b.l.ex,b.s).code-statusOf(a.l.ex,a.s).code)[0]; if(x) add(30+v-t[1],{id:"moins:"+g,k:"moins",s:x.s,ex:x.l.ex,g:gr,t:`Allège ${nom}`,w:`${coN(v,"série")} par semaine : c'est plus que ce que tu peux récupérer. Au-delà de ${t[1]}, tes dernières séries te fatiguent plus qu'elles ne te servent.`,pl:[["Prochaine séance",`Une série de moins sur ${x.l.ex}. Mets cette énergie dans les ${x.l.sets-1} qui restent.`],["Ce que j'attends","Des reps en plus sur les mêmes charges d'ici 2 à 3 semaines."]],av:coN(x.l.sets,"série"),ap:coN(x.l.sets-1,"série"),f:chg(x.s,x.l.ex,(P,k)=>P[k]={...P[k],sets:P[k].sets-1})}); } }
 const j=Math.max(2,Math.min(6,Math.round(f))), vieux=L[0].date<coAgo(28); if(vieux&&S.rotation.length-f>=2.5) add(62,{id:"rythme",t:`Passe à un programme en ${coJ(j)}`,w:`Ton programme a ${S.rotation.length} séances, tu en fais ${fmt(f,1)} par semaine. Résultat : chaque muscle attend plus d'une semaine avant de retravailler.`,pl:[["Ce que je te propose",`${coJ(j)} par semaine, où tout le corps passe à chaque fois ou presque.`],["Pourquoi","Un muscle travaillé souvent progresse mieux qu'un muscle travaillé une fois de temps en temps."]],av:coN(S.rotation.length,"séance"),ap:coN(j,"séance"),voir:()=>genSheet(j)});
 else if(vieux&&S.settings.objWeek-f>=1.5) add(61,{id:"obj",t:"Vise ce que tu tiens vraiment",w:`Tu fais ${tx}, pour un objectif de ${S.settings.objWeek}. Un objectif raté chaque semaine finit par décourager, même quand tu t'entraînes bien.`,pl:[["Dès cette semaine",`Objectif ${j}. Tenu 4 semaines de suite, on le remonte.`],["Le bonus","Une semaine tenue rapporte des XP de régularité."]],av:`${S.settings.objWeek} par semaine`,ap:`${j} par semaine`,f:()=>{ S.settings.objWeek=j; }});
 return out.sort((a,b)=>b.p-a.p).slice(0,8); }
@@ -6588,14 +6591,14 @@ const coTrace=o=>o.s?{s:o.s,L:JSON.stringify(S.program[o.s])}:{obj:S.settings.ob
 function coOui(id){ const o=coachScan().find(x=>x.id===id); if(!o) return render(); if(o.voir) return o.voir(); if(S.draft&&!S.draft.id&&S.draft.session===o.s) toast("Appliqué à ta prochaine séance"); const av=coTrace(o); o.f(); const C=coD(), n={id,d:todayStr(),k:o.k||"",s:o.s||"",ex:o.ex||"",t:o.t,c:`${o.av} → ${o.ap}`,av,ap:coTrace(o)}; C.ok=[n,...C.ok].slice(0,30); C.ok.slice(6).forEach(x=>{ delete x.av; delete x.ap; }); save(); listFx(render); toastUndo("C'est changé",()=>coAnnule(0)); }
 function coNon(id){ coD().non[id]=todayStr(); save(); listFx(render); }
 function coAnnule(i){ const C=coD(), o=C.ok[i]; if(!o||!o.av) return; if(o.av.s){ if(JSON.stringify(S.program[o.av.s])!==o.ap.L){ toast("Cette séance a été modifiée depuis"); return; } S.program[o.av.s]=JSON.parse(o.av.L); } else { S.settings.objWeek=o.av.obj; C.dl=o.av.dl; } C.ok.splice(i,1); C.non[o.id]=todayStr(); save(); listFx(render); }
-function coEffet(o){ if(!o.ex||o.k==="saute") return ""; const h=hist(o.ex), A=h.filter(x=>x.date<=o.d).slice(-3), B=h.filter(x=>x.date>o.d); if(B.length<2) return B.length?"encore 1 séance pour voir l'effet":"effet visible dans 2 séances"; if(!A.length) return ""; const p=Math.round((Math.max(...B.map(x=>x.perf))/Math.max(...A.map(x=>x.perf))-1)*100); return p>0?`+${p} % de force depuis`:p<0?`−${-p} % de force depuis`:"force stable depuis"; }
+function coEffet(o){ if(!o.ex||o.k==="saute") return ""; const h=memeS(hist(o.ex),o.s), A=h.filter(x=>x.date<=o.d).slice(-3), B=h.filter(x=>x.date>o.d); if(B.length<2) return B.length?"encore 1 séance pour voir l'effet":"effet visible dans 2 séances"; if(!A.length) return ""; const p=Math.round((Math.max(...B.map(x=>x.perf))/Math.max(...A.map(x=>x.perf))-1)*100); return p>0?`+${p} % de force depuis`:p<0?`−${-p} % de force depuis`:"force stable depuis"; }
 const coBar=g=>{ const M=Math.max(g.t[1]*1.15,g.v*1.1), p=x=>x/M*100, bon=g.v>=g.t[0]&&g.v<=g.t[1]; return `<div class="cob" role="img" aria-label="${g.v} séries par semaine, zone conseillée de ${g.t[0]} à ${g.t[1]}"><i style="left:${p(g.t[0])}%;right:${100-p(g.t[1])}%"></i><b style="left:${p(g.v)}%"></b><span style="left:${(p(g.t[0])+p(g.t[1]))/2}%">zone utile ${g.t[0]}–${g.t[1]}</span><em style="left:${Math.min(94,Math.max(3,p(g.v)))}%">${g.v}</em></div>`; };
-const coCourbe=ex=>{ const V=hist(ex).slice(-10).map(x=>x.perf); return V.length>2?`<div class="coc">${sparkSvg(V,"var(--c)").replace('style="width:100%;height:34px;display:block"','preserveAspectRatio="none" style="width:100%;height:74px;display:block"')}<span>force estimée, ${V.length} dernières séances</span></div>`:""; };
+const coCourbe=(ex,s)=>{ const V=histS(ex,s).slice(-10).map(x=>x.perf); return V.length>2?`<div class="coc">${sparkSvg(V,"var(--c)").replace('style="width:100%;height:34px;display:block"','preserveAspectRatio="none" style="width:100%;height:74px;display:block"')}<span>force estimée, ${V.length} dernières séances</span></div>`:""; };
 const coCarte=(o,k)=>`<article class="cocard" data-k="co${esc(o.id)}" data-id="${esc(o.id)}" ${k?`style="--k:${k};${cvars(o.s?typeOf(o.s):"push")}" aria-hidden="true" inert`:`data-g="carte" data-noswipe style="--k:0;${cvars(o.s?typeOf(o.s):"push")}"`}>
     <i class="oui">Appliquer</i><i class="non">Pas maintenant</i>
     ${o.s?`<div class="cos"><b>${esc(o.s)}</b>${o.ex&&o.k!=="ajout"?`<span class="ell">${esc(o.ex)}</span>`:""}</div>`:""}<h3>${esc(o.t)}</h3><p>${esc(o.w)}</p>
-    ${o.g==="courbe"?coCourbe(o.ex):o.g?coBar(o.g):""}<dl class="copl">${o.pl.map(([q,t])=>`<div><dt>${esc(q)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl><div class="cov"><span>${esc(o.av)}</span>${ic("right")}<b>${esc(o.ap)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</div></article>`;
-function vCoach(){ const L=coachScan(), C=coD(), n=S.log.length, P=[...new Set(S.rotation.flatMap(s=>(S.program[s]||[]).map(l=>l.ex)))].map(ex=>statusOf(ex).code), up=P.filter(c=>c===1).length, st=P.filter(c=>c===3).length, o=L[0];
+    ${o.g==="courbe"?coCourbe(o.ex,o.s):o.g?coBar(o.g):""}<dl class="copl">${o.pl.map(([q,t])=>`<div><dt>${esc(q)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl><div class="cov"><span>${esc(o.av)}</span>${ic("right")}<b>${esc(o.ap)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</div></article>`;
+function vCoach(){ const L=coachScan(), C=coD(), n=S.log.length, P=exSes().map(x=>x.st.code), up=P.filter(c=>c===1).length, st=P.filter(c=>c===3).length, o=L[0];
 $("#pv").innerHTML=`${n<6?`<div class="cov0"><b>${6-n} séance${6-n>1?"s":""}</b><p>et je te connaîtrai assez pour te conseiller. D'ici là, note tout et garde toujours une ou deux reps en réserve.</p><div class="cop"><i style="width:${n/6*100}%"></i></div></div>`
 :o?`<div class="cod">${L.slice(0,3).map(coCarte).reverse().join("")}</div><div class="cobt"><button onclick="coGlisse(-1)">Pas maintenant</button><button class="ok" style="${cvars(o.s?typeOf(o.s):"push")}" onclick="coGlisse(1)">${o.voir?"Voir le programme":"Appliquer"}</button></div><p class="coh">${L.length>1?`${L.length} conseils. `:""}Glisse la carte : à droite pour appliquer, à gauche pour passer.</p>`
 :dlOn()?"":`<div class="cov0"><b>Ne change rien</b><p>${up?`${up} exercice${up>1?"s progressent":" progresse"}${st?`, ${st} ${st>1?"stagnent":"stagne"}`:" et aucun ne stagne"}. `:""}Ton travail à toi : une rep de plus que la dernière fois, sur au moins une série. Je regarde à nouveau après chaque séance.</p></div>`}
