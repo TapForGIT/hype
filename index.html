@@ -1158,7 +1158,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.91";
+const APP_VERSION = "3.92";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1167,6 +1167,7 @@ function load(){
     const raw = localStorage.getItem(KEY); // données illisibles : on garde une copie avant de repartir de zéro
     if(raw){ try{ localStorage.setItem(KEY+"-secours-"+Date.now(), raw); }catch(e){} }
     S = defaultState(); save();
+    delete SL.choice; SL.ask=1; slSave();   // reparti de zéro : la sauvegarde en ligne n'est plus remplacée sans accord (backupCheck)
   }
   // v3.41 : « prise large » et « coudes ouverts » sont le même rowing T ; tout passe sous « coudes ouverts » (programme, historique, séance en cours, réglages, notation des poids). Sans drapeau : couvre aussi une ancienne sauvegarde restaurée.
   { const O='"Rowing T poitrine appuyée prise large"', N='"Rowing T poitrine appuyée coudes ouverts"', j=JSON.stringify(S);
@@ -1261,7 +1262,10 @@ function load(){
     S.rowV219=true; save();
   }
   wmMigrate();   // notation des poids (app7.js)
+  // Séries prévues et objectif de la semaine notés dans chaque séance : changer de programme ne retire plus d'XP. Les anciennes séances prennent les valeurs d'aujourd'hui, une fois.
+  { let n=0; S.log.forEach(s=>{ if(s.plan==null){ s.plan=planSets(s.session); s.goal=S.settings.objWeek; n++; } }); if(n) save(); }
 }
+const planSets=n=>(S.program[n]||[]).reduce((a,l)=>a+(+l.sets||0),0);   // séries prévues dans une séance du programme
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
   catch(e){ toast("⚠️ Impossible d'enregistrer : stockage plein ?"); }
@@ -1748,13 +1752,13 @@ function choose(title, text, buttons, style){
 }
 // carte en bas, à la place de confirm : await ask(titre, texte, action, {no, soft, input, at = bouton touché : l'action se place à sa hauteur}) -> true / false (ou le texte saisi / null avec input)
 function ask(title, text, ok, o={}){ return new Promise(res=>{ let out=o.input?null:false; const inp=o.input;
-  const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
+  const L=openSheet(`<h2>${esc(title)}</h2>${text?`<p class="askt">${esc(text)}</p>`:""}${inp?`<input class="aski" value="${esc(inp.value??"")}" placeholder="${esc(inp.ph||"")}" type="${inp.type||"text"}" inputmode="${inp.mode||"text"}" aria-label="${esc(title)}" autocomplete="off">`:""}
     <div class="askb"><button class="btn">${esc(o.no||"Annuler")}</button><button class="btn ${o.soft||inp?"main":"dng"}">${esc(ok)}</button></div>`,{cls:"card",nograb:true,fade:o.fade,onClose:()=>res(out)});
   const [n,y]=L.el.querySelectorAll(".askb button"), i=L.el.querySelector(".aski");
   if(o.at){ const a=o.at.getBoundingClientRect(), b=y.getBoundingClientRect(), up=innerHeight-(a.top+a.bottom)/2-(L.el.getBoundingClientRect().bottom-(b.top+b.bottom)/2);   // sous le doigt, sans descendre plus bas que d'habitude
     L.el.style.marginBottom=`max(var(--nb),${up}px)`; }
   const t0=Date.now(); n.onclick=()=>closeLayer(L); y.onclick=()=>{ if(o.at&&Date.now()-t0<350) return;   // double appui involontaire
-     out=i?i.value.trim():true; closeLayer(L); };
+     out=i?inp.type==="password"?i.value:i.value.trim():true; closeLayer(L); };
   if(i){ i.onkeydown=e=>{ if(e.key==="Enter") y.click(); }; i.focus(); i.select(); } }); }
 const askVal=(title,value,o={})=>ask(title,o.text,"Valider",{input:{value,...o}});
 function rowBtn(icon,label,fn,extra="",red){ return `<button class="mrow${red?" red":""}" onclick="${fn}">${ic(icon)}<span class="grow">${label}</span>${extra}</button>`; }
@@ -2145,6 +2149,10 @@ function vSession(){
   const d=S.draft; if(d.cur==null||d.cur>d.entries.length) d.cur=0;
   keepAwake(true);
   document.body.style.cssText=cvars(typeOf(d.session));
+  if(!d.entries.length){ document.body.classList.remove("fin","onex");   // séance libre qui commence, ou tout retiré : rien à terminer
+    $("#view").innerHTML=`<div class="ff"><div class="fk"><span class="ell">${fdayL(d.date)}</span></div><h1>${esc(d.session==="Libre"?"Séance libre":d.session)}</h1>
+      <div class="small muted" style="margin-top:14px;line-height:1.5">Choisis ton premier exercice. Tu ajouteras les suivants au fur et à mesure.</div>
+      <div class="fb"><button class="go" onclick="addExercise()">Ajouter un exercice</button><div class="f3"><button class="red" onclick="cancelSession()">Abandonner</button></div></div></div>`; return; }
   $("#view").innerHTML=`<div class="car" id="car">${d.entries.map(pageHtml).join("")}${finPage()}<div class="stw" style="width:${d.entries.length*100}%"><div class="stop" id="stop" style="width:${100/d.entries.length}%">${topHtml()}</div></div></div>`;
   const car=$("#car"); car.scrollLeft=d.cur*car.clientWidth;
   let tm=null, shown=d.cur; car.addEventListener("scroll",()=>{ const i=Math.round(car.scrollLeft/car.clientWidth); if(i!==shown){ shown=i; segCur(i); }
@@ -2240,15 +2248,18 @@ function rirSheet(i){
     <button class="btn main block" style="margin-top:16px" onclick="const b=document.querySelector('#rirP .on');S.draft.entries[${i}].rir=b?b.dataset.v:'';S.draft.entries[${i}].notes=$('#rirN').value.trim();save();closeModal();render()">Enregistrer</button>`,{cls:"card",nograb:true});
   document.querySelectorAll("#rirP button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#rirP button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); });
 }
-function swapAlt(i){
-  const e=S.draft.entries[i], l=e.line, target = e.ex===l.alt ? l.ex : l.alt;
-  const a = advice({...l, ex:target}); e.ex=target; e.sets.forEach(s=>{ if(!s.done) s.w=wstr(a.w); }); save(); render();
-}
+// Changer d'exercice en cours de route : les séries validées restent sous le premier, le nouveau prend celles qui restent, juste après.
+// Tout est validé (ou rien) : c'est l'exercice lui-même qui change.
+function exSwap(i,ex,line,edited){ const D=S.draft, E=D.entries; let e=E[i]; const fait=e.sets.filter(s=>s.done), reste=e.sets.filter(s=>!s.done), av=E[i-1];
+  if(!fait.length&&av&&av.ex===ex&&av.cut){ av.sets.push(...e.sets); delete av.cut; E.splice(i,1); D.cur=i-1; if(Timer.ei>=i) Timer.ei--; if(D.autoNext>=i) D.autoNext--; e=av; }   // retour en arrière : on recolle
+  else { if(fait.length&&reste.length){ e.sets=fait; e.cut=1; e={...e,rir:"",notes:"",sets:reste}; delete e.cut; E.splice(i+1,0,e); D.cur=i+1; if(Timer.ei>i) Timer.ei++; if(D.autoNext>i) D.autoNext++; }
+    e.ex=ex; e.line=line; if(edited) e.edited=true; }
+  const a=advice({...e.line,ex}); e.sets.forEach(s=>{ if(!s.done) s.w=wstr(a.w); }); save(); render(); }
+function swapAlt(i){ const e=S.draft.entries[i], l=e.line; exSwap(i, e.ex===l.alt?l.ex:l.alt, l); }
 function replaceEntry(i){ const e=S.draft.entries[i];
   pickExercise("Remplacer par",e.ex,ex=>{ if(!ex||ex===e.ex) return;
     const p=(S.program[S.draft.session]||[]).find(l=>l.ex===ex||l.alt===ex);
-    e.line = p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}; e.ex=ex; e.edited=true;
-    const a=advice({...e.line, ex}); e.sets.forEach(x=>{ if(!x.done) x.w=wstr(a.w); }); save(); render(); });
+    exSwap(i, ex, p ? {...p} : {...e.line, ex, alt:"", reglages:"", notes:""}, true); });
 }
 // carte « Modifier » : chaque réglage s'applique tout de suite, à la séance en cours seulement ; la page se redessine à la fermeture
 let EE=null;
@@ -2279,7 +2290,8 @@ function eeMove(d){ const D=S.draft, a=D.entries, i=EE.i, j=i+d; if(j<0||j>=a.le
 function isModified(d, entries){
   const plan=S.program[d.session]; if(!plan) return false;
   if(d.entries.some(e=>e.edited && (e.line.rmin!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rmin || e.line.rmax!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rmax || e.line.rest!==(plan.find(l=>l.ex===e.ex||l.alt===e.ex)||{}).rest))) return true;
-  const used=new Set(); for(const e of entries){ const k=plan.findIndex((l,ix)=>!used.has(ix)&&(l.ex===e.ex||l.alt===e.ex)); if(k<0) return true; used.add(k); }
+  const used=new Set(); for(const e of entries){ const k=plan.findIndex((l,ix)=>!used.has(ix)&&(l.ex===e.ex||l.alt===e.ex)); if(k>=0) used.add(k);
+    else if(!plan.some(l=>l.alt&&(l.ex===e.ex||l.alt===e.ex)&&[l.ex,l.alt].every(n=>entries.some(o=>o.ex===n)))) return true; }   // un exercice et son alternative se partagent les séries (exSwap) : comme prévu
   return used.size!==plan.length;
 }
 const sessName = s => (s.session==="Libre"?"Séance libre":s.session) + (s.modified?" – modifiée":"");
@@ -2300,7 +2312,7 @@ function finishSession(ok){   // rester synchrone : app7.js l'enveloppe pour pub
   if(empty && ok!==true){ ask("Enregistrer la séance ?",empty>1?`${empty} séries sans reps ne seront pas enregistrées.`:"1 série sans reps ne sera pas enregistrée.","Enregistrer",{soft:true,no:"Retour"}).then(y=>y&&finishSession(true)); return; }
   const old = d.id ? S.log.find(x=>x.id===d.id)||{} : {};
   const m = finData(d), X0 = typeof xpCompute==="function" ? xpCompute() : null;
-  const rec = {id:d.id||uid(), date:d.date, session:d.session, modified:isModified(d,entries), notes:d.notes||"", entries, created:d.id?old.created||Date.now():Date.now()};
+  const rec = {id:d.id||uid(), date:d.date, session:d.session, modified:isModified(d,entries), notes:d.notes||"", entries, created:d.id?old.created||Date.now():Date.now(), plan:d.id&&old.plan!=null?old.plan:planSets(d.session), goal:d.id&&old.goal||S.settings.objWeek};
   if(d.id){ if(old.start) rec.start=old.start; if(old.end) rec.end=old.end; } else if(d.start){ rec.start=d.start; rec.end=Date.now(); }
   S.log = S.log.filter(x=>x.id!==rec.id); S.log.push(rec); S.draft=null; invalidate(); save();
   Timer.stop(); keepAwake(false); document.body.style.cssText="";
@@ -2312,7 +2324,7 @@ function finishSession(ok){   // rester synchrone : app7.js l'enveloppe pour pub
   if(typeof fxEnd==="function") fxEnd(d,fin); else fin();
   if(typeof socProfSync==="function") socProfSync();
 }
-async function cancelSession(force){ const at=$("#finP .red"), n=S.draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+async function cancelSession(force){ const at=$(".ff .red"), n=S.draft.entries.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   if(force || await (S.draft.id?ask("Abandonner les modifications ?","La séance restera comme avant.","Abandonner",{no:"Continuer",at})
     :ask("Abandonner la séance ?",n>1?`Tes ${n} séries validées seront perdues.`:n?"Ta série validée sera perdue.":"Aucune série n'est validée.","Abandonner",{no:"Continuer",at}))){
     S.draft=null; save(); Timer.stop(); keepAwake(false); document.body.style.cssText=""; render();
@@ -2430,7 +2442,7 @@ async function delSession(id){ if(await ask("Supprimer la séance ?",`Elle sera 
 let HE=null;
 function histEdit(id){
   const s=S.log.find(x=>x.id===id); if(!s) return; closeModal();
-  HE={id, date:s.date, session:s.session, notes:s.notes||"", dirty:false, entries:s.entries.map(e=>({ex:e.ex, rir:e.rir, notes:e.notes||"", sets:e.sets.map(x=>({w:num(x.w)||0, r:num(x.r)}))}))};
+  HE={id, date:s.date, session:s.session, notes:s.notes||"", dirty:false, entries:s.entries.map(e=>({ex:e.ex, rir:e.rir, notes:e.notes||"", sets:e.sets.map(x=>({w:num(x.w)||0, r:num(x.r), ...lrKeep(x)}))}))};
   HE.L=openSheet("",{style:cvars(typeOf(s.session)), guard:heGuard}); heRender();
 }
 function heGuard(){ if(!HE||!HE.dirty) return true;
@@ -3089,7 +3101,7 @@ function goalSheet(){ const g=S.settings.goalWeight; BV=g||Math.round((bodyCur("
     <div class="row" style="margin-top:16px">${g?`<button class="btn danger" style="flex:1" onclick="S.settings.goalWeight=null;save();closeTop();bodyDetail('weight',true)">Retirer</button>`:""}<button class="btn main" style="flex:1.5;font-size:16px" onclick="S.settings.goalWeight=Math.round(BV*10)/10;save();closeTop();bodyDetail('weight',true)">Enregistrer</button></div>`,{style:"--wbg:var(--sheet2)"});
   requestAnimationFrame(()=>setTimeout(bodyWheel,0)); }
 async function delBody(id,k){ if(await ask("Supprimer la mesure ?","","Supprimer")){ S.body=S.body.filter(x=>x.id!==id); save(); bodyDetail(k||BM,true); } }
-function setS(k,v){ S.settings[k]=v; save(); }
+function setS(k,v){ S.settings[k]=v; if(k==="objWeek"){ const w=wkOf(todayStr()); S.log.forEach(s=>{ if(s.date>=w) s.goal=v; }); } save(); }   // l'objectif vaut pour la semaine en cours, pas pour les passées
 let OBJ_L=null;
 async function objReset(){ if(await ask("Tout remettre au niveau ?","Tes ajustements par groupe seront effacés.","Remettre")){ S.targets={}; save(); objRender(); } }
 function objSheet(){ OBJ_L=openSheet("",{onClose:render}); objRender(); }
@@ -3143,13 +3155,14 @@ function seanceSheet(){ const st=S.settings;
 }
 function backupSheet(){
   const size=(new Blob([localStorage.getItem(KEY)||""]).size/1024).toFixed(0), age=backupAge();
-  openSheet(`<h2>Sauvegarde et export</h2><div class="small muted" style="margin-top:6px;line-height:1.5">Tes données sont uniquement sur ce téléphone (${size} Ko). Garde une copie dans Fichiers, iCloud ou par mail.</div>
+  openSheet(`<h2>Sauvegarde et export</h2><div class="small muted" style="margin-top:6px;line-height:1.5">${socOn()?`Tes données sont sur ce téléphone (${size} Ko) et sauvegardées dans ton compte.`:`Tes données sont uniquement sur ce téléphone (${size} Ko).`} Garde une copie dans Fichiers, iCloud ou par mail.</div>
     <div class="gl" style="padding:12px;margin-top:12px"><div class="row between"><span class="tiny muted">Dernière sauvegarde</span><b style="color:${age===null||age>7?"var(--legs)":"var(--good)"}">${age===null?"jamais":age===0?"aujourd'hui":`il y a ${age} jour${age>1?"s":""}`}</b></div>
       <button class="btn white block" style="margin-top:10px;padding:14px" onclick="exportJSON()">${ic("upload")} Exporter une sauvegarde</button>
       <button class="btn block" style="margin-top:7px" onclick="exportCSV()">Exporter le journal (CSV pour Excel)</button></div>
     <div class="sec" style="margin-left:0">Restaurer</div><div class="gl" style="overflow:hidden">
       <label class="mrow" style="margin:0;padding:12px">${ic("file")}<span class="grow">Choisir un fichier de sauvegarde</span><input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this.files[0])">${ic("chevR","color:var(--muted)")}</label>
-      ${rowBtn("clip","Coller le contenu d'une sauvegarde","pasteSheet()",ic("chevR","color:var(--muted)"))}</div>
+      ${rowBtn("clip","Coller le contenu d'une sauvegarde","pasteSheet()",ic("chevR","color:var(--muted)"))}
+      ${socOn()&&SL.prev?rowBtn("cloud",`Copie en ligne précédente<div class="tiny muted" style="font-weight:500">${bkPrevTxt(SL.prev)}</div>`,"backupPrev()",ic("chevR","color:var(--muted)")):""}</div>
     <div class="sec" style="margin-left:0">Réinitialiser</div><div class="gl" style="overflow:hidden">
       ${rowBtn("refresh","Remettre le programme d'origine<div class=\"tiny muted\" style=\"font-weight:500\">L'historique est conservé</div>","resetProgram()")}
       ${rowBtn("trash","Tout effacer","resetAll()","",true)}</div>`);
@@ -3165,7 +3178,7 @@ async function shareOrDownload(name, text, mime){
   return true;
 }
 async function exportJSON(){
-  const data={...S, draft:S.draft, exportedAt:new Date().toISOString()};
+  const data={...bkData(), exportedAt:new Date().toISOString()};
   if(await shareOrDownload(`hype-sauvegarde-${todayStr()}.json`, JSON.stringify(data,null,1), "application/json")){ S.lastBackup=new Date().toISOString(); save(); closeModal(); render(); toast("Sauvegarde exportée"); }
 }
 function exportCSV(){
@@ -3184,9 +3197,10 @@ function exportCSV(){
 function importJSON(file){ if(!file) return; const rd=new FileReader(); rd.onload=()=>importText(rd.result); rd.readAsText(file); }
 async function importText(txt){
   let d; try{ d=JSON.parse(txt); }catch(e){ toast("Fichier invalide"); return; }
-  if(!d||!d.program||!Array.isArray(d.log)){ toast("Ce n'est pas une sauvegarde de l'appli"); return; }
+  if(!bkOk(d)){ toast("Ce n'est pas une sauvegarde complète de l'appli"); return; }
   if(!await ask("Restaurer la sauvegarde ?",`Elle contient ${d.log.length} séances. Les données actuelles seront remplacées.`,"Restaurer")) return;
-  delete d.exportedAt; localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); closeModal(); render(); toast("Sauvegarde restaurée");
+  if(!bkPut(d)){ toast("Sauvegarde illisible : tes données n'ont pas changé"); return; }
+  save(); closeModal(); render(); toast("Sauvegarde restaurée");
 }
 async function resetProgram(){
   if(!await ask("Remettre le programme d'origine ?","Tes changements de programme seront perdus. Ton historique est conservé.","Remettre")) return;
@@ -3195,9 +3209,9 @@ async function resetProgram(){
   save(); closeModal(); render(); toast("Programme d'origine remis");
 }
 async function resetAll(){
-  if(!await ask("Tout effacer ?","Historique, programme et mesures. Pense à exporter une sauvegarde avant.","Continuer")) return;
-  if(!await ask("Vraiment tout effacer ?","C'est définitif, tu ne pourras pas revenir en arrière.","Tout effacer")) return;
-  S=defaultState(); save(); invalidate(); closeModal(); render(); toast("Données effacées");
+  if(!await ask("Tout effacer ?",socOn()?"Historique, programme et mesures, sur ce téléphone et dans ta sauvegarde en ligne. Pense à exporter une sauvegarde avant.":"Historique, programme et mesures. Pense à exporter une sauvegarde avant.","Continuer")) return;
+  if(!await ask("Vraiment tout effacer ?",socOn()?"Seule la copie en ligne précédente restera, dans Sauvegarde et export.":"C'est définitif, tu ne pourras pas revenir en arrière.","Tout effacer")) return;
+  S=defaultState(); save(); load(); invalidate(); closeModal(); render(); toast("Données effacées");   // load() : complète l'état de départ (étirements…)
 }
 function aideSheet(){
   openSheet(`<div class="help"><h2>Aide</h2><button class="btn block" style="margin-top:12px" onclick="tutoOpen(false)">${ic("play")} Revoir le tutoriel</button>
@@ -3720,6 +3734,7 @@ function fbReal(){
       reset:e=>B.sendPasswordResetEmail(auth,e),
       token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject({code:"auth/no-user"}),
       signOut:()=>B.signOut(auth),
+      reauth:pw=>pw==null?B.reauthenticateWithPopup(auth.currentUser,new B.GoogleAuthProvider()):B.reauthenticateWithCredential(auth.currentUser,B.EmailAuthProvider.credential(auth.currentUser.email,pw)),
       deleteUser:()=>B.deleteUser(auth.currentUser),
       get:p=>C.getDoc(D(p)).then(s=>s.exists()?s.data():null),
       watch:(p,cb)=>C.onSnapshot(D(p),s=>cb(s.exists()?s.data():null),()=>{}),
@@ -3742,6 +3757,7 @@ function socErr(e){ const c=(e&&e.code)||"", m={
   "auth/too-many-requests":"Trop d'essais. Réessaie dans quelques minutes.","auth/network-request-failed":"Pas de connexion internet.",
   "auth/popup-closed-by-user":"Connexion annulée.","auth/cancelled-popup-request":"Connexion annulée.","auth/popup-blocked":"La fenêtre Google a été bloquée. Réessaie.",
   "auth/requires-recent-login":"Par sécurité, déconnecte-toi puis reconnecte-toi avant de supprimer ton compte.",
+  "auth/user-mismatch":"Ce n'est pas le compte Google de ce profil.",
   "permission-denied":"Action refusée par le serveur.","unavailable":"Pas de connexion internet."}[c];
   return m||("Erreur : "+(c||(e&&e.message)||"inconnue")); }
 
@@ -3752,7 +3768,7 @@ function socStart(){
   SOC.st="loading"; socRender();
   return _startP=FB().then(fb=>{ _fb=fb; if(_authUnsub) return;
     return new Promise(res=>{ let first=true; _authUnsub=fb.onAuth(u=>{ SOC.user=u; SOC.st="ready";
-      if(u){ SL.uid=u.uid; slSave(); socAfterAuth(); } else { SOC.prof=null; SOC.friends=null; SOC.reqIn=[]; SOC.reqOut=[]; delete SL.uid; delete SL.prof; slSave(); }
+      if(u){ if(SL.duOf&&SL.duOf!==u.uid) SL.duels=duelsDone(); delete SL.duOf; SL.uid=u.uid; slSave(); socAfterAuth(); } else { SOC.prof=null; SOC.friends=null; SOC.reqIn=[]; SOC.reqOut=[]; delete SL.uid; delete SL.prof; slSave(); }
       socRender(); if(first){ first=false; res(); } }); }); })
   .catch(()=>{ SOC.st="offline"; socRender(); });
 }
@@ -3770,7 +3786,7 @@ function socRender(){ if(view==="plus") render(); }
 /* ---------- Avatar ---------- */
 function avHtml(p,s=42){ p=p||{}; const h=avHtml0(p,s); return p.frame&&p.frame!=="none"&&typeof frameWrap==="function"?frameWrap(h,p.frame,s):h; }
 function avHtml0(p,s){ const c=AV_COLS.includes(p.color)?p.color:AV_COLS[0], ph=String(p.photo||"");
-  if(/^data:image\/jpeg;base64,|^https:\/\//.test(ph)) return `<img src="${esc(ph)}" alt="" style="width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;flex:none;display:block;background:${c}26">`;
+  if(/^data:image\/jpeg;base64,|^https:\/\/lh\d\.googleusercontent\.com\//.test(ph)) return `<img src="${esc(ph)}" alt="" style="width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;flex:none;display:block;background:${c}26">`;
   const l=(String(p.name||p.handle||"?").trim()[0]||"?").toUpperCase();
   return `<span style="width:${s}px;height:${s}px;border-radius:50%;background:${c}26;color:${c};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(s*.42)}px;flex:none">${esc(l)}</span>`; }
 const relDay=d=>{ if(!d) return ""; const n=Math.round((toDate(todayStr())-toDate(d))/86400000); return n<=0?"aujourd'hui":n===1?"hier":`il y a ${n} jours`; };
@@ -3857,7 +3873,11 @@ async function emailReset(){ const e=$("#emE").value.trim(), er=$("#emErr"); if(
   try{ await socStart(); await _fb.reset(e); er.style.color="var(--good)"; er.textContent="Email envoyé : suis le lien pour choisir un nouveau mot de passe."; }catch(x){ er.textContent=socErr(x); } }
 async function verifyDone(b){ b.disabled=true; try{ const u=await _fb.reload(); SOC.user=u; if(!u.emailVerified) toast("Pas encore confirmé : clique sur le lien reçu par email"); else socAfterAuth(); }catch(e){ toast(socErr(e)); } b.disabled=false; socRender(); }
 async function verifyResend(){ try{ await _fb.verify(); toast("Email renvoyé"); }catch(e){ toast(socErr(e)); } }
-async function socSignOut(){ try{ await socPushNow(); }catch(e){} try{ await _fb.signOut(); }catch(e){} SL={dev:SL.dev}; slSave(); SOC.prof=null; SOC.user=null; closeModal(); go("plus",""); render(); toast("Déconnecté · tes données restent sur ce téléphone"); }
+const duelsDone=()=>Object.fromEntries(Object.entries(SL.duels||{}).filter(x=>x[1].st==="done"));   // finis : ils comptent dans l'XP du téléphone, avec ou sans compte
+const lim=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(ko,ms,{code:"unavailable"}))]);   // sans réseau, un envoi Firebase ne répond jamais
+async function socSignOut(){ const me=SL.uid; try{ await lim(socPushNow(),4000); }catch(e){} try{ await lim(pushOff(),4000); }catch(e){} try{ await _fb.signOut(); }catch(e){}
+  // duels en cours : rendus à la reconnexion du même compte ; ask : voir load()
+  SL={dev:SL.dev,duels:SL.duels||{},duOf:me,...(SL.ask?{ask:1}:{})}; slSave(); SOC.prof=null; SOC.user=null; closeModal(); go("plus",""); render(); toast("Déconnecté · tes données restent sur ce téléphone"); }
 
 /* ---------- Profil (prénom, pseudo, couleur, photo) ---------- */
 let _pf=null, _hT=null;
@@ -3914,10 +3934,10 @@ async function profileSave(){ const f=_pf, er=$("#pfErr"), b=$("#pfGo"), me=SOC.
     if(f.handle!==old.handle){ const h=await _fb.get("handles/"+f.handle); if(h&&h.uid!==me){ f.hOk=false; handleStatus(); throw {msg:"Ce pseudo est déjà pris."}; }
       if(!h) await _fb.set("handles/"+f.handle,{uid:me}); }
     const p={name:f.name, handle:f.handle, color:f.color, photo:f.photo||"", share:old.share!==false, showLive:old.showLive!==false, upd:Date.now()};
-    await _fb.set("users/"+me,p);
+    await _fb.set("users/"+me,p,true);   // le reste du profil (notifications, niveau, titre, cadre) est gardé
     if(old.code) _fb.del("codes/"+old.code).catch(()=>{}); // ancien code ami (v2.43), plus utilisé
     if(old.handle&&old.handle!==f.handle) _fb.del("handles/"+old.handle).catch(()=>{});
-    SOC.prof=p; SL.prof=p; slSave(); closeLayer(f.L); _pf=null; toast(f.first?"Profil créé":"Profil enregistré");
+    SOC.prof=SL.prof={...old,...p}; slSave(); closeLayer(f.L); _pf=null; toast(f.first?"Profil créé":"Profil enregistré");
     if(f.first){ await backupCheck(); socLoadReq(); }
     socPushSoon(500); render();
   }catch(e){ er.textContent=e.msg||socErr(e); b.disabled=false; b.style.opacity=1; } }
@@ -3956,40 +3976,66 @@ const liveOf=f=>{ const s=f&&f.stats; return s&&!s.hidden&&s.live&&Date.now()-s.
 const CHUNK=400000;
 function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36)+"."+s.length; }
 let _pushT=null;
+// Contenu d'une sauvegarde, en ligne ou en fichier : S, plus les récompenses et les duels, rangés à part sur le téléphone (rw)
+const bkData=()=>({...S,rw:{xs:XS,duels:SL.duels||{}}});
+const bkOk=d=>{ const A=Array.isArray; return !!d&&!!d.program&&typeof d.program==="object"&&Object.values(d.program).every(L=>A(L)&&L.every(l=>l&&l.ex))&&A(d.rotation)&&A(d.exercises)&&d.exercises.every(e=>e&&e.name)
+  &&A(d.log)&&d.log.every(s=>s&&s.date&&A(s.entries)&&s.entries.every(e=>e&&A(e.sets))); };
+// remplace les données du téléphone ; si la sauvegarde ne se charge pas, on remet celles d'avant et on renvoie false
+function bkPut({rw,exportedAt,...d}){ const old=localStorage.getItem(KEY);
+  try{ localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); xpCompute(); }catch(e){ localStorage.setItem(KEY,old); load(); invalidate(); return false; }
+  if(rw){ const xs=rw.xs||{}, a=XS.thUse||{}, b=xs.thUse||{}, D=SL.duels=SL.duels||{};
+    XS={...XS,...xs,thUse:Object.fromEntries(Object.keys({...a,...b}).map(k=>[k,Math.max(+a[k]||0,+b[k]||0)]))}; xsSave();
+    Object.values(rw.duels||{}).forEach(x=>{ if(x&&x.id&&!(D[x.id]&&D[x.id].st==="done")) D[x.id]=x; }); slSave(); invalidate(); }
+  themeApply(); return true; }
+async function bkRead(n,pre=""){ const P=await Promise.all([...Array(n)].map((_,i)=>_fb.get(`backups/${SOC.user.uid}/parts/${pre}${i}`))); let d=null;
+  try{ d=JSON.parse(P.map(p=>p?p.s:"").join("")); }catch(e){} if(!bkOk(d)) throw {msg:"Sauvegarde illisible"}; return d; }
+// un autre appareil a-t-il remplacé la sauvegarde depuis la dernière vue d'ici ? (SL.base = son empreinte)
+const bkOther=m=>m.dev!==SL.dev&&(SL.base?m.hash!==SL.base:m.upd>(SL.lastUp||0));
 function socPushSoon(ms=15000){ clearTimeout(_pushT); _pushT=setTimeout(()=>socPushNow().catch(()=>{}),ms); }
 async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choice||SL.choice!==SOC.user.uid) return;
-  const me=SOC.user.uid, txt=JSON.stringify(S), h=hashStr(txt);
-  if(h!==SL.hash){ const n=Math.ceil(txt.length/CHUNK)||1, ops=[];
+  const me=SOC.user.uid, txt=JSON.stringify(bkData()), h=hashStr(txt), m=h!==SL.hash?await _fb.get("backups/"+me):null, other=m&&bkOther(m); if(SL.choice!==me) return;
+  if(other){ if(!S.draft) return backupCheck(); statsToo=true; }   // on demande, mais pas en pleine séance : la question attend la fin
+  else if(h!==SL.hash){ const n=Math.ceil(txt.length/CHUNK)||1, ops=[], day=todayStr(); let prev=m&&m.prev;
+    // Copie précédente (parts/p0…) : une fois par jour, ou dès que la nouvelle a moins de séances. Une copie plus complète n'est jamais remplacée par une plus vide.
+    if(m&&m.n&&(!prev||prev.day!==day||m.sessions>S.log.length)&&!(prev&&prev.sessions>m.sessions)){ const P=await Promise.all([...Array(m.n)].map((_,i)=>_fb.get(`backups/${me}/parts/${i}`)));
+      if(P.every(Boolean)){ P.forEach((d,i)=>ops.push({p:`backups/${me}/parts/p${i}`,d})); for(let i=m.n;i<(prev?prev.n:0);i++) ops.push({p:`backups/${me}/parts/p${i}`}); prev={n:m.n,upd:m.upd,sessions:m.sessions,day}; } }
     for(let i=0;i<n;i++) ops.push({p:`backups/${me}/parts/${i}`,d:{s:txt.slice(i*CHUNK,(i+1)*CHUNK)}});
-    const now=Date.now(); ops.push({p:"backups/"+me,d:{n,upd:now,dev:SL.dev,sessions:S.log.length,hash:h,ver:APP_VERSION}});
-    for(let i=n;i<(SL.parts||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
-    await _fb.batch(ops); SL.hash=h; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
+    const now=Date.now(); ops.push({p:"backups/"+me,d:{n,upd:now,dev:SL.dev,sessions:S.log.length,hash:h,ver:APP_VERSION,...(prev?{prev}:{})}});
+    for(let i=n;i<Math.max(SL.parts||0,m&&m.n||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
+    await _fb.batch(ops); SL.hash=SL.base=h; SL.prev=prev||null; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
   if(statsToo||SL.sdue){ await socStatsPush(); if(SL.sdue){ delete SL.sdue; slSave(); } } }   // sdue : le fil a changé sans que le programme change (socClean)
 const socStatsPush=()=>_fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()});
 // À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
+let _bkL=null;
 async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
-  const local=JSON.stringify(S), lh=hashStr(local);
-  if(!m||m.hash===lh){ SL.choice=me; if(m){ SL.hash=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m||SL.sdue||SL.sv!==APP_VERSION) socPushNow(true).then(()=>{ SL.sv=APP_VERSION; slSave(); }).catch(()=>{}); return; }   // sv : un champ partagé ajouté par une mise à jour part tout de suite
-  if(m.dev===SL.dev||(SL.choice===me&&m.upd<=(SL.lastUp||0))){ SL.choice=me; slSave(); socPushNow(true).catch(()=>{}); return; } // c'est la sauvegarde de ce téléphone
+  if(LAYERS.includes(_bkL)) return;   // déjà demandé
+  const lh=hashStr(JSON.stringify(bkData())); SL.prev=m&&m.prev||null;
+  if(!m||m.hash===lh){ SL.choice=me; delete SL.ask; if(m){ SL.hash=SL.base=m.hash; SL.parts=m.n; SL.lastUp=SL.lastUp||m.upd; } slSave(); if(!m||SL.sdue||SL.sv!==APP_VERSION) socPushNow(true).then(()=>{ SL.sv=APP_VERSION; slSave(); }).catch(()=>{}); return; }   // sv : un champ partagé ajouté par une mise à jour part tout de suite
+  if(!SL.ask&&(m.dev===SL.dev||SL.choice===me&&!bkOther(m))){ SL.choice=me; slSave(); socPushNow(true).catch(()=>{}); return; } // c'est la sauvegarde de ce téléphone
   const d=new Date(m.upd), when=`${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${pad(d.getHours())} h ${pad(d.getMinutes())}`;
   delete SL.choice; slSave();
-  const L=openSheet(`<div style="padding:2px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Une sauvegarde existe déjà</div>
+  _bkL=openSheet(`<div style="padding:2px 4px 8px"><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Une sauvegarde existe déjà</div>
    <div class="small muted" style="margin:6px 0 16px;line-height:1.45">Ton compte contient des données différentes de celles de ce téléphone. Laquelle veux-tu garder ?</div>
    <button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center" onclick="backupChoose('cloud')"><span style="font-size:24px;color:var(--c)">${ic("cloud")}</span><span class="grow"><b>Celle du compte</b><span class="tiny muted" style="display:block">${m.sessions} séances · ${when}</span></span>${ic("chevR","color:var(--muted)")}</button>
    <button class="gl tap" style="width:100%;padding:14px;text-align:left;color:#fff;display:flex;gap:12px;align-items:center;margin-top:8px" onclick="backupChoose('local')"><span style="font-size:24px;color:var(--c)">${ic("barbell")}</span><span class="grow"><b>Celle de ce téléphone</b><span class="tiny muted" style="display:block">${S.log.length} séances</span></span>${ic("chevR","color:var(--muted)")}</button>
    <div class="tiny muted" style="text-align:center;margin-top:12px;line-height:1.45">Celle que tu ne gardes pas sera remplacée.<br>Pour être tranquille, exporte d'abord une sauvegarde (Réglages › Sauvegarde).</div></div>`,{locked:true,soc:"keep"}); }
 async function backupChoose(k){ const me=SOC.user.uid;
-  if(k==="local"){ if(!await ask("Garder ce téléphone ?","Les données du compte seront remplacées par celles de ce téléphone.","Garder")) return; SL.choice=me; slSave(); closeModal(); await socPushNow(true).catch(e=>toast(socErr(e))); toast("Données du téléphone gardées"); return; }
+  if(k==="local"){ if(!await ask("Garder ce téléphone ?","Les données du compte seront remplacées par celles de ce téléphone.","Garder")) return;
+    try{ const m=await _fb.get("backups/"+me); SL.base=m?m.hash:""; SL.lastUp=m?m.upd:0; SL.choice=me; delete SL.ask; slSave(); closeModal(); await socPushNow(true); toast("Données du téléphone gardées"); }catch(e){ toast(socErr(e)); } return; }
   if(!await ask("Garder le compte ?","Les données de ce téléphone seront remplacées par celles du compte.","Remplacer")) return;
-  try{ const m=await _fb.get("backups/"+me); let t=""; for(let i=0;i<m.n;i++){ const p=await _fb.get(`backups/${me}/parts/${i}`); t+=p?p.s:""; }
-    const d=JSON.parse(t); if(!d||!d.program||!Array.isArray(d.log)) throw {msg:"Sauvegarde illisible"};
-    localStorage.setItem(KEY,JSON.stringify(d)); load(); invalidate(); SL.choice=me; SL.hash=hashStr(JSON.stringify(S)); SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
+  try{ const m=await _fb.get("backups/"+me); if(!m||!bkPut(await bkRead(m.n))) throw {msg:"Sauvegarde illisible"};
+    SL.choice=me; delete SL.ask; SL.hash=hashStr(JSON.stringify(bkData())); SL.base=m.hash; SL.parts=m.n; SL.lastUp=m.upd; slSave(); closeModal(); render(); toast("Données du compte récupérées");
   }catch(e){ toast(e.msg||socErr(e)); } }
+const bkPrevTxt=p=>`${p.sessions} séance${p.sessions>1?"s":""} · ${new Date(p.upd).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}`;
+async function backupPrev(){ const p=SL.prev; if(!socOn()||!p) return; if(!await ask("Reprendre la copie précédente ?",`${bkPrevTxt(p)}. Les données de ce téléphone seront remplacées.`,"Remplacer")) return;
+  try{ const m=await _fb.get("backups/"+SOC.user.uid); if(!m||!m.prev||!bkPut(await bkRead(m.prev.n,"p"))) throw {msg:"Sauvegarde illisible"}; save(); closeModal(); render(); toast("Copie précédente récupérée"); }catch(e){ toast(e.msg||socErr(e)); } }
 // chaque enregistrement local déclenche une sauvegarde quelques secondes plus tard
 // séance commencée, finie ou abandonnée : les stats (petites) partent tout de suite, sans attendre la sauvegarde (15 s, lourde : l'appli quittée juste après la coupait). Clé sans l.start : sans début noté il vaut Date.now()
 let _liveK;
 save=(f=>function(){ f(); if(!socOn()) return; const l=liveNow(), k=l?l.session+(S.draft.start||0):""; if(_liveK!==undefined&&k!==_liveK&&SL.choice===SOC.user.uid) socStatsPush().catch(()=>{}); _liveK=k; socPushSoon(); })(save);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
+// un envoi coupé (appli quittée, pas de réseau) repart au retour ; rien n'est écrit si rien n'a changé
+["visibilitychange","online"].forEach(k=>(k==="online"?window:document).addEventListener(k,()=>{ if(!document.hidden&&socOn()&&_pushT) socPushSoon(3000); }));
 
 /* ---------- Amis ---------- */
 // Données écrites par un autre compte (les règles Firestore ne vérifient pas leur contenu) : chaque champ est remis à son type dès l'arrivée, sinon un faux « nombre » pourrait injecter du code dans la page. Un nouveau champ partagé doit être ajouté ici.
@@ -4007,14 +4053,15 @@ function frStats(s){ if(!s) return null; if(s.hidden) return {v:1,hidden:true,up
 async function socLoadReq(){ if(!socOn()||SOC.busy) return; if(SOC.wr){ SOC.rel=1; return; } SOC.busy=true; const me=SOC.user.uid, rev=SOC.rev;
   try{ const [inn,out,fr,pg]=await Promise.all([_fb.where("requests","to",me),_fb.where("requests","from",me),_fb.list(`users/${me}/friends`),_fb.where("pings","to",me).catch(()=>[]),_fb.list(`users/${me}/blocked`).catch(()=>null)]).then(r=>{ SOC._bl=r[4]; return r; });
     const P=u=>_fb.get("users/"+u).catch(()=>null).then(frProf);
-    const [F,Bl]=await Promise.all([Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([P(x.id),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:frStats(s)}; })),
+    const [F,In,Bl]=await Promise.all([Promise.all(fr.map(async x=>{ const [p,s]=await Promise.all([P(x.id),_fb.get("stats/"+x.id).catch(()=>null)]); return {uid:x.id,since:x.data.since,prof:p,stats:frStats(s)}; })),
+      Promise.all(inn.map(async x=>{ const p=await P(x.data.from)||{name:"Compte inconnu",handle:"?"}; return {...x.data,fromName:p.name,fromHandle:p.handle,fromColor:p.color,fromPhoto:p.photo}; })),   // vrai profil : le contenu de la demande est écrit par l'expéditeur, il pourrait imiter un ami
       SOC._bl&&Promise.all(SOC._bl.map(async x=>({uid:x.id,prof:await P(x.id)})))]);
     if(rev!==SOC.rev){ SOC.busy=false; SOC.rel=1; return socRel(); }   // bloqué, débloqué ou retiré pendant le chargement : ces données sont dépassées
     const old=Date.now()-48*3600e3; pg.filter(x=>x.data.at<old).forEach(x=>_fb.del("pings/"+x.id).catch(()=>{}));
-    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({id:x.id,...x.data})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel"&&!(Bl||[]).some(b=>b.uid===x.from));
+    const fresh=pg.filter(x=>x.data.at>=old).map(x=>({...x.data,id:x.id,did:x.data.id})).sort((a,b)=>b.at-a.at), nw=fresh.filter(x=>x.at>(SL.pingSeen||0)&&x.kind!=="react"&&x.kind!=="duel"&&!(Bl||[]).some(b=>b.uid===x.from));
     if(nw.length&&!(view==="plus"&&!sub.plus)&&nw[0].id!==SOC.pingToast){ SOC.pingToast=nw[0].id; if(pushState()!=="on") toast(`${nw[0].name} t'a envoyé un ping${nw.length>1?` (+${nw.length-1})`:""}`); }
     SOC.pings=fresh;
-    SOC.reqIn=inn.map(x=>x.data).sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
+    SOC.reqIn=In.sort((a,b)=>b.at-a.at); SOC.reqOut=out.map(x=>x.data);
     if(Bl){ SOC.blocked=Bl; SL.blk=Bl.map(x=>x.uid); }   // lecture ratée : on garde la liste connue
     SOC.friends=F.filter(f=>f.prof).sort((a,b)=>((b.stats&&b.stats.last&&b.stats.last.date)||"").localeCompare((a.stats&&a.stats.last&&a.stats.last.date)||""));
     SOC.loadedAt=Date.now(); SOC.loadErr=0;
@@ -4213,14 +4260,19 @@ function socAccountHtml(){ if(!SOC.user&&!SL.uid) return "";
     ${plusRow("logout","#fff","Se déconnecter",esc(e.length>22?e.slice(0,20)+"…":e),"ask('Se déconnecter ?','Tes données restent sur ce téléphone.','Déconnecter').then(y=>y&&socSignOut())")}
     ${plusRow("trash","#FF6B6B","Supprimer mon compte","","socDelete()")}</div>`; }
 async function socDelete(){ if(!SOC.user) return; if(!await ask("Supprimer ton compte ?","Ton profil, tes amis et ta sauvegarde en ligne seront effacés. Les données de ce téléphone sont gardées.","Supprimer")) return;
-  const me=SOC.user.uid, p=SOC.prof||{};
-  try{ const fr=await _fb.list(`users/${me}/friends`).catch(()=>[]), m=await _fb.get("backups/"+me).catch(()=>null), ops=[];
+  const me=SOC.user.uid, p=SOC.prof||{}, ch=SL.choice; let vide=false;
+  // Firebase refuse de supprimer un compte connecté depuis longtemps : on reconfirme l'identité AVANT d'effacer quoi que ce soit
+  try{ if(SOC.user.google) await _fb.reauth(); else { const pw=await askVal("Ton mot de passe","",{type:"password",text:"Pour confirmer que c'est bien toi."}); if(!pw) return; await _fb.reauth(pw); }
+    clearTimeout(_pushT); delete SL.choice;   // plus aucun envoi pendant l'effacement
+    const [fr,bl,m,...L]=await Promise.all([_fb.list(`users/${me}/friends`),_fb.list(`users/${me}/blocked`),_fb.get("backups/"+me),...["requests","pings"].flatMap(c=>["from","to"].map(k=>_fb.where(c,k,me).then(r=>r.map(x=>`${c}/${x.id}`))))]), ops=[...new Set(L.flat())].map(p=>({p}));
+    bl.forEach(x=>ops.push({p:`users/${me}/blocked/${x.id}`})); for(let i=0;i<(m&&m.prev?m.prev.n:0);i++) ops.push({p:`backups/${me}/parts/p${i}`});
     fr.forEach(x=>{ ops.push({p:`users/${me}/friends/${x.id}`}); ops.push({p:`users/${x.id}/friends/${me}`}); });
     for(let i=0;i<((m&&m.n)||SL.parts||1);i++) ops.push({p:`backups/${me}/parts/${i}`});
     ops.push({p:"backups/"+me},{p:"stats/"+me},{p:"users/"+me}); if(p.handle) ops.push({p:"handles/"+p.handle}); if(p.code) ops.push({p:"codes/"+p.code});
-    for(let i=0;i<ops.length;i+=400) await _fb.batch(ops.slice(i,i+400));
-    await _fb.deleteUser(); SL={dev:SL.dev}; slSave(); SOC.prof=null; SOC.user=null; SOC.friends=null; go("plus",""); render(); toast("Compte supprimé");
-  }catch(e){ toast(socErr(e)); } }
+    await lim(pushOff(),4000).catch(()=>{});
+    for(let i=0;i<ops.length;i+=400){ await _fb.batch(ops.slice(i,i+400)); vide=true; }
+    await _fb.deleteUser(); SL={dev:SL.dev,duels:duelsDone()}; slSave(); SOC.prof=null; SOC.user=null; SOC.friends=null; go("plus",""); render(); toast("Compte supprimé");
+  }catch(e){ if(!vide&&ch) SL.choice=ch; slSave(); toast(vide?"Suppression pas terminée : touche encore « Supprimer mon compte »":socErr(e)); } }
 
 // au démarrage : si déjà connecté, on se reconnecte en arrière-plan (sans bloquer l'appli)
 if(SL.uid) setTimeout(()=>{ if(SOC.st==="off") socStart(); },1200);
@@ -4311,8 +4363,9 @@ async function pushEnable(){ if(!socOn()) return;
     if(perm!=="granted"){ toast(perm==="denied"?"Notifications bloquées : Réglages de l'iPhone › Notifications › HYPE":"Notifications non activées"); render(); return; }
     await pushSubscribe(); toast("Notifications activées"); }catch(e){ toast("Impossible d'activer les notifications ("+((e&&(e.code||e.name))||"erreur")+")"); }
   render(); }
-async function pushDisable(){ try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); await pushPost("/unsub",{dev:SL.dev}); }catch(e){}
-  delete SL.push; slSave(); toast("Notifications désactivées"); render(); }
+async function pushOff(){ if(!SL.push) return; delete SL.push; slSave();
+  await Promise.allSettled([pushPost("/unsub",{dev:SL.dev}),(async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); })()]); }
+async function pushDisable(){ await pushOff(); toast("Notifications désactivées"); render(); }
 function pushToggle(){ const st=pushState(); if(st==="on"){ ask("Couper les notifications ?","Tu n'en recevras plus sur ce téléphone.","Couper").then(y=>y&&pushDisable()); }
   else if(st==="denied") toast("Bloquées : Réglages de l'iPhone › Notifications › HYPE"); else pushEnable(); }
 // l'abonnement peut changer : on le renvoie de temps en temps
@@ -5154,7 +5207,7 @@ Object.assign(ICO,{
  stretch:'<circle cx="12" cy="5" r="2"/><path d="M5 20l3-6h8l3 6M8 14l-2-4M16 14l2-4"/>'});
 const XP_KEY="hype-xp-v1";
 let XS=(()=>{ try{ return JSON.parse(localStorage.getItem(XP_KEY))||{}; }catch(e){ return {}; } })();
-const xsSave=()=>{ try{ localStorage.setItem(XP_KEY,JSON.stringify(XS)); }catch(e){} };
+const xsSave=()=>{ try{ localStorage.setItem(XP_KEY,JSON.stringify(XS)); }catch(e){} if(socOn()) socPushSoon(); };   // gardé aussi dans la sauvegarde (bkData)
 const LVL_MAX=25, lvlCost=n=>300+110*n;   // v2.73 : 25 niveaux, XP des gains +20 %               // XP pour passer du niveau n au niveau n+1
 const wkOf=d=>{ const t=toDate(d), k=(t.getDay()+6)%7; return addDays(d,-k); };   // lundi de la semaine
 
@@ -5199,7 +5252,7 @@ function xpCompute(){
   const SL_=S.stretch&&S.stretch.log||[], key=S.log.length+"|"+S.log.map(s=>s.id+s.date+s.entries.length).join("").length+"|"+(S.log[S.log.length-1]||{}).id+"|"+SL_.length+"|"+S.settings.objWeek+"|"+todayStr()+"|"+(S.body||[]).length+"|"+(typeof duelXpEvents==="function"?duelXpEvents().length:0);
   if(_xpC&&_xpK===key) return _xpC;
   const ev=[], log=sortedLog(), today=todayStr(), cw=wkOf(today), goal=Math.max(1,+S.settings.objWeek||3);
-  const plan=s=>{ const p=S.program[s.session]; return p&&p.length?p.reduce((a,l)=>a+(+l.sets||0),0):0; };
+  const plan=s=>s.plan??planSets(s.session), goals={}; log.forEach(s=>{ goals[wkOf(s.date)]=+s.goal||goal; }); goals[cw]=goal;   // objectif de chaque semaine : celui de sa dernière séance
   const counted=new Set();
   log.forEach(s=>{ const n=s.entries.reduce((a,e)=>a+e.sets.length,0), pl=plan(s); if(n>0&&(!pl||n>=.7*pl)){ counted.add(s.id); ev.push({d:s.date,xp:120,k:"sess",t:sessName(s),sid:s.id}); } });
   // progrès : chaque flèche de l'historique (↑ charge ou ↑ reps) = +6 XP, sans autre règle
@@ -5209,7 +5262,7 @@ function xpCompute(){
   // semaines régulières (objectif de séances atteint) + bonus semaines d'affilée
   const wc={}; log.forEach(s=>{ if(counted.has(s.id)){ const w=wkOf(s.date); wc[w]=(wc[w]||0)+1; } });
   let streak=0, maxStreak=0, streakNow=0;
-  if(log.length){ for(let w=wkOf(log[0].date); w<=cw; w=addDays(w,7)){ const n=wc[w]||0;
+  if(log.length){ for(let w=wkOf(log[0].date); w<=cw; w=addDays(w,7)){ const n=wc[w]||0, goal=goals[w]||1;
     if(n>=goal){ streak++; maxStreak=Math.max(maxStreak,streak); const b=Math.min(240,30*streak); ev.push({d:addDays(w,6)>today?today:addDays(w,6),xp:180+b,k:"week",t:`Semaine régulière · ${n}/${goal} séances${streak>1?` · ${streak} d'affilée`:""}`}); }
     else if(w<cw) streak=0; } streakNow=streak; }
   if(typeof duelXpEvents==="function") ev.push(...duelXpEvents());
@@ -5442,7 +5495,7 @@ const RX=[{e:"🔥"},{e:"💪"},{e:"👏"},{e:"😮"},{e:"🦍",lvl:15},{e:"🚀
 const NSEND=()=>Object.assign({sess:true,up:true,start:false,duel:true},SL.nsend||{});
 const NRC=p=>Object.assign({act:true,react:true,duel:true,ping:true},(p&&p.nrc)||{});
 const DUEL_T={reg:{n:"Régularité",d:"Le plus de séances terminées",u:"séance",lvl:7},prog:{n:"Progression",d:"Le plus de progrès récompensés",u:"progrès",lvl:11},
-  vol:{n:"Volume",d:"Le plus de tonnes soulevées, en fois ton poids du corps",u:"× poids",lvl:15},ex:{n:"Exercice",d:"Le plus gros progrès en % sur un exercice",u:"%",lvl:17}};
+  vol:{n:"Volume",d:"Le plus de volume par rapport à son habitude (100 = comme d'habitude)",u:"%",lvl:15},ex:{n:"Exercice",d:"Le plus gros progrès en % sur un exercice",u:"%",lvl:17}};
 const myName=()=>SOC.prof?SOC.prof.name:"Moi";
 const friendOf=uid=>(SOC.friends||[]).find(f=>f.uid===uid)||(SL.friends||[]).find(f=>f.uid===uid);
 
@@ -5505,11 +5558,11 @@ function rxConfetti(list,n=34){ if(!list.length||XS.anim==="off") return; const 
   setTimeout(()=>box.remove(),3400); }
 // au chargement des pings : réactions et messages de duel sont traités puis effacés
 function socProcessPings(){ if(!socOn()) return; const me=SOC.user.uid, P=SOC.pings||[], keep=[]; let touched=false; SL.pDone=SL.pDone||[];
-  P.forEach(x=>{ if((x.kind==="react"||x.kind==="duel")&&SL.pDone.includes(x.id)) return; if(x.kind==="react"||x.kind==="duel") SL.pDone=SL.pDone.concat([x.id]).slice(-150);
+  P.slice().reverse().forEach(x=>{ if((x.kind==="react"||x.kind==="duel")&&SL.pDone.includes(x.id)) return; if(x.kind==="react"||x.kind==="duel") SL.pDone=SL.pDone.concat([x.id]).slice(-150);
     if(x.kind==="react"){ const a=(SL.acts||[]).find(y=>y.at===+x.k); if(a){ a.rxBy=a.rxBy||{}; a.rxBy[x.from]=x.e; }
       SL.rxQ=(SL.rxQ||[]).concat([{from:x.from,name:x.name,e:x.e,lab:x.lab,at:x.at}]).slice(-30); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
-    else if(x.kind==="duel"){ duelMsg(x); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
-    else keep.push(x); });
+    else if(x.kind==="duel"){ duelMsg({...x,id:x.did}); touched=true; _fb.del("pings/"+x.id).catch(()=>{}); }
+    else keep.unshift(x); });   // du plus ancien au plus récent (invitation avant annulation), rendus dans l'ordre de départ
   SOC.pings=keep; if(touched){ slSave(); socPushSoon(1200); if(view==="plus"&&!sub.plus) render(); } duelTick(); rxShow(); }
 function rxShow(){ const Q=(SL.rxQ||[]).filter(q=>RX.some(r=>r.e===q.e)&&!isBlk(q.from)); if(!Q.length||document.hidden||LAYERS.length||document.getElementById("fxdemo")) return;
   SL.rxQ=[]; slSave(); rxConfetti(Q.map(q=>q.e));
@@ -5555,13 +5608,15 @@ const duelList=()=>Object.values(SL.duels||{}).filter(duelOk);
 function duelMine(d){ const a=d.start, b=Math.min(Date.now(),d.end), inW=s=>{ const t=s.start||toDate(s.date).getTime()+12*3600e3; return t>=a&&t<b; };
   if(d.type==="reg") return sortedLog().filter(s=>inW(s)&&s.entries.some(e=>e.sets.length)).length;
   if(d.type==="prog") return xpCompute().ev.filter(e=>{ if(e.k!=="prog") return false; const s=S.log.find(y=>y.id===e.sid); return !!s&&inW(s); }).length; // progrès faits pendant le duel, à l'heure près
-  if(d.type==="vol"){ const X=xpCompute(), bw=X.x.bw||80, t=sortedLog().filter(inW).reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volTot(e,s.date),0),0); return Math.round(t/bw*10)/10; }
+  // tonnage du duel, en % du tonnage habituel sur la même durée (4 semaines d'avant, ou depuis la première séance). Jamais divisé par le poids du corps : tes amis voient le tonnage de tes séances, ils en déduiraient ton poids.
+  if(d.type==="vol"){ const L=sortedLog(), ton=f=>L.filter(f).reduce((t,s)=>t+s.entries.reduce((u,e)=>u+volTot(e,s.date),0),0), at=s=>s.start||toDate(s.date).getTime()+12*3600e3;
+    const t=ton(inW), n=L.length?Math.max(7,Math.min(28,(a-at(L[0]))/864e5)):28, h=ton(s=>at(s)<a&&at(s)>=a-n*864e5)/n*d.days; return h?Math.round(100*t/h):t?100:0; }
   if(d.type==="ex"){ const h=(allHist()[d.ex]||[]); const before=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&!inW(s)&&(s.start||toDate(s.date).getTime())<a; }).map(x=>x.perf));
     const inn=Math.max(0,...h.filter(x=>{ const s=S.log.find(y=>y.id===x.sid); return s&&inW(s); }).map(x=>x.perf)); return before>0&&inn>0?Math.max(0,Math.round((inn/before-1)*1000)/10):0; }
   return 0; }
 function duelScores(){ const o={}; duelList().forEach(d=>{ if(d.st==="on"||(d.st==="done"&&Date.now()-d.end<7*864e5)) o[d.id]=d.st==="done"?d.me:duelMine(d); }); return o; }
 const duelThem=d=>{ if(d.st==="done") return d.them; const f=(SOC.friends||[]).find(x=>x.uid===d.op); const v=f&&f.stats&&f.stats.du?f.stats.du[d.id]:null; return v==null?(d.them||0):v; };
-function duelMsg(x){ SL.duels=SL.duels||{}; const D=SL.duels, d=D[x.id];
+function duelMsg(x){ SL.duels=SL.duels||{}; const D=SL.duels, d=D[x.id]; if(d&&d.op!==x.from) return;
   if(x.op==="inv"&&!d&&duelOk(x)) D[x.id]={id:x.id,op:x.from,name:x.name,type:x.type,days:x.days,stake:x.stake||"",ex:"",exTheirs:x.ex||"",st:"in",at:x.at};
   else if(x.op==="acc"&&d&&d.st==="out"){ d.st="on"; d.start=frNb(x.start)||Date.now(); d.end=d.start+d.days*864e5; }
   else if((x.op==="no"||x.op==="cancel")&&d&&(d.st==="out"||d.st==="in")){ d.st="no"; } }
@@ -5617,6 +5672,7 @@ async function duelAnswer(id,yes){ const d=(SL.duels||{})[id]; if(!d) return;
   if(yes&&d.type==="ex"&&!d.ex){ const exs=[...new Set(sortedLog().slice(-30).flatMap(s=>s.entries.map(e=>e.ex)))]; const pick=exs.find(e=>e===d.exTheirs)||exs[0];
     const L=openSheet(`<h2>Ton exercice pour ce duel</h2><div class="small muted" style="margin:4px 0 12px">${esc(d.name)} a choisi : ${esc(d.exTheirs||"—")}</div><select class="dinp" id="dxs" style="width:100%">${exs.map(e=>`<option ${e===pick?"selected":""}>${esc(e)}</option>`).join("")}</select><button class="btn white block" style="margin-top:14px" onclick="SL.duels['${id}'].ex=$('#dxs').value;closeModal();duelAnswer('${id}',true)">Accepter le duel</button>`); return; }
   try{ const me=SOC.user.uid, now=Date.now();
+    if(yes&&(d.st!=="in"||(await _fb.where("pings","to",me)).some(x=>x.data.op==="cancel"&&x.data.id===id&&x.data.from===d.op))){ if(d.st==="in") d.st="no"; slSave(); render(); toast(`${d.name} a annulé ce défi`); return; }   // annulé depuis le dernier chargement
     await _fb.set(`pings/${me}_${d.op}_${now}`,{from:me,to:d.op,at:now,name:myName(),kind:"duel",op:yes?"acc":"no",id,start:now});
     if(yes){ d.st="on"; d.start=now; d.end=now+d.days*864e5; notify("duel",[d.op],myName(),`a accepté ton duel · ${DUEL_T[d.type].n} · c'est parti !`); } else d.st="no";
     slSave(); socPushSoon(1200); render(); toast(yes?"Duel accepté !":"Défi refusé"); }catch(e){ toast(socErr(e)); } }
@@ -5626,10 +5682,10 @@ function vDuel(id){ const d=(SL.duels||{})[id]; if(!d){ go("plus",""); return; }
   $("#view").innerHTML=backHead("","Duel")+`<div class="duelc" style="margin-top:12px;padding:18px"><div class="row between"><span class="dk">${T.n.toUpperCase()} · ${d.days} JOURS</span><span class="tiny muted" style="font-weight:700">${d.st==="done"?"terminé":"fin "+new Date(d.end).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</span></div>
    <div class="row" style="align-items:center;margin-top:14px"><div style="flex:1;text-align:center">${avHtml(SOC.prof,58)}<div style="font-weight:800;margin-top:6px">Toi</div><div style="font-weight:800;font-size:42px;letter-spacing:-.03em">${fmtS(me)}</div></div><div class="muted" style="font-weight:800">VS</div><div style="flex:1;text-align:center">${avHtml(p,58)}<div style="font-weight:800;margin-top:6px">${esc(p.name)}</div><div style="font-weight:800;font-size:42px;letter-spacing:-.03em">${fmtS(th)}</div></div></div>
    <div class="vbar" style="height:10px"><i style="width:${Math.round(100*me/tot)}%;background:var(--c)"></i><i style="width:${Math.round(100*th/tot)}%;background:#B8A4FF"></i></div>
-   <div class="tiny muted" style="text-align:center;margin-top:10px">${T.d}${d.type==="ex"?` · toi : ${esc(d.ex)}`:""}${d.type==="vol"?` (poids du corps : ${fmt(xpCompute().x.bw||80,1)} kg${xpCompute().x.bw?"":", à renseigner dans Mesures"})`:""}</div>
+   <div class="tiny muted" style="text-align:center;margin-top:10px">${T.d}${d.type==="ex"?` · toi : ${esc(d.ex)}`:""}</div>
    ${d.stake?`<div class="small muted" style="text-align:center;margin-top:6px">Enjeu : « ${esc(d.stake)} »</div>`:""}</div>
    <div class="sec">Tes séances pendant le duel</div><div class="gl" style="overflow:hidden">${mine.map(s=>`<div class="mrow" style="padding:11px 13px"><span class="grow"><b>${esc(sessName(s))}</b><span class="tiny muted" style="display:block">${fdayL(s.date)}</span></span></div>`).join("")||`<div class="small muted" style="padding:14px">Pas encore de séance.</div>`}</div>
-   <div class="sec">Récompense</div><div class="gl small" style="padding:13px 15px;line-height:1.5">Gagnant : <b style="color:var(--good)">+150 XP</b> · égalité : +50 XP chacun<br><span class="tiny muted">5 duels gagnés débloquent le cadre Éclair · le score de ${esc(p.name)} se met à jour à chacune de ses séances</span></div>`; }
+   <div class="sec">Récompense</div><div class="gl small" style="padding:13px 15px;line-height:1.5">Gagnant : <b style="color:var(--good)">+180 XP</b> · égalité : +60 XP chacun<br><span class="tiny muted">5 duels gagnés débloquent le cadre Ceinture · le score de ${esc(p.name)} se met à jour à chacune de ses séances</span></div>`; }
 
 // ---------- Réglages des notifications : nsend = ce que mes amis reçoivent (Confidentialité), nrc = ce que je reçois (Notifications) ----------
 function nsendSet(k){ SL.nsend=NSEND(); SL.nsend[k]=!SL.nsend[k]; slSave(); }
@@ -6242,7 +6298,7 @@ async function phClean(){ if(FA) return; const f=F_(), lim=addDays(todayStr(),-3
   try{ const K=await phTx("readonly",s=>s.getAllKeys()), old=K.filter(k=>!keep.has(k)); if(old.length) await phTx("readwrite",s=>{ old.forEach(k=>s.delete(k)); }); }catch(e){} }
 if(window.indexedDB) setTimeout(phClean,6000);
 const BCI=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6V3h3M17 3h3v3M20 16v3h-3M5 19H2v-3M6 7v8M9 7v8M12 7v8M15 7v8"/></svg>`;
-function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="(FA||ML).m='${k}';closeTop();FA?faDraw():mlDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${FA.m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
+function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="(FA||ML).m='${k}';closeTop();FA?faDraw():mlDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${(FA||ML).m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
 let _faT=null;
 function faInput(v){ FA.q=v; clearTimeout(_faT); FA.res=foodLocal(v); faDraw(true);
   if(v.trim().length>=3) _faT=setTimeout(()=>offSearch(v.trim()),450); }
