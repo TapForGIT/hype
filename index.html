@@ -1158,7 +1158,7 @@ function defaultState(){
 /* =====================================================================
    2. STOCKAGE
    ===================================================================== */
-const APP_VERSION = "3.92";
+const APP_VERSION = "3.93";
 const KEY = "muscu-ppl-v1";
 let S;
 function load(){
@@ -1287,6 +1287,7 @@ const fdate = (s,y=false) => { if(!s) return ""; const [Y,M,D]=s.split("-"); ret
 const addDays = (s,n) => { const d=toDate(s); d.setDate(d.getDate()+n); return dstr(d); };
 const weekStart = s => { const d=toDate(s); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return dstr(d); };
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const srcOf = name => (S.exercises.find(e=>e.name===name)||{}).src||name;   // nom d'origine d'un exercice renommé : clé de sa fiche et de sa 3D
 const exInfo = name => S.exercises.find(e=>e.name===name) || {name,muscle:"",muscle2:"",portion:"",inc:null};
 const incFor = name => { const i = num(exInfo(name).inc); return i!==null && i>0 ? i : S.settings.inc; };
 const mmss = s => `${Math.floor(s/60)}:${pad(Math.max(0,Math.round(s%60)))}`;
@@ -1297,17 +1298,6 @@ function filterList(q, sel){
   document.querySelectorAll(sel+" [data-search]").forEach(el=>{ el.style.display = !n || norm(el.dataset.search).includes(n) ? "" : "none"; });
   document.querySelectorAll(sel+" [data-group]").forEach(g=>{ const any=[...document.querySelectorAll(sel+` [data-search][data-g="${g.dataset.group}"]`)].some(x=>x.style.display!=="none"); g.style.display=any?"":"none"; });
 }
-function filterSelect(q, id){
-  // iPhone ignore les options masquées : on reconstruit la liste avec les seules correspondances
-  const n=norm(q).trim(), s=document.getElementById(id);
-  if(!s._all) s._all=[...s.options].map(o=>({v:o.value,t:o.textContent}));
-  const cur=s.value, keep=s._all.filter(o=>!o.v||!n||norm(o.t).includes(n));
-  s.innerHTML=keep.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join("");
-  if(keep.some(o=>o.v===cur)) s.value=cur; else { const f=keep.find(o=>o.v); if(f) s.value=f.v; }
-}
-const INFO='<button class="info" aria-label="Fiche" onclick="event.stopPropagation();showFiche(this.dataset.n)" data-n="';
-const searchBox = (ph, on) => `<div class="search"><input type="search" placeholder="${ph}" oninput="${on}" autocomplete="off"></div>`;
-const DAYS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 
 function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2300); return t; }
 
@@ -1324,7 +1314,6 @@ function perfOf(sets){
 }
 const volOf = sets => sets.reduce((a,s)=>a+(num(s.w)||0)*(num(s.r)||0),0);
 const topW = sets => Math.max(0,...sets.filter(s=>num(s.r)>0).map(s=>num(s.w)||0));
-const minR = sets => Math.min(...sets.filter(s=>num(s.r)>0).map(s=>num(s.r)));
 // Charge de travail = la charge utilisée sur le plus de séries.
 // À égalité (ex. un poids différent à chaque série) : la plus lourde où tu as atteint le minimum de reps ; sinon la plus lourde.
 // Gère : série d'essai plus lourde, montée ou baisse après la 1re série, baisses successives, série dégressive, pyramide…
@@ -1338,13 +1327,6 @@ function avgTop(sets, rmin){ const a=workSets(sets, rmin); return a.length ? a.r
 // Types de progrès : ref = 1ère fois · wp = ↑ charge · rp = ↑ reps (depuis v3.17, plus de type « record » : un meilleur 1RM devient ↑ charge si la charge a monté, sinon ↑ reps)
 const isProg = r => r==="rp"||r==="wp";
 const REC_LABEL = {rp:"↑ reps", wp:"↑ charge", ref:"réf."};
-function summary(sets){
-  const v = sets.filter(s=>num(s.r)>0);
-  if(!v.length) return "";
-  const w0 = num(v[0].w)||0;
-  if(v.every(s=>(num(s.w)||0)===w0)) return (w0?fmt(w0,2)+" kg × ":"")+v.map(s=>s.r).join(" / ");
-  return v.map(s=>fmt(num(s.w)||0,2)+"×"+s.r).join(" / ");
-}
 const sortedLog = () => [...S.log].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
 
 // Historique complet d'un exercice, avec records
@@ -1387,17 +1369,7 @@ function statusOf(ex){
   const code = since>=S.settings.stag ? 3 : since>=S.settings.stable ? 2 : 1;
   return {code, since, lastRec, best, last:h[h.length-1], h};
 }
-// badge "dernière séance" : type de progrès de la séance la plus récente, ou date du dernier progrès
-function lastProgChip(ex){
-  const h=hist(ex); if(!h.length) return "";
-  const last=h[h.length-1];
-  if(isProg(last.rec)) return `<span class="chip gold">dernière : ${REC_LABEL[last.rec]}</span>`;
-  if(last.rec==="ref") return `<span class="chip">dernière : réf.</span>`;
-  let lp=null; h.forEach(x=>{ if(isProg(x.rec)) lp=x; });
-  return lp ? `<span class="chip">dernier progrès : ${REC_LABEL[lp.rec]} le ${fdate(lp.date)}</span>` : `<span class="chip">dernière : pas de progrès</span>`;
-}
 const STATUS = [["●","Pas assez de données",""],["●","Progression","good"],["●","Stable","stable"],["●","Stagnation","bad"]];
-const statusChip = st => `<span class="chip ${STATUS[st.code][2]}">${STATUS[st.code][0]} ${STATUS[st.code][1]}</span>`;
 
 // Charges alignées sur le pas de l'exercice (machine de 2,5 en 2,5, haltères de 2 en 2…)
 const stepUp=(top,inc)=>{ let w=(Math.floor(top/inc+1e-9)+1)*inc; if(w-top<inc/2-1e-9) w+=inc; return Math.round(w*100)/100; };
@@ -1705,7 +1677,7 @@ function cardLift(L){ const vv=window.visualViewport; if(!vv) return; let up=fal
   const f=()=>{ const on=innerHeight-vv.height>120; if(!on&&!up) return; if(on&&!up) mb=L.el.style.marginBottom; up=on;
     L.bg.style.paddingBottom=on?Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px":""; L.el.style.marginBottom=on?"var(--nb)":mb; L.el.style.maxHeight=on?vv.height-24+"px":""; };
   vv.addEventListener("resize",f); vv.addEventListener("scroll",f); L.off=()=>{ vv.removeEventListener("resize",f); vv.removeEventListener("scroll",f); }; }
-const motionOK=()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&(typeof animMode!=="function"||animMode()!=="none");
+const motionOK=()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&(typeof animMode!=="function"||animMode()!=="off");
 // liste redessinée en douceur : les éléments data-k gardés glissent à leur nouvelle place, les nouveaux apparaissent, les disparus s'effacent
 function listFx(draw){ if(!motionOK()) return draw();
   const all=()=>new Map([...document.querySelectorAll("[data-k]")].map(e=>[e.dataset.k,{e,r:e.getBoundingClientRect(),p:(e.parentElement.closest("[data-k]")||{dataset:{}}).dataset.k}]));
@@ -1786,7 +1758,6 @@ function ticks(min,max,list){ return `<div class="ticks">${list.map(([v,l])=>`<s
 const REST_VALS=[...Array(19)].map((_,k)=>30+k*15), restCls=v=>v===120||v===180?"in":"";
 function mountWheel(id, vals, val, fmtF, onChange, iw=72, cls){ const el=document.getElementById(id); if(!el) return null;
   const W=wheel(el, vals, iw, {fmt:fmtF, cls, onChange:v=>onChange(v)}); requestAnimationFrame(()=>W.to(val)); return W; }
-const restTicks = () => ticks(30,300,[[30,"0:30"],[120,"2:00"],[180,"3:00"],[300,"5:00"]]);
 function dual(id,min,max,lo,hi,cb,sc){
   const p=v=>100*(v-min)/(max-min);
   return `<div class="dual" id="${id}" data-min="${min}" data-max="${max}" data-cb="${cb||""}" style="${sc?`--sc:${sc}`:""}"><div class="trk"></div><div class="fill" style="left:calc(${p(lo)}% + ${13-p(lo)*0.26}px);right:calc(${100-p(hi)}% + ${13-(100-p(hi))*0.26}px)"></div>
@@ -1796,7 +1767,6 @@ function dualUp(id,k){ const w=document.getElementById(id), [a,b]=w.querySelecto
   let x=+a.value,y=+b.value; if(x>y){ if(k===0){ a.value=x=y; } else { b.value=y=x; } }
   const p=v=>100*(v-min)/(max-min), f=w.querySelector(".fill"); f.style.left=`calc(${p(x)}% + ${13-p(x)*0.26}px)`; f.style.right=`calc(${100-p(y)}% + ${13-(100-p(y))*0.26}px)`;
   if(w.dataset.cb) window[w.dataset.cb](x,y); }
-const dualVal = id => { const [a,b]=document.getElementById(id).querySelectorAll("input"); return [+a.value,+b.value]; };
 // changer l'ordre : maintenir une ligne (≈ 0,4 s) puis la faire glisser ; un mouvement avant ça = défilement normal de la page
 // sel : les éléments déplaçables ; grid : grille (rectangles des séances), la place visée = l'élément le plus proche du doigt
 function enableDrag(container, onMove, sel, grid){
@@ -1932,46 +1902,6 @@ function estSession(name){
   const med=[...D].sort((a,b)=>a-b)[D.length>>1], ok=D.filter(m=>Math.abs(m-med)<=med*.35).slice(-5);
   return Math.round(ok.length>=2?ok.reduce((a,b)=>a+b,0)/ok.length:calc);
 }
-function weekStrip(kind){
-  const ws=weekStart(todayStr()), today=todayStr(); let n=0;
-  const days=[...Array(7)].map((_,k)=>{ const d=addDays(ws,k); let col="";
-    if(kind==="muscu"){ const s=S.log.filter(x=>x.date===d); if(s.length){ n++; col=tcol(s[0].session); } }
-    else { const sl=S.stretch.log.find(x=>x.date===d); if(sl) col=scol(sl.routine)[0]; }
-    return `<div class="d ${d===today?"today":""}"><i style="${col?`background:${col}`:""}"></i>${"LMMJVSD"[k]}</div>`; }).join("");
-  const nr=S.stretch.log.filter(x=>x.date>=ws).length, head = kind==="muscu" ? `${n}<span class="muted">/${S.settings.objWeek}</span>` : `${nr}<span class="muted"> routine${nr>1?"s":""}</span>`;
-  return `<div class="tile" style="margin-top:16px"><div class="row between"><span class="tiny muted">Cette semaine</span><b style="font-size:16px">${head}</b></div><div class="week">${days}</div></div>`;
-}
-function vSeance(){
-  if(S.draft) return vSession();
-  const mode=sub.smode||"muscu", nx=nextSession(), last=lastSession();
-  if(!sub.ssel || !(S.rotation.includes(sub.ssel)||sub.ssel==="Libre")) sub.ssel=nx;
-  const R=Object.keys(S.stretch.routines), sug=(last&&S.stretch.link[last.session])||R[0];
-  const base=last?last.id:null;   // un choix manuel ne vaut que jusqu'à la séance suivante
-  if(!sub.rsel || !S.stretch.routines[sub.rsel] || sub.rselBase!==base){ sub.rsel=sug; sub.rselBase=base; }
-  let card;
-  if(mode==="muscu"){
-    const s=sub.ssel, L=S.program[s]||[];
-    card=`<div class="gl hero" style="${cvars(typeOf(s))}">
-      <div class="small muted">${s===nx?"Prochaine séance":"Séance choisie"}</div>
-      <button class="nm" onclick="pickSession()">${esc(s==="Libre"?"Séance libre":s)}${ic("chevD")}</button>
-      ${weekStrip("muscu")}
-      <div class="tiles t2" style="margin-top:7px">
-        <div class="tile"><div class="v">${s==="Libre"?"–":estSession(s)}<small> min</small></div><div class="l">durée estimée</div></div>
-        <div class="tile tap" onclick="showSessionList()"><div class="v">${L.length}</div><div class="l">exercices ${ic("chevR")}</div></div></div>
-      <button class="btn main block" style="margin-top:22px" onclick="startSession(sub.ssel)">Commencer</button></div>`;
-  } else {
-    const r=sub.rsel, items=S.stretch.routines[r]||[];
-    card=`<div class="gl hero" style="${svars(sub.rsel)}">
-      <div class="small muted">${r===sug&&last?`Suggéré après ${esc(last.session)}`:"Routine choisie"}</div>
-      <button class="nm" onclick="pickRoutine()">${esc(r||"Aucune routine")}${ic("chevD")}</button>
-      ${weekStrip("etir")}
-      <div class="tiles t2" style="margin-top:7px">
-        <div class="tile"><div class="v">${r?Math.round(stretchSecs(r)/60):0}<small> min</small></div><div class="l">durée</div></div>
-        <div class="tile tap" onclick="showSessionList()"><div class="v">${items.length}</div><div class="l">étirements ${ic("chevR")}</div></div></div>
-      <button class="btn main block" style="margin-top:22px" onclick="startStretch(sub.rsel)">Commencer</button></div>`;
-  }
-  $("#view").innerHTML = segHtml([["muscu","Séance"],["etir","Étirements"]], mode, "setMode") + card;
-}
 // muscu <-> étirements : la carte du haut se retourne (Flip), l'autre face arrive
 function setMode(m){ const c=$("#view .hcard"), F=a=>`perspective(900px) rotateY(${a}deg)`, d=m==="etir"?1:-1;
   if(!c||!motionOK()){ segGo("seance","smode",m); return; }
@@ -2066,7 +1996,7 @@ function pageHtml(e,i){
     ${!(bw>0)&&(incFor(e.ex)===0||/poids du corps/i.test(e.ex))?"":wmBtn(e.ex,first?0:bw)}
     ${advLine(a)}
     ${l.notes?`<div class="small" style="color:var(--gold);margin-top:6px">${esc(l.notes)}</div>`:""}
-    ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(e.ex)}"></div>`:`<div style="flex:1"></div>`}
+    ${S.settings.anim3d!==false?`<div class="s3d" id="s3d${i}" data-ex="${esc(srcOf(e.ex))}"></div>`:`<div style="flex:1"></div>`}
     ${e.rir!==""&&e.rir!==null?`<div class="row wrap" style="gap:6px;margin-top:8px"><span class="chip">RIR ${esc(e.rir)}</span></div>`:""}
     ${e.notes?`<div class="small" style="margin-top:6px">${esc(e.notes)}</div>`:""}
     <div class="caps">${e.sets.map((s,j)=>capHtml(s,j,ref,j===ni,`setTap(${i},${j})`,prevReps(s,j),e.ex)).join("")}</div>
@@ -2108,10 +2038,6 @@ function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(d&&view==="seance"
       if(!LAYERS.length && !document.hidden && !document.body.classList.contains("fin")){ ex.pose(EXO3D.phase(def,ts)); r.render(sc,cam); }
       st.raf=requestAnimationFrame(loop); };
     st.raf=requestAnimationFrame(loop); }).catch(()=>box.classList.add("none")); }
-// conseil du jour en encadré (même style que le tutoriel)
-function advTile(a){ if(/^1ère fois/.test(a.txt)) return `<div class="advt"><span class="ib" style="border:0;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);flex:none">${ic("star")}</span><div style="font-weight:800;font-size:16px">Première fois</div></div>`;
-  const t=a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""), k=a.up?["Monte la charge","var(--good)","up"]:a.down?["Baisse la charge","var(--bad)","down"]:/^1ère/.test(t)?["Première fois","var(--gold)","star"]:["Garde la charge","var(--c)","right"];
-  return `<div class="advt"><span class="ib" style="border:0;background:color-mix(in srgb,${k[1]} 15%,transparent);color:${k[1]};flex:none">${ic(k[2])}</span><div style="min-width:0"><div class="tiny muted">${k[0]}</div><div style="font-weight:800;font-size:16px;line-height:1.2">${esc(t)}</div></div></div>`; }
 // progrès d'un exercice de la séance en cours, avec la même règle que l'historique
 function draftRec(e){ const d=S.draft, sets=e.sets.filter(s=>s.done&&num(s.r)>0); if(!sets.length) return null;
   const rm=e.line.rmin, p=perfOf(sets); if(p===null) return null; const before=hist(e.ex).filter(x=>!d.id||x.sid!==d.id); if(!before.length) return null;
@@ -2550,7 +2476,7 @@ function vBilan(){
   bodyWire();
   if(fresh){ countUp($("#pv")); drawIn(document.querySelectorAll("#bodyCar svg"),1000); }
 }
-const ST_ORDER=[3,2,1,0], ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
+const ST_HEAD={3:["var(--bad)","Stagnation"],2:["var(--stable)","Stable"],1:["var(--good)","Progression"],0:["var(--dim)","Pas assez de données"]};
 function vExos(){
   const mains=new Set(), pages=S.rotation.map(r=>{ const L=[...new Set((S.program[r]||[]).map(l=>l.ex))]; L.forEach(e=>mains.add(e)); return {name:r, list:L, t:typeOf(r)}; });
   const other=Object.keys(allHist()).filter(e=>!mains.has(e)).sort((a,b)=>a.localeCompare(b));
@@ -2696,13 +2622,6 @@ function muscleMapSvg(cur,gs,col){   // col : couleur imposée par muscle (compa
     for(const sd of ["",mir]) s+=`<g${sd}>`+list.map(([m,d,f])=>(m?`<path data-m="${esc(m)}" d="${d}" stroke="#07070C" stroke-width="1.1" stroke-linejoin="round" style="cursor:pointer;fill:${colOf(m)}"/>`:`<path d="${d}" fill="#383844" stroke="#07070C" stroke-width="1.1"/>`)+(f?`<path d="${f}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width=".9" stroke-linecap="round" pointer-events="none"/>`:"")).join("")+`</g>`;
     return s+head+"</g>"; };
   return `<svg id="mmap" viewBox="0 0 400 474" style="width:100%;display:block" role="img" aria-label="Carte des muscles de face et de dos">${fig(MAPD.front,0,MAP_HEAD_F)+fig(MAPD.back,200,MAP_HEAD_B)}</svg>`;
-}
-function mapInfo(m){
-  m=MAP_ALIAS[m]||m; const {cur,gs,gavg}=window._mm, isG=!!MGROUPS[m], g=isG?m:groupOf(m), v=isG?(gs[g]||0):(cur[m]||0), gv=gs[g]||0, t=targetOf(g), s_=groupStatus(g,gv), box=$("#bmInfo"); if(!box) return;
-  document.querySelectorAll("#mmap [data-m]").forEach(p=>{ const on=(MAP_ALIAS[p.dataset.m]||p.dataset.m)===m; p.setAttribute("stroke",on?"#fff":"#07070C"); p.setAttribute("stroke-width",on?"2":"1.1"); });
-  box.innerHTML=`<div class="row between"><div><div style="font-weight:800;font-size:16px">${esc(m)}</div>
-      <div class="small" style="color:${stCss(s_.k)};font-weight:700">${g!==m?`${esc(g)} : ${fmt(gv)} séries · `:""}${s_.txt}</div>${isG&&groupMembers(g).length>1?`<div class="tiny muted" style="margin-top:3px">${groupMembers(g).map(x=>`${esc(shortM(x))} <b style="color:${cur[x]?"#fff":"var(--dim)"}">${fmt(cur[x]||0)}</b>`).join(" · ")}</div>`:""}</div>
-    <div style="text-align:right"><b style="font-size:22px">${fmt(v)}</b><span class="muted small"> séries</span><div class="tiny muted">${t?`objectif ${t[0]}–${t[1]}${g!==m?" (groupe)":""}`:"non suivi"} · moy. ${fmt(gavg[g]||0)}</div></div></div>`;
 }
 function stopBody(){}
 
@@ -2973,7 +2892,8 @@ function saveEx(i){
   const n=$("#eName").value.trim(); if(!n){ toast("Donne un nom à l'exercice"); return; }
   if(!EX_E.muscle){ toast("Choisis le muscle principal"); return; }
   if(S.exercises.some((x,k)=>x.name===n&&k!==i)){ toast("Cet exercice existe déjà"); return; }
-  const e={name:n, muscle:EX_E.muscle, muscle2:EX_E.muscle2, portion:i>=0?(S.exercises[i].portion||""):"", inc:EX_E.inc};
+  const FI=window.FICHES||{}, av=S.exercises[i], src=!av||FI[n]?"":FI[av.name]?av.name:av.src;   // src : nom d'origine, pour garder la fiche et la 3D après un renommage
+  const e={name:n, muscle:EX_E.muscle, muscle2:EX_E.muscle2, portion:av?(av.portion||""):"", inc:EX_E.inc, ...(src?{src}:{})};
   if(i>=0){
     const old=S.exercises[i].name;
     if(old!==n){ // renommage : on met à jour partout
@@ -2998,7 +2918,7 @@ async function delEx(i){
    ===================================================================== */
 const BODY_M=[["weight","Poids","kg",0.1,75],["waist","Taille","cm",0.5,80],["arm","Bras","cm",0.5,35],["chest","Poitrine","cm",0.5,100],["thigh","Cuisse","cm",0.5,55]];
 const bodySorted = () => [...S.body].sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
-const avg7 = d => { const v=S.body.filter(x=>x.weight&&x.date>addDays(d,-7)&&x.date<=d).map(x=>x.weight); return v.length?v.reduce((a,c)=>a+c,0)/v.length:null; };
+const avg7 = d => { const a=addDays(d,-7), v=S.body.filter(x=>x.weight&&x.date>a&&x.date<=d).map(x=>x.weight); return v.length?v.reduce((a,c)=>a+c,0)/v.length:null; };
 function backupAge(){ return S.lastBackup ? Math.floor((Date.now()-new Date(S.lastBackup).getTime())/86400000) : null; }
 function vReglages(){
   const age=backupAge(), warn=S.log.length && (age===null || age>7);
@@ -3135,7 +3055,6 @@ function groupTSheet(g){
     <div class="row" style="margin-top:18px">${isCustomT(g)?`<button class="btn" style="flex:1" onclick="delete S.targets[GT.g];save();closeTop();objRender()">Revenir au niveau</button>`:""}<button class="btn main" style="flex:1.4;font-size:16px" onclick="S.targets=S.targets||{};S.targets[GT.g]=GT.off?'off':[GT.v[0],GT.v[1]];save();closeTop();objRender()">Enregistrer</button></div>`);
 }
 function gtCb(a,b){ GT.v=[a,b]; $("#gtV").textContent=`${a} – ${b}`; }
-function pillsBind(sel,k){ document.querySelectorAll(sel+" button").forEach(b=>b.onclick=()=>{ setS(k,+b.dataset.v); document.querySelectorAll(sel+" button").forEach(x=>x.classList.toggle("on",x===b)); }); }
 function progSheet(){ const st=S.settings;
   openSheet(`<h2>Progression et statuts</h2>
     <div class="lb"><span><span class="dot" style="background:var(--stable)"></span> Stable après</span><b id="pSv">${st.stable} séances</b></div><div class="wheel" id="pS"></div>
@@ -3310,7 +3229,7 @@ function load3D(){ if(!_load3d) _load3d=(window.THREE?Promise.resolve():loadScri
 function stop3D(){ if(!_v3d) return; _v3d.stop=true; cancelAnimationFrame(_v3d.raf); try{ _v3d.r.dispose(); _v3d.r.forceContextLoss(); }catch(e){} _v3d=null; }
 function showFiche(name){
   if(document.getElementById("v3d")) stop3D();
-  const f=(window.FICHES||{})[name], st=STRETCHES.find(a=>a[0]===name), inf=st?{muscle:st[1],muscle2:"",portion:"Étirement / mobilité"}:exInfo(name);
+  const f=(window.FICHES||{})[srcOf(name)], st=STRETCHES.find(a=>a[0]===name), inf=st?{muscle:st[1],muscle2:"",portion:"Étirement / mobilité"}:exInfo(name);
   const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join("");
   const prevBox=document.getElementById("v3d"); if(prevBox) prevBox.id="v3d-old";
   openSheet(`<div class="fiche"><div class="mhead"><div class="grab"></div><h2>${esc(name)}</h2></div>
@@ -3319,7 +3238,7 @@ function showFiche(name){
     ${f?`<h3>Exécution</h3><ol>${li(f.exec)}</ol><h3>Points clés</h3><ul>${li(f.cles)}</ul><h3>Erreurs fréquentes</h3><ul>${li(f.err)}</ul>${f.src?`<div class="tiny muted">Source des consignes : ${esc(f.src)}</div>`:""}`
        :`<div class="small muted" style="margin-top:12px">Fiche détaillée à venir pour cet exercice.</div>`}</div>`,
     {nograb:true, style:st?STRETCH_VARS:cvars(exType(name)), onClose:()=>{ stop3D(); const o=document.getElementById("v3d-old"); if(o){ o.id="v3d"; if(ST) start3D(ST.steps[ST.i].name); } }});
-  load3D().then(()=>start3D(name)).catch(()=>{ const v=$("#v3d"); if(v) v.innerHTML='<div class="ph">Visuel indisponible hors ligne pour l\'instant (ouvre la fiche une fois avec du réseau).</div>'; });
+  load3D().then(()=>start3D(srcOf(name))).catch(()=>{ const v=$("#v3d"); if(v) v.innerHTML='<div class="ph">Visuel indisponible hors ligne pour l\'instant (ouvre la fiche une fois avec du réseau).</div>'; });
 }
 
 /* =====================================================================
@@ -3545,7 +3464,6 @@ function wspark(vals,col,h=40,w){ if(!vals||vals.length<2) return ""; const mn=M
   return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block;overflow:visible"><polyline class="wline" points="${pts}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></svg>`; }
 const wtile = (v,l) => `<div class="wt"><b>${v}</b><span>${l}</span></div>`;
 const r1 = v => fmt(Math.round(v*10)/10);
-function wdiff(d,s1,p,dec){ const a=Math.abs(d); if(!a) return `autant de ${p}`; return `${fmt(a,dec?1:0)} ${a>1||dec?p:s1} de ${d>0?"plus":"moins"}`; }
 
 function wrapPages(D){
   const M=monthLabel(D.ym), Y=D.ym.slice(0,4), P=[], nm=monthLabel(monthAdd(D.ym,1));
@@ -3875,7 +3793,7 @@ async function verifyDone(b){ b.disabled=true; try{ const u=await _fb.reload(); 
 async function verifyResend(){ try{ await _fb.verify(); toast("Email renvoyé"); }catch(e){ toast(socErr(e)); } }
 const duelsDone=()=>Object.fromEntries(Object.entries(SL.duels||{}).filter(x=>x[1].st==="done"));   // finis : ils comptent dans l'XP du téléphone, avec ou sans compte
 const lim=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(ko,ms,{code:"unavailable"}))]);   // sans réseau, un envoi Firebase ne répond jamais
-async function socSignOut(){ const me=SL.uid; try{ await lim(socPushNow(),4000); }catch(e){} try{ await lim(pushOff(),4000); }catch(e){} try{ await _fb.signOut(); }catch(e){}
+async function socSignOut(){ const me=SL.uid; try{ await lim(socPushNow(true),4000); }catch(e){} try{ await lim(pushOff(),4000); }catch(e){} try{ await _fb.signOut(); }catch(e){}
   // duels en cours : rendus à la reconnexion du même compte ; ask : voir load()
   SL={dev:SL.dev,duels:SL.duels||{},duOf:me,...(SL.ask?{ask:1}:{})}; slSave(); SOC.prof=null; SOC.user=null; closeModal(); go("plus",""); render(); toast("Déconnecté · tes données restent sur ce téléphone"); }
 
@@ -3991,8 +3909,11 @@ async function bkRead(n,pre=""){ const P=await Promise.all([...Array(n)].map((_,
   try{ d=JSON.parse(P.map(p=>p?p.s:"").join("")); }catch(e){} if(!bkOk(d)) throw {msg:"Sauvegarde illisible"}; return d; }
 // un autre appareil a-t-il remplacé la sauvegarde depuis la dernière vue d'ici ? (SL.base = son empreinte)
 const bkOther=m=>m.dev!==SL.dev&&(SL.base?m.hash!==SL.base:m.upd>(SL.lastUp||0));
-function socPushSoon(ms=15000){ clearTimeout(_pushT); _pushT=setTimeout(()=>socPushNow().catch(()=>{}),ms); }
+// En séance : au plus un petit envoi toutes les 5 min pour les amis (stats) et la sauvegarde complète toutes les 30 min ; tout part à la fin (limites gratuites de Firebase)
+let _sesT=0; const SES_MS=5*6e4, sesOn=()=>!!S.draft&&Date.now()-(SL.lastUp||0)<30*6e4;
+function socPushSoon(ms){ if(ms==null) ms=sesOn()?Math.max(15000,_sesT+SES_MS-Date.now()):15000; clearTimeout(_pushT); _pushT=setTimeout(()=>socPushNow().catch(()=>{}),ms); }
 async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choice||SL.choice!==SOC.user.uid) return;
+  if(!statsToo&&sesOn()){ await socStatsPush(); if(SL.sdue){ delete SL.sdue; slSave(); } return; }
   const me=SOC.user.uid, txt=JSON.stringify(bkData()), h=hashStr(txt), m=h!==SL.hash?await _fb.get("backups/"+me):null, other=m&&bkOther(m); if(SL.choice!==me) return;
   if(other){ if(!S.draft) return backupCheck(); statsToo=true; }   // on demande, mais pas en pleine séance : la question attend la fin
   else if(h!==SL.hash){ const n=Math.ceil(txt.length/CHUNK)||1, ops=[], day=todayStr(); let prev=m&&m.prev;
@@ -4004,7 +3925,7 @@ async function socPushNow(statsToo){ clearTimeout(_pushT); if(!socOn()||!SL.choi
     for(let i=n;i<Math.max(SL.parts||0,m&&m.n||0);i++) ops.push({p:`backups/${me}/parts/${i}`});
     await _fb.batch(ops); SL.hash=SL.base=h; SL.prev=prev||null; SL.parts=n; SL.lastUp=now; slSave(); statsToo=true; if(view==="plus"&&!sub.plus) render(); }
   if(statsToo||SL.sdue){ await socStatsPush(); if(SL.sdue){ delete SL.sdue; slSave(); } } }   // sdue : le fil a changé sans que le programme change (socClean)
-const socStatsPush=()=>_fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:Date.now()});
+const socStatsPush=()=>{ _sesT=Date.now(); return _fb.set("stats/"+SOC.user.uid, SOC.prof.share!==false?socStats():{v:1,hidden:true,upd:_sesT}); };
 // À la connexion : s'il existe déjà une sauvegarde différente, on demande. On ne remplace jamais rien sans accord.
 let _bkL=null;
 async function backupCheck(){ const me=SOC.user.uid; let m=null; try{ m=await _fb.get("backups/"+me); }catch(e){ return; }
@@ -4033,9 +3954,9 @@ async function backupPrev(){ const p=SL.prev; if(!socOn()||!p) return; if(!await
 // séance commencée, finie ou abandonnée : les stats (petites) partent tout de suite, sans attendre la sauvegarde (15 s, lourde : l'appli quittée juste après la coupait). Clé sans l.start : sans début noté il vaut Date.now()
 let _liveK;
 save=(f=>function(){ f(); if(!socOn()) return; const l=liveNow(), k=l?l.session+(S.draft.start||0):""; if(_liveK!==undefined&&k!==_liveK&&SL.choice===SOC.user.uid) socStatsPush().catch(()=>{}); _liveK=k; socPushSoon(); })(save);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT) socPushNow().catch(()=>{}); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&socOn()&&_pushT&&!(sesOn()&&Date.now()-_sesT<SES_MS)) socPushNow().catch(()=>{}); });
 // un envoi coupé (appli quittée, pas de réseau) repart au retour ; rien n'est écrit si rien n'a changé
-["visibilitychange","online"].forEach(k=>(k==="online"?window:document).addEventListener(k,()=>{ if(!document.hidden&&socOn()&&_pushT) socPushSoon(3000); }));
+["visibilitychange","online"].forEach(k=>(k==="online"?window:document).addEventListener(k,()=>{ if(!document.hidden&&socOn()&&_pushT) socPushSoon(sesOn()?null:3000); }));
 
 /* ---------- Amis ---------- */
 // Données écrites par un autre compte (les règles Firestore ne vérifient pas leur contenu) : chaque champ est remis à son type dès l'arrivée, sinon un faux « nombre » pourrait injecter du code dans la page. Un nouveau champ partagé doit être ajouté ici.
@@ -4310,20 +4231,8 @@ async function sendBg(write, push, done){ if(navigator.onLine===false){ toast("P
 function pingSend(){ const D=pingData(), now=Date.now(), to=[..._pSel]; if(!to.length) return;
   sendBg(me=>_fb.batch(to.map(t=>({p:`pings/${me}_${t}_${now}`,d:{from:me,to:t,at:now,name:myName(),sets:D.sets,mins:D.mins,end:D.end}}))),
     ()=>notify("ping",to,myName(),`a encore ${D.sets} série${D.sets>1?"s":""} · fini vers ${hhmm(D.end)}`), to.length>1?"Ping envoyé à tes amis":"Ping envoyé"); }
-function pingsHtml(){ const P=SOC.pings||[]; if(!P.length) return "";
-  return `<div class="sec">Pings reçus</div>${P.slice(0,5).map(x=>{ const f=(SOC.friends||[]).find(y=>y.uid===x.from), nw=x.at>(SL.pingSeen||0), name=esc(f?f.prof.name:x.name);
-    const box=(inner,past)=>`<div class="gl" style="padding:13px 14px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;${nw?"border-color:rgba(94,230,255,.5);background:rgba(94,230,255,.08)":past?"opacity:.55":""}">${avHtml(f?f.prof:{name:x.name},40)}
-      <div class="grow" style="min-width:0"><div class="row between"><b>${name}</b><span class="tiny muted">${agoTxt(x.at)}</span></div>${inner}</div></div>`;
-    if(x.kind==="motiv") return box(`<div style="margin-top:4px;font-weight:700;line-height:1.4">${esc(x.msg)}</div>`,Date.now()-x.at>3*3600e3);
-    const past=Date.now()>x.end, n=x.sets!=null?+x.sets:(x.items||[]).reduce((a,it)=>a+(+(Array.isArray(it)?it[0]:it.n)||0),0);
-    return box(`<div class="small" style="margin-top:3px;line-height:1.4;color:#ddd">Il lui reste <b>${n} série${n>1?"s":""}</b></div>
-      <div class="tiny" style="margin-top:6px;color:${past?"var(--muted)":"var(--c)"};font-weight:700;display:flex;align-items:center;gap:5px">${ic("clock","font-size:13px")} ${past?`devait finir vers ${hhmm(x.end)}`:`fini vers ${hhmm(x.end)} · dans ≈ ${Math.max(1,Math.round((x.end-Date.now())/60000))} min`}</div>`,past); }).join("")}`; }
 
 /* ---------- Amis en séance + pings de motivation ---------- */
-function liveHtml(){ const L=(SOC.friends||[]).filter(liveOf); if(!L.length) return "";
-  return `<div class="sec">En séance maintenant</div><div class="gl" style="overflow:hidden">${L.map(f=>{ const lv=liveOf(f);
-    return `<div class="mrow" style="padding:10px 12px;gap:11px">${avHtml(f.prof,38)}<span class="grow" style="min-width:0"><span style="display:block;font-weight:700">${esc(f.prof.name)}</span><span class="tiny muted" style="display:block"><span style="color:var(--good)">●</span> ${esc(lv.session)} · depuis ${Math.max(1,Math.round((Date.now()-lv.start)/60000))} min</span></span>
-     <button class="btn sm white" style="padding:8px 12px;flex:none" onclick="motivSheet('${esc(f.uid)}')">Motiver 🔥</button></div>`; }).join("")}</div>`; }
 const MOTIV={
   cool:["💪 Allez, t'es une machine !","🔥 Lâche rien, la dernière série c'est la meilleure !","🚀 Encore un effort, je crois en toi !","👑 Respect, t'es en mode bête !","🦍 Mode gorille activé, vas-y !","🏆 Chaque rep compte, termine fort !"],
   dur:["😴 Tu dors ou tu t'entraînes ?","🪶 C'est des plumes que tu soulèves ?","🐢 Même ma grand-mère pousse plus lourd !","🥗 T'as mangé une feuille de salade ce midi ?","📱 Lâche ton téléphone et soulève plus lourd !","🤡 Tu appelles ça une série ?"]};
@@ -4353,7 +4262,8 @@ const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"
 const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function pushState(){ if(!pushSupported()) return "unsupported"; if(Notification.permission==="denied") return "denied"; return SL.push&&Notification.permission==="granted"?"on":"off"; }
 const b64uToBytes=s=>{ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
-async function pushPost(path,body){ const token=await _fb.token(); const r=await fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,...body})}); if(!r.ok) throw {code:"push-"+r.status}; return r.json(); }
+// Pas d'en-tête Content-Type vers le Worker (il lit du JSON dans tous les cas) : avec, le navigateur double chaque envoi d'une demande d'autorisation, comptée dans les 100 000 requêtes gratuites par jour
+async function pushPost(path,body){ const token=await _fb.token(); const r=await fetch(PUSH_URL+path,{method:"POST",body:JSON.stringify({token,...body})}); if(!r.ok) throw {code:"push-"+r.status}; return r.json(); }
 async function pushSubscribe(){ const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(VAPID_PUB)});
   await pushPost("/sub",{sub:sub.toJSON(),dev:SL.dev}); SL.push=1; SL.pushAt=Date.now(); slSave(); }
@@ -4366,8 +4276,6 @@ async function pushEnable(){ if(!socOn()) return;
 async function pushOff(){ if(!SL.push) return; delete SL.push; slSave();
   await Promise.allSettled([pushPost("/unsub",{dev:SL.dev}),(async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); })()]); }
 async function pushDisable(){ await pushOff(); toast("Notifications désactivées"); render(); }
-function pushToggle(){ const st=pushState(); if(st==="on"){ ask("Couper les notifications ?","Tu n'en recevras plus sur ce téléphone.","Couper").then(y=>y&&pushDisable()); }
-  else if(st==="denied") toast("Bloquées : Réglages de l'iPhone › Notifications › HYPE"); else pushEnable(); }
 // l'abonnement peut changer : on le renvoie de temps en temps
 function pushResync(){ if(pushState()==="on"&&Date.now()-(SL.pushAt||0)>12*3600e3) pushSubscribe().catch(()=>{}); }
 // envoi « au mieux » : si ça échoue, l'ami verra quand même le ping dans l'appli
@@ -4381,15 +4289,15 @@ function pushCard(){ const st=pushState(); if(st==="on") return "";
   return `<div class="gl" style="padding:13px 14px;margin-top:10px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;color:var(--rest);flex:none">${ic("send")}</span><div class="grow" style="min-width:0"><div style="font-weight:800">${t}</div><div class="tiny muted" style="margin-top:2px;line-height:1.4">${d}</div></div>${btn?`<button class="btn sm white" style="flex:none;padding:8px 13px" onclick="pushEnable()">${btn}</button>`:""}</div>`; }
 // Appli affichée ou non, c'est toujours le téléphone qui montre la notification (sw.js) ; l'appli met seulement Social à jour.
 /* ---------- Appli ouverte : pas de notification du téléphone, une bannière à la place (v3.91) ----------
-   Toutes les 8 s, l'appli dit au Worker qu'elle est ouverte sur ce téléphone (SL.dev) : il ne l'y envoie plus rien et garde
+   Toutes les 15 s, l'appli dit au Worker qu'elle est ouverte sur ce téléphone (SL.dev) : il ne l'y envoie plus rien et garde
    les notifications, rendues ici (sauf le chrono, déjà visible en bas). En quittant : « fermée », les notifications reprennent. */
 let _fgT=0, _fgTok="";
 function fgSync(){ clearTimeout(_fgT); if(!socOn()||!_fb||pushState()!=="on"||!SL.dev) return;
-  if(document.hidden){ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} return; }
-  _fgT=setTimeout(fgSync,8000);
-  _fb.token().then(t=>{ _fgTok=t; return fetch(PUSH_URL+"/fg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t,dev:SL.dev,on:1})}); })
+  if(document.hidden){ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} return; }
+  _fgT=setTimeout(fgSync,15000);   // moins que les 20 s de présence gardées par le Worker
+  _fb.token().then(t=>{ _fgTok=t; return fetch(PUSH_URL+"/fg",{method:"POST",body:JSON.stringify({token:t,dev:SL.dev,on:1})}); })
     .then(r=>r.ok?r.json():null).then(r=>{ if(r&&r.inbox&&r.inbox.length) r.inbox.forEach(banShow); }).catch(()=>{}); }
-document.addEventListener("visibilitychange",fgSync); window.addEventListener("pagehide",()=>{ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} });
+document.addEventListener("visibilitychange",fgSync); window.addEventListener("pagehide",()=>{ if(_fgTok) try{ fetch(PUSH_URL+"/fg",{method:"POST",keepalive:true,body:JSON.stringify({token:_fgTok,dev:SL.dev,on:0})}).catch(()=>{}); }catch(e){} });
 setInterval(()=>{ if(!_fgT&&!document.hidden) fgSync(); },3000);   // démarrage : dès que le compte est prêt
 
 // Bannière (version B) : descend du haut ; si elle vient de Social, elle se resserre sur la photo de l'ami qui file dans l'onglet Social
@@ -4487,7 +4395,7 @@ function restWanted(){ if(pushState()!=="on"||SL.restOff||!SL.uid||!Timer.end) r
 function restText(){ const d=S.draft, e=d&&Timer.ei!=null&&d.entries[Timer.ei]; if(!e) return "C'est reparti 💪";
   const ni=e.sets.findIndex(x=>!x.done); if(ni>=0) return `Série ${ni+1} · ${e.ex}`; const n=d.entries[Timer.ei+1]; return n?`Exercice suivant · ${n.ex}`:"Dernière série faite : direction le bilan"; }
 function restPost(at){ _rsSent=at; const ko=()=>{ _rsSent=NaN; _rsWait=Date.now()+5000; };
-  try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:at?restText():""})}).then(r=>{ if(!r.ok) ko(); }).catch(ko); }catch(e){ ko(); } }
+  try{ fetch(PUSH_URL+"/timer",{method:"POST",keepalive:true,body:JSON.stringify({token:_rsTok,at,title:"Repos terminé ⏱️",body:at?restText():""})}).then(r=>{ if(!r.ok) ko(); }).catch(ko); }catch(e){ ko(); } }
 const restDiff=()=>{ const at=restWanted(); if(!at&&_rsSent>0&&_rsSent<Date.now()+2000&&!restSeen()) return false; if(!at&&_rsSent<Date.now()) _rsSent=0; return Math.abs(at-_rsSent)<1000?false:{at}; };   // déjà partie : rien à annuler
 function restSync(){ const x=restDiff(); if(!x||!socOn()||!_fb) return;
   if(document.visibilityState!=="visible"&&_rsTok) return restPost(x.at);      // appli quittée : tout de suite
@@ -4693,18 +4601,6 @@ function neonCheck(x,y){ const tube=(d,col,len,del)=>[[16,.10],[9,.22],[5,.55],[
   <div style="text-align:center;margin-top:12px;font:800 13px -apple-system,system-ui;letter-spacing:.32em;white-space:nowrap;color:#FFE6FA;text-shadow:0 0 6px #FF4FD8,0 0 16px #FF4FD8,0 0 30px #FF4FD8">EXERCICE FAIT</div>`,`left:${x-90}px;top:${y-78}px;width:180px;display:flex;flex-direction:column;align-items:center`,1450);
  d.animate([{opacity:1},{opacity:1,offset:.45},{opacity:.3,offset:.48},{opacity:1,offset:.52},{opacity:1,offset:.9},{opacity:0}],{duration:1450,fill:"forwards"}); }
 
-// Carbone : compte-tours argenté autour de la charge, reflet acier, fibre de carbone
-function gauge(ms,full){ const b=C.big.getBoundingClientRect(), p=PH.getBoundingClientRect(), cxg=b.left-p.left+110, cyg=b.top-p.top+44, R0=96;
- let ticks=""; const N=36; for(let i=0;i<=N;i++){ const a=(-210+i*240/N)*Math.PI/180, l=i%6===0?14:7, x1=cxg+Math.cos(a)*R0, y1=cyg+Math.sin(a)*R0, x2=cxg+Math.cos(a)*(R0-l), y2=cyg+Math.sin(a)*(R0-l);
-  ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i>N*.83?"#FF5A4A":"#DDE2EA"}" stroke-width="${i%6===0?2.6:1.6}" stroke-linecap="round" style="opacity:0;animation:tk .12s ${i*(ms*.35/N)}ms forwards"/>`; }
- const A=a=>[cxg+Math.cos(a*Math.PI/180)*(R0+6),cyg+Math.sin(a*Math.PI/180)*(R0+6)], s0=A(-210), s1=A(30);
- const arc=`<path d="M ${s0[0]} ${s0[1]} A ${R0+6} ${R0+6} 0 1 1 ${s1[0]} ${s1[1]}" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="420" style="animation:dash ${ms*.4}ms cubic-bezier(.6,0,.3,1) forwards"/>`;
- const d=el(`<svg width="100%" height="100%"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#6E7480"/><stop offset=".5" stop-color="#F4F6FA"/><stop offset="1" stop-color="#9AA1AD"/></linearGradient></defs>${ticks}${arc}</svg>`,"inset:0",ms);
- d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:ms});
- const c=C.card, r=c.getBoundingClientRect(), box=`left:${r.left-p.left}px;top:${r.top-p.top}px;width:${r.width}px;height:${r.height}px;border-radius:26px;overflow:hidden`;
- setTimeout(()=>{ el(`<div style="position:absolute;top:0;bottom:0;width:55%;background:linear-gradient(90deg,transparent,rgba(235,240,248,.45),transparent);animation:sheen ${full?900:700}ms ease-out"></div>`,box,1000); },ms*.4);
- if(full){ setTimeout(()=>{ const f=el(`<div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,#1b1d21 0 4px,#26292e 4px 8px),#1b1d21;opacity:.94"></div><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#E9EDF3"><div style="font:700 11px -apple-system,system-ui;letter-spacing:.3em;color:#9AA1AD">SÉANCE TERMINÉE</div><div style="font:800 54px -apple-system,system-ui;letter-spacing:-.04em;margin-top:6px;background:linear-gradient(180deg,#fff,#9AA1AD);-webkit-background-clip:text;background-clip:text;color:transparent">6,1 t</div><div style="font:600 13px -apple-system,system-ui;color:#9AA1AD;margin-top:2px">48 min · 16 séries</div></div>`,box+";box-shadow:0 0 0 1px #6E7480",ms*.55);
-   f.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0 0)",offset:.25},{clipPath:"inset(0 0 0 0)",offset:.85},{clipPath:"inset(100% 0 0 0)"}],{duration:ms*.55,easing:"cubic-bezier(.7,0,.2,1)"}); },ms*.42); } }
 // ---------- les animations par thème ----------
 const FX={
  hype:{set:c=>{ const [x,y]=capXY(c), col=getComputedStyle(c).backgroundColor||"#5EE6FF"; c.animate([{transform:"scale(1)"},{transform:"scale(1.1)",offset:.35},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.3,1.6,.5,1)"}); burst(x,y-6,14,{t:"spark",c:[col,"#fff"],g:.06,smin:2,smax:6,up:1}); },exo:()=>{},end:()=>{ const W=PH.clientWidth; burst(W/2,260,60,{c:["#5EE6FF","#B8A4FF","#FF8A5C","#FFC857"],up:4}); }},
@@ -5305,7 +5201,6 @@ function ledsHtml(e){ if(curTheme()!=="carbon") return ""; const n=e.sets.length
 
 // ---------- Déclencheurs depuis la séance ----------
 let _fxSetAt=0;
-const fxDelay=()=>animMode()!=="off"&&S.draft&&!S.draft.id&&THEMEFX.hasSet(curTheme())?650:0;   // la fenêtre de repos attend la fin de l'animation de série
 function fxCtx(i){ const d=S.draft, pg=$("#car")&&$("#car").children[i], card=pg&&pg.querySelector(".ecard"), e=d.entries[i]||{sets:[]}, dn=e.sets.filter(s=>s.done);
   return {card, caps:card?[...card.querySelectorAll(".cap")]:[], big:card&&card.querySelector(".big"), endb:document.querySelector(".endb"),
     exName:e.ex||"", exi:i+1, exn:d.entries.length, nsets:dn.length, nplan:e.sets.length, reps:dn.reduce((a,s)=>a+(num(s.r)||0),0), setN:0}; }
@@ -6251,7 +6146,7 @@ function foodAdd(m,d){ alimLoad(); FA={m:m||((d&&d!==todayStr())?"midi":momNow()
 // faDraw() : tout l'écran (repas en cours) ; faDraw(true) : seulement la liste, sans toucher au champ de recherche
 function faDraw(keepInput){ if(!FA) return; const el=FA.L.el, box=el.querySelector("#faBody"); if(!box) return;
   if(!keepInput){ FA.srch=false; el.classList.remove("srch"); el.classList.toggle("hasph",!!FA.ph); el.classList.toggle("fmc",!!FA.mac);
-    box.innerHTML=faTop()+`<div id="faRes"></div><div class="fabar"><div class="fsearch">${ic("search")}<input id="faQ" placeholder="${FA.items.length?"Ajouter un aliment":"Aliment, produit ou repas"}" autocomplete="off" value="${esc(FA.q)}" onfocus="faSrch(true)" oninput="faInput(this.value)"><button class="fbc" aria-label="Scanner un code-barres" onclick="scanOpen()">${BCI}</button><button class="fsx" onclick="faSrch(false)">Fermer</button></div>
+    box.innerHTML=faTop()+`<div id="faRes"></div><div class="fabar"><div class="fsearch">${ic("search")}<input id="faQ" placeholder="${FA.items.length?"Ajouter un aliment":"Aliment, produit ou repas"}" autocomplete="off" value="${esc(FA.q)}" onfocus="faSrch(true)" oninput="faInput(this.value)" enterkeyhint="search" onkeydown="if(event.key==='Enter') faOff()"><button class="fbc" aria-label="Scanner un code-barres" onclick="scanOpen()">${BCI}</button><button class="fsx" onclick="faSrch(false)">Fermer</button></div>
       <button class="btn white block" id="faSv" onclick="faSave()"></button></div>`; faNums(); }
   box.querySelector("#faRes").innerHTML=FA.mac?faMac():FA.items.length&&!FA.srch&&!FA.q.trim()?faItems():faResHtml(); }
 const faAuto=()=>FA.items.map(i=>i.n.split(/[,(]/)[0].trim()).join(", "), faName=()=>FA.name.trim()||faAuto(), faKeep=()=>FA.keep??(!FA.ed&&!FA.src&&FA.items.length>1);
@@ -6299,9 +6194,9 @@ async function phClean(){ if(FA) return; const f=F_(), lim=addDays(todayStr(),-3
 if(window.indexedDB) setTimeout(phClean,6000);
 const BCI=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6V3h3M17 3h3v3M20 16v3h-3M5 19H2v-3M6 7v8M9 7v8M12 7v8M15 7v8"/></svg>`;
 function faWhen(){ const L=openSheet(`<div class="small muted">Ajouter à</div>${MOM.map(([k])=>`<button class="mrow" onclick="(FA||ML).m='${k}';closeTop();FA?faDraw():mlDraw()"><span class="grow" style="font-size:17px">${MOMN[k]}</span>${(FA||ML).m===k?ic("check","color:var(--c)"):""}</button>`).join("")}`); }
-let _faT=null;
-function faInput(v){ FA.q=v; clearTimeout(_faT); FA.res=foodLocal(v); faDraw(true);
-  if(v.trim().length>=3) _faT=setTimeout(()=>offSearch(v.trim()),450); }
+// En ligne seulement sur demande (bouton ou touche Entrée) : Open Food Facts limite à 10 recherches par minute et bloque la recherche pendant la frappe
+function faInput(v){ FA.q=v; FA.off=null; FA.res=foodLocal(v); faDraw(true); }
+function faOff(){ const q=FA?FA.q.trim():""; if(q.length>=3&&FA.off===null){ document.activeElement.blur(); offSearch(q); } }
 function faResHtml(){ const f=F_(), q=FA.q.trim();
   if(!q){ let h=FA.srch?"":faVide();
     const fr=Object.entries(f.freq).filter(x=>x[1].n>1).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,v])=>({...foodGet(k),q:v.q})).filter(x=>x.n);
@@ -6313,7 +6208,8 @@ function faResHtml(){ const f=F_(), q=FA.q.trim();
   if(ml.length) h+=`<div class="flbl">Mes repas</div>`+ml.map(mealRow).join("");
   if(loc.length) h+=`<div class="flbl">Aliments <span style="font-weight:500;opacity:.7">· table Ciqual (Anses)</span></div>`+loc.map(x=>resRow(x)).join("");
   h+=`<div class="flbl">Produits du commerce</div>`;
-  if(FA.off===null) h+=q.length<3?`<div class="fempty sm">Tape au moins 3 lettres</div>`:`<div class="fempty sm">Recherche…</div>`;
+  if(FA.off===null) h+=q.length<3?`<div class="fempty sm">Tape au moins 3 lettres</div>`:`<button class="btn block" onclick="faOff()">${ic("search")} Chercher « ${esc(q)} » en ligne</button>`;
+  else if(FA.off==="load") h+=`<div class="fempty sm">Recherche…</div>`;
   else if(FA.off==="err") h+=`<div class="fempty sm">Pas de réseau : seuls tes aliments et la table de base sont disponibles.</div>`;
   else if(!FA.off.length) h+=`<div class="fempty sm">Aucun produit trouvé</div>`;
   else h+=FA.off.map(x=>resRow(x)).join("");
@@ -6350,7 +6246,7 @@ function offProd(p){ const n=p.nutriments||{}, g=k=>{ const v=n[k+"_100g"]; retu
   const sq=+p.serving_quantity; if(sq>0&&sq<2000) x.por.push({l:"1 portion ("+fmt(sq,0)+" g)",g:sq});
   const pq=+p.product_quantity; if(pq>0&&pq<=1000&&pq!==sq) x.por.push({l:"le paquet ("+fmt(pq,0)+" g)",g:pq});
   return x; }
-async function offSearch(q){ if(!FA||FA.q.trim()!==q) return; FA.off=null; faDraw(true);
+async function offSearch(q){ if(!FA||FA.q.trim()!==q) return; FA.off="load"; faDraw(true);
   const get=async(u,ms)=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms); try{ const r=await fetch(u,{signal:c.signal}); if(!r.ok) throw 0; return await r.json(); } finally{ clearTimeout(t); } };
   const Q=encodeURIComponent(q); let L=null;
   // 1) recherche classique (produits vendus en France), 2) si elle est saturée : le moteur de recherche d'Open Food Facts
@@ -6544,13 +6440,13 @@ function suppRemList(){ const d=todayStr(), tk=F_().taken[d]||{}, now=Date.now()
 function suppRemSync(){ clearTimeout(_remT); _remT=setTimeout(async()=>{
   if(typeof pushState!=="function"||!socOn()||!_fb||pushState()!=="on") return;
   const list=suppRemList(), key=JSON.stringify(list); if(key===_remSent) return;
-  try{ const token=await _fb.token(); const r=await fetch(PUSH_URL+"/remind",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,list})}); if(r.ok) _remSent=key; }catch(e){}
+  try{ const token=await _fb.token(); const r=await fetch(PUSH_URL+"/remind",{method:"POST",body:JSON.stringify({token,list})}); if(r.ok) _remSent=key; }catch(e){}
 },1500); }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ _remSent=""; suppRemSync(); } });
 setTimeout(suppRemSync,6000);
 
 /* ---------- Accueil de l'onglet Séance : nouveau hub ---------- */
-vSeance=(f=>function(){ if(S.draft) return f.apply(this,arguments);
+function vSeance(){ if(S.draft) return vSession();
   const mode=sub.smode||"muscu", nx=nextSession(), last=lastSession();
   if(!sub.ssel || !(S.rotation.includes(sub.ssel)||sub.ssel==="Libre")) sub.ssel=nx;
   const nr=nextRoutine(), sug=nr.r, base=(last?last.id:"")+":"+(S.stretch.log||[]).length;
@@ -6573,7 +6469,7 @@ vSeance=(f=>function(){ if(S.draft) return f.apply(this,arguments);
       <div class="hsub"><button onclick="setMode('muscu')" aria-label="Passer à la musculation">${ic("swap")}Musculation</button><span>Cette semaine : <b class="num">${nSt}</b></span></div>`; }
   $("#view").innerHTML=h+foodHub();
   const ff=$("#view .ffood"); if(ff) foodHubAnim(ff,PAGE_PREV!==PAGE_CUR);
-})(vSeance);
+}
 
 function start3D(name){
   const box=$("#v3d"); if(!box) return; stop3D();
