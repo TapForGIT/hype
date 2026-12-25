@@ -1,6 +1,6 @@
 // Permet à l'appli de fonctionner sans réseau (salle de sport sans 4G).
 // Change le numéro de version quand tu modifies index.html.
-const CACHE = "muscu-ppl-v211";
+const CACHE = "muscu-ppl-v212";
 // Décors des thèmes (lieux/) : pris quand on les voit, puis gardés d'une version à l'autre. Changer ce numéro si une de ces images change.
 const LIEUX = "hype-lieux-3";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./fiches.js", "./exo3d.js", "./corps3d.js", "./mannequin3d.js", "./three.min.js", "./vignettes.webp", "./aliments.js", "./zxing.js", "./zxing_reader.wasm"];
