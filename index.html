@@ -1441,7 +1441,7 @@ draft:null
 };
 }
 const neuf=()=>({...defaultState(),program:{},rotation:[],stretch:{routines:{},link:{},log:[]}});
-const APP_VERSION = "4.12";
+const APP_VERSION = "4.13";
 const KEY = "muscu-ppl-v1";
 let _ecr = 0, _relu = 0;
 const ecrLu = () => { try{ return +localStorage.getItem(KEY+"-h")||0; }catch(e){ return 0; } }, autre = () => ecrLu()>_ecr;
@@ -2344,7 +2344,7 @@ return `<div class="fk">${post?"":`<button class="ib" onclick="finBack()" aria-l
     <h1>${!post&&left?"Presque fini":"Séance terminée"}</h1>
     <div class="tot">${m.min!==null?st(h?`${h}<small>h</small>${String(mm).padStart(2,"0")}`:`${mm}<small> min</small>`,"durée"):""}${st(`${fmt(m.ton/1000,1)}<small> t</small>`,m.dt===null?"tonnage":`<i aria-label="${m.dt>=0?"de plus":"de moins"} que la dernière fois" style="color:var(--${m.dt>=0?"good":"bad"})">${m.dt>=0?"↑":"↓"} ${fmt(Math.abs(m.dt)/1000,1)} t</i>`)}${st(`${m.n}<small>/${m.tot}</small>`,"séries")}${post&&post.gain>0?st("+"+cuN(post.gain),"XP",FIN.vu?"xp on":"xp"):""}</div>
     ${!post&&left?`<div class="small muted" style="margin-top:14px">${left>1?`${left} séries non validées : elles ne seront pas enregistrées.`:"1 série non validée : elle ne sera pas enregistrée."}</div>`:""}
-    ${post&&post.gain===0?`<div class="small muted" style="margin-top:14px">Pas d'XP : moins de 70 % des séries prévues.</div>`:""}
+    ${post&&post.gain===0?`<div class="small muted" style="margin-top:14px">Pas d'XP : il faut 3 exercices, ou 70 % des séries prévues.</div>`:""}
     <div class="pl">${m.prog.length?`<div class="h"><span>Progrès</span><em>${m.prog.length}</em></div>${m.prog.map(([e,l])=>`<div class="r"><span class="ell">${esc(e)}</span><b>${l}</b></div>`).join("")}`:`<div class="small muted">Pas de progrès mesuré aujourd'hui.${post?" La régularité paie.":""}</div>`}</div>
     ${post&&post.up?lvlUpHtml(...post.up):""}${post&&!m.id&&!TUTO?finSuite():""}
     <div class="fb">${post?`${post.lk?`<button class="go" data-r="${esc(post.lk)}" onclick="const r=this.dataset.r;finClose();startStretch(r)">Étirements ${esc(post.lk)} · ${Math.round(stretchSecs(post.lk)/60)} min</button><button class="g2" onclick="finClose()">Fini</button>`:`<button class="go" onclick="finClose()">Fini</button>`}`
@@ -4500,7 +4500,7 @@ if(_xpC&&_xpK===key) return _xpC;
 const ev=[], log=sortedLog(), today=todayStr(), cw=wkOf(today), goal=Math.max(1,+S.settings.objWeek||3);
 const plan=s=>s.plan??planSets(s.session), goals={}; log.forEach(s=>{ goals[wkOf(s.date)]=+s.goal||goal; }); goals[cw]=goal;
 const counted=new Set();
-log.forEach(s=>{ const n=s.entries.reduce((a,e)=>a+e.sets.length,0), pl=plan(s); if(n>0&&(!pl||n>=.7*pl)){ counted.add(s.id); ev.push({d:s.date,xp:120,k:"sess",t:sessName(s),sid:s.id}); } });
+log.forEach(s=>{ const n=s.entries.reduce((a,e)=>a+e.sets.length,0), pl=plan(s); if(n>0&&(!pl||n>=.7*pl||s.entries.filter(e=>e.sets.length).length>=3)){ counted.add(s.id); ev.push({d:s.date,xp:120,k:"sess",t:sessName(s),sid:s.id}); } });
 const H=allHist(), pw={}; let progs=0;
 for(const ex in H) H[ex].forEach(x=>{ if(!isProg(x.rec)) return; const w=wkOf(x.date); pw[w]=(pw[w]||0)+1; progs++; ev.push({d:x.date,xp:6,k:"prog",t:ex,sid:x.sid}); });
 const sw={}; [...SL_].sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{ if(sw[r.date]) return; sw[r.date]=1; ev.push({d:r.date,xp:25,k:"etir",t:"Étirements · "+r.routine}); });
@@ -4592,7 +4592,7 @@ $("#view").innerHTML=backHead("",`Niveau ${X.lvl}`)+
     <div style="flex:1"><div style="font-weight:800;font-size:22px">${W.streak}</div><div class="tiny muted">semaine${W.streak>1?"s":""} d'affilée</div></div></div>
    <div class="sec">Récompenses par niveau</div>${lvlCarousel(X)}
    <div class="sec">Comment gagner de l'XP</div><div class="gl" style="overflow:hidden">
-    ${rule("barbell","Séance terminée","au moins 70 % des séries prévues","+120")}
+    ${rule("barbell","Séance terminée","3 exercices, ou 70 % des séries prévues","+120")}
     ${rule("calendar","Semaine régulière",`ton objectif : ${W.goal} séances`,"+180")}
     ${rule("flame","Semaines d'affilée","+30 par semaine, jusqu'à +240","+30…")}
     ${rule("trend","Progrès","chaque flèche de progrès dans l'historique","+6")}
