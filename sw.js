@@ -1,8 +1,8 @@
 // Permet à l'appli de fonctionner sans réseau (salle de sport sans 4G).
 // Change le numéro de version quand tu modifies index.html.
-const CACHE = "muscu-ppl-v209";
+const CACHE = "muscu-ppl-v210";
 // Décors des thèmes (lieux/) : pris quand on les voit, puis gardés d'une version à l'autre. Changer ce numéro si une de ces images change.
-const LIEUX = "hype-lieux-1";
+const LIEUX = "hype-lieux-2";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./fiches.js", "./exo3d.js", "./corps3d.js", "./mannequin3d.js", "./three.min.js", "./vignettes.webp", "./aliments.js", "./zxing.js", "./zxing_reader.wasm"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== LIEUX && (!k.startsWith("hype-") || k.startsWith("hype-lieux-"))).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -17,7 +17,7 @@ self.addEventListener("fetch", e => {
       e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => { const c = n.clone(); caches.open("hype-sdk").then(x => x.put(e.request, c)); return n; })));
     return;
   }
-  if (u.pathname.includes("/lieux/")) { e.respondWith(caches.open(LIEUX).then(c => c.match(e.request).then(s => s || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
+  if (u.pathname.includes("/lieux/")) { e.respondWith(caches.open(LIEUX).then(c => c.match(e.request).then(s => s || fetch(e.request, {cache: "no-cache"}).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request.mode === "navigate" ? "./index.html" : e.request).then(saved => saved ||
     fetch(e.request, {cache: "no-cache"}).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
 });
