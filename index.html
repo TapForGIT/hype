@@ -1441,7 +1441,7 @@ draft:null
 };
 }
 const neuf=()=>({...defaultState(),program:{},rotation:[],stretch:{routines:{},link:{},log:[]}});
-const APP_VERSION = "4.16";
+const APP_VERSION = "4.17";
 const KEY = "muscu-ppl-v1";
 let _ecr = 0, _relu = 0;
 const ecrLu = () => { try{ return +localStorage.getItem(KEY+"-h")||0; }catch(e){ return 0; } }, autre = () => ecrLu()>_ecr;
@@ -4929,15 +4929,22 @@ const add=m&&w>0&&(!prog||t===w)?wNote([t,0,0,...wShare(ex)]):""; return `<butto
 function wmPropose(ex,w){ if(TUTO||!(w>0)||wmOf(ex)||pdcEx(ex)||(S.wask||{})[ex]) return; S.wask={...S.wask,[ex]:1}; save(); setTimeout(()=>{ if(!LAYERS.length&&S.draft) wmSheet(ex,w); },450); }
 const kgTx=w=>`${fmt(w,2)} kg`;
 function wmProg(){ const b=document.querySelector(".modal .wkb[data-prog]"); if(b&&LE) b.outerHTML=wmBtn(LE.ex,num($("#leSt").value),true); }
+async function wmAnciens(){ if(S.wq) return; if(S.draft||LAYERS.length||TUTO) return void setTimeout(()=>wmAnciens().catch(()=>{}),3000);
+S.wq=1; save();
+const L=Object.entries(S.wper||{}).map(([ex,P])=>{ const d=P.length?P[P.length-1].d:""; if(!d||d<"2026-12-26"&&!wIncl(ex)) return null; const x=hist(ex).filter(x=>x.max>0&&x.date<d).map(x=>[x.max,wTot(ex,wInv(ex,x.max,x.date))]).filter(([a,b])=>Math.abs(a-b)>.001).pop(); return x&&[ex,...x]; }).filter(Boolean);
+if(!L.length||!await ask("Corriger aussi tes anciennes séances ?",`Tu as changé la façon de compter ces poids, mais les séances d'avant ont gardé l'ancien : ${L.map(([ex,a,b])=>`${ex}, ${kgTx(a)} au lieu de ${kgTx(b)}`).join(" ; ")}. Tes notes ne changent pas.`,"Tout corriger",{soft:true,no:"Laisser"})) return;
+L.forEach(([ex])=>{ delete S.wper[ex]; }); invalidate(); save(); render(); toast("Anciennes séances corrigées"); }
 function wmSheet(ex,w){ w=w>0?w:0; let kit=(wmOf(ex)||[wmGuess(ex)])[0], per=null, tous=false;
 const v0={c:(S.wmode||{})[ex]||"",b:(S.wbase||{})[ex],i:wIncl(ex)}, a0=wAt(ex), L0=((S.wper||{})[ex]||[]).slice(), T0=(hist(ex).filter(x=>x.max>0&&(!L0.length||x.date>=L0[L0.length-1].d)).pop()||{}).max||0, passe=T0>0;
+const dL=L0.length?L0[L0.length-1].d:"", VX=hist(ex).filter(x=>x.max>0&&x.date<dL).map(x=>[wInv(ex,x.max,x.date),x.max]); let anc=null;
 const F=[]; const ref=(o,k)=>{ if(num(o[k])>0){ const v=o[k]; F.push(f=>{ o[k]=typeof v==="string"?wstr(f(num(v))):f(num(v)); }); } };
 Object.values(S.program).forEach(L=>L.forEach(l=>{ if(l.ex===ex){ ref(l,"start"); if(l.fix&&l.fix.ex===ex) ref(l.fix,"w"); } }));
 if(S.draft) S.draft.entries.forEach(e=>{ if(e.ex===ex){ e.sets.forEach(s=>ref(s,"w")); if(e.line&&e.line.ex===ex){ ref(e.line,"start"); if(e.line.fix) ref(e.line.fix,"w"); } } });
 const w0=w, change=()=>((S.wmode||{})[ex]||"")!==v0.c||String(wAt(ex))!==String(a0);
-const mode=()=>per||(passe&&v0.c&&S.wmode[ex]!==v0.c?"avant":"pareil");
+const mode=()=>per||"pareil";
+const ancM=()=>anc||(change()?"pareil":"avant"), garde0=()=>change()&&passe&&mode()==="avant";
 const appl=()=>{ const av=change()&&passe&&mode()==="avant", t=todayStr(), fait=hist(ex).some(x=>x.date===t)&&!(S.draft&&S.draft.entries.some(e=>e.ex===ex)), d=fait?addDays(t,1):t;
-S.wper=S.wper||{}; const P=av?[...L0.filter(x=>x.d<d),{d,c:v0.c,b:a0[1],...(v0.i?{i:1}:{})}]:S.wmode[ex]!==v0.c?[]:L0;
+S.wper=S.wper||{}; const P=av?[...L0.filter(x=>x.d<d),{d,c:v0.c,b:a0[1],...(v0.i?{i:1}:{})}]:ancM()==="pareil"?[]:L0;
 if(P.length) S.wper[ex]=P; else delete S.wper[ex];
 const garde=change()&&mode()==="avant", g=v=>garde?wInv(ex,a0[0]*v+a0[1]):v; F.forEach(f=>f(g)); w=w0?g(w0):0; invalidate(); save(); };
 const etat=()=>{ const cur=wmOf(ex); return {m:cur&&cur[0]===kit?cur:null, b:wBase(ex), P:kit==="Machine"?[0,20]:[10,15,20]}; };
@@ -4945,20 +4952,21 @@ const total=()=>{ const {m,b}=etat(), t=wTot(ex,w), n=fmt(w,2);
 return !m?"<span>Choisis ce que tu notes</span>":!w?"<span>C'est noté pour cet exercice</span>":`<span>${wIncl(ex)&&b&&w>b?`${fmt(b,2)} + ${m[4]===2?"2 × ":""}${fmt((w-b)/m[4],2)}`:t===w?"Rien à convertir":(m[5]&&b?fmt(b,2)+" + ":"")+(m[4]===2?"2 × ":"")+n}</span><b>${fmt(t,2)} kg en tout</b>`; };
 const un=n=>/unilat|goblet|1 bras/i.test(n), sm=n=>/smith/i.test(n), freres=()=>["b1","b2","b0","h2","p1","mp"].includes((S.wmode||{})[ex])?[...new Set(Object.values(S.program).flat().map(l=>l.ex))].filter(n=>n!==ex&&!(S.wmode||{})[n]&&!((v,w)=>v&&w&&v!==w)(verOf(n),verOf(ex))&&!pdcEx(n)&&wmGuess(n)===kit&&un(n)===un(ex)&&sm(n)===sm(ex)):[];
 const quest=()=>{ const {m}=etat(), [k,b]=wAt(ex); return !m||!change()||!passe?"":`<span>Ta dernière séance, en tout</span>${[["pareil",kgTx(k*(T0-a0[1])/a0[0]+b)],["avant",kgTx(T0)],...(verEx(ex)&&!verAutre(ex)&&verCode(v0.c)&&verCode(S.wmode[ex])&&verCode(v0.c)!==verCode(S.wmode[ex])?[["autre","Autre machine"]]:[])].map(([k,l])=>`<button class="${mode()===k?"on":""}" aria-pressed="${mode()===k}" data-p="${k}">${l}</button>`).join("")}`; };
+const quest2=()=>{ const {m}=etat(), [k,b]=wAt(ex), a=m&&!garde0()&&VX.map(([v,t])=>[k*v+b,t]).filter(([n,t])=>Math.abs(n-t)>.001).pop(); return !a?"":`<span>Tes séances d'avant le ${fdate(dL)}, en tout</span>${[["pareil",a[0]],["avant",a[1]]].map(([k,t])=>`<button class="${ancM()===k?"on":""}" aria-pressed="${ancM()===k}" data-a="${k}">${kgTx(t)}</button>`).join("")}`; };
 const html=()=>{ const {m,b,P}=etat(), n=fmt(w0,2), FR=m?freres():[];
 return `<div class="kick">${esc(ex)}</div><h2>${w0?`${n} kg, c'est quoi ?`:"Que notes-tu comme poids ?"}</h2>
     <div class="wkt">${[...new Set(Object.values(WK).map(x=>x[0]))].map(k=>`<button class="${k===kit?"on":""}" aria-pressed="${k===kit}" data-k="${k}">${k}</button>`).join("")}</div>
     <div class="wkl">${Object.entries(WK).filter(([c,x])=>x[0]===kit&&!(verAutre(ex)&&verCode(c)&&verCode(c)!==verOf(ex))).map(([c,x])=>`<button class="${x===m?"on":""}" aria-pressed="${x===m}" data-c="${c}"><svg class="dw" viewBox="0 0 84 44" aria-hidden="true">${x[6]}</svg><span class="grow"><b>${x[1]}</b><small>${x[2]}</small></span><span class="ck">${ic("check")}</span></button>`).join("")}</div>
     ${m&&wHasB(ex)?`<div class="wkv"><span>${kit} à vide</span><div>${P.map(v=>`<button class="${v===b?"on":""}" data-b="${v}">${v}</button>`).join("")}<input class="${P.includes(b)?"":"on"}" inputmode="decimal" placeholder="Autre" aria-label="${kit} à vide, autre poids en kg" value="${P.includes(b)?"":fmt(b,2)}"></div></div>`:""}
     ${m&&m[5]?`<button class="wkf${wIncl(ex)?" on":""}" aria-pressed="${wIncl(ex)}" data-i="1"><span class="grow"><b>Le poids inscrit comprend déjà ${wVide(ex)}</b></span><span class="ck">${ic("check")}</span></button>`:""}
-    <div class="wkq">${quest()}</div>
+    <div class="wkq">${quest()}</div><div class="wkq anc">${quest2()}</div>
     ${FR.length?`<button class="wkf${tous?" on":""}" aria-pressed="${tous}" data-f="1"><span class="grow"><b>Pareil pour ${FR.length>1?`${FR.length} autres exercices`:"un autre exercice"}</b><small>${esc(FR.join(", "))}</small></span><span class="ck">${ic("check")}</span></button>`:""}
     <div class="wke">${total()}</div><button class="btn ${m?"main":""} block" data-ok="1">${m?"C'est bon":"Plus tard"}</button>`; };
 const L=openSheet(html(),{cls:"card",nograb:true,style:LE?cvars(typeOf(S.rotation[LE.k])):S.draft?cvars(typeOf(S.draft.session)):"",
 onClose:()=>{ if(tous) freres().forEach(n=>{ S.wmode[n]=S.wmode[ex]; if(S.wbase&&S.wbase[ex]!=null) S.wbase[n]=S.wbase[ex]; if(wIncl(ex)) S.wincl[n]=true; }); if(tous){ invalidate(); save(); }
 if(LAYERS.length&&document.querySelector(".modal .wkb[data-prog]")){ if(LE&&LE.ex===ex&&w!==w0){ LE.cw=w; $("#leSt").value=String(w).replace(".",","); } const c=$("#leCt"); if(c&&LE) c.textContent=ctInfo(LE.ex,LE,leH(LE.k)); wmProg(); } else render(); }});
 const base=v=>{ S.wbase=S.wbase||{}; S.wbase[ex]=v; appl(); };
-const autre=()=>{ const v=verCode(S.wmode[ex]), rem=(k,x)=>{ S[k]=S[k]||{}; if(x==null||x===false||x==="") delete S[k][ex]; else S[k][ex]=x; }; rem("wmode",v0.c); rem("wbase",v0.b); rem("wincl",v0.i); per=null; appl(); const n=verPrend(ex,v), k=S.draft?S.draft.entries.findIndex(e=>e.ex===ex):-1; tous=false;
+const autre=()=>{ const v=verCode(S.wmode[ex]), rem=(k,x)=>{ S[k]=S[k]||{}; if(x==null||x===false||x==="") delete S[k][ex]; else S[k][ex]=x; }; rem("wmode",v0.c); rem("wbase",v0.b); rem("wincl",v0.i); per=anc=null; appl(); const n=verPrend(ex,v), k=S.draft?S.draft.entries.findIndex(e=>e.ex===ex):-1; tous=false;
 closeLayer(L); if(LE&&LE.ex===ex){ LE.ex=n; $("#leN").textContent=n; const r=$("#leVr"); if(r) r.textContent=VERN[v][0]; leCw(); } else if(k>=0) exSwap(k,n,S.draft.entries[k].line); toast(`${n} est suivie à part`); };
 const draw=()=>{ setSheet(L,html()); bind(); };
 const bind=()=>{ const q=(s,f)=>L.el.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset));
@@ -4968,9 +4976,9 @@ q("[data-ok]",()=>closeLayer(L));
 q("[data-c]",d=>{ const old=wmOf(ex); if(S.wbase&&d.c!==v0.c&&old&&old[0]!==kit) delete S.wbase[ex]; if(d.c===v0.c&&v0.b!=null){ S.wbase=S.wbase||{}; S.wbase[ex]=v0.b; }
 if(!(old&&old[0]===kit&&old[5]&&WK[d.c][5])){ if(S.wincl) delete S.wincl[ex]; if(d.c===v0.c&&v0.i) S.wincl[ex]=true; }
 S.wmode=S.wmode||{}; S.wmode[ex]=d.c; appl(); draw(); });
-const rep=()=>L.el.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{ per=x.dataset.p; if(per==='autre') return autre(); appl(); draw(); }); rep();
+const rep=()=>L.el.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{ per=x.dataset.p; if(per==='autre') return autre(); appl(); draw(); }), rep2=()=>L.el.querySelectorAll("[data-a]").forEach(x=>x.onclick=()=>{ anc=x.dataset.a; appl(); draw(); }); rep(); rep2();
 const i=L.el.querySelector(".wkv input"); if(!i) return;
-const maj=()=>{ const {b,P}=etat(); L.el.querySelector(".wke").innerHTML=total(); L.el.querySelector(".wkq").innerHTML=quest(); rep(); i.classList.toggle("on",!P.includes(b)); L.el.querySelectorAll("[data-b]").forEach(x=>x.classList.toggle("on",+x.dataset.b===b)); };
+const maj=()=>{ const {b,P}=etat(); L.el.querySelector(".wke").innerHTML=total(); L.el.querySelector(".wkq").innerHTML=quest(); L.el.querySelector(".anc").innerHTML=quest2(); rep(); rep2(); i.classList.toggle("on",!P.includes(b)); L.el.querySelectorAll("[data-b]").forEach(x=>x.classList.toggle("on",+x.dataset.b===b)); };
 i.oninput=()=>{ const v=num(i.value); if(v!==null&&v>=0){ base(v); maj(); } };
 i.onchange=()=>{ const {b,P}=etat(); i.value=P.includes(b)?"":fmt(b,2); }; };
 bind(); }
@@ -7016,6 +7024,7 @@ function clearNotifs(){ try{ if("serviceWorker" in navigator) navigator.serviceW
 clearNotifs(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") clearNotifs(); });
 setTimeout(()=>{ try{ xpWelcome(); }catch(e){} },2500);
 setTimeout(()=>{ try{ pre3D(); }catch(e){} },1500);
+setTimeout(()=>{ wmAnciens().catch(()=>{}); },3200);
 let _lastW = window.innerWidth, _rzL = false;
 const remesure=()=>{ if(!$("#car")||!S.draft) return; fitCards(); if(THEMEFX.placer) THEMEFX.placer(true); if(_s3d) voisins3D(S.draft.cur); };
 window.addEventListener("resize",()=>{ _rzL=_rzL||window.innerWidth!==_lastW; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(_isField(document.activeElement)) return; const l=_rzL; _rzL=false; l?render():remesure(); },250); });
