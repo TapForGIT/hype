@@ -420,7 +420,7 @@ html[data-th=licorne] body .cap.on:not(.hy){background:linear-gradient(135deg,#F
 #fxamb b{position:absolute;left:0;right:0;top:0;background:linear-gradient(color-mix(in srgb,var(--v) 84%,transparent) 66%,color-mix(in srgb,var(--v) 74%,transparent) 88%,transparent)}
 #fxamb .li{position:absolute;left:-320px;top:-660px;width:640px;height:1280px;transform-origin:320px 660px}#fxamb .li img{display:block;width:100%;height:100%;opacity:0;transition:opacity .35s}#fxamb .li .la{opacity:1}
 #fxamb .om{position:absolute;left:178px;top:796px;width:284px;height:72px;background:radial-gradient(closest-side,rgb(0 0 0/.62),rgb(0 0 0/.3) 45%,transparent);transition:opacity .4s}html[data-mode=clair] #fxamb .om{opacity:.5}#fxamb .li.vide .om{opacity:0!important}   body:has(#fxamb .li) .ecard.exo.x3 .s3d{background:none;-webkit-mask-image:none;mask-image:none}   body:has(#fxamb .li) .xtip{align-self:flex-start;max-width:100%;padding:7px 14px 7px 7px;border-radius:99px;background:color-mix(in srgb,var(--k1) 90%,transparent)}body:has(#fxamb .li) .xtip.up{background:color-mix(in srgb,color-mix(in srgb,var(--goodf) 22%,var(--k1)) 92%,transparent)}
-body.insess{background:transparent}   #fxgarl{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:-1;pointer-events:none}#stop{background:none}   body:has(#fxamb .li) :is(#stop,.ecard.exo.x3,#finP){--muted:#A9A9B9}html[data-mode=clair] body:has(#fxamb .li) :is(#stop,.ecard.exo.x3,#finP){--muted:#545468}   body.insess.onex:has(#fxamb .li) #navbg{display:none}   body:has(#fxamb .li) .x3 .cap:not(.on){background:color-mix(in srgb,var(--k1) 80%,transparent)}body:has(#fxamb .li) .x3 .cap.next{background:color-mix(in srgb,var(--k1) 88%,transparent)}   html[data-mode=clair] .leds i:not(.on){background:#C9CDD7;box-shadow:inset 0 1px 1px rgb(0 0 0/.12)}
+body:has(#fxamb .li) .x3 :is(.xwu,.xno){background:color-mix(in srgb,var(--k1) 86%,transparent);border-radius:20px;padding:7px}body:has(#fxamb .li) .x3[data-z="0"] .xwu{height:122px}body:has(#fxamb .li) .x3 .xno{align-self:flex-start;border-radius:12px;padding:5px 11px;margin-top:8px}   body.insess{background:transparent}   #fxgarl{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:-1;pointer-events:none}#stop{background:none}   body:has(#fxamb .li) :is(#stop,.ecard.exo.x3,#finP){--muted:#A9A9B9}html[data-mode=clair] body:has(#fxamb .li) :is(#stop,.ecard.exo.x3,#finP){--muted:#545468}   body.insess.onex:has(#fxamb .li) #navbg{display:none}   body:has(#fxamb .li) .x3 .cap:not(.on){background:color-mix(in srgb,var(--k1) 80%,transparent)}body:has(#fxamb .li) .x3 .cap.next{background:color-mix(in srgb,var(--k1) 88%,transparent)}   html[data-mode=clair] .leds i:not(.on){background:#C9CDD7;box-shadow:inset 0 1px 1px rgb(0 0 0/.12)}
 @keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes blinkLed{0%,49%{background:#FF2A2A;box-shadow:0 0 10px #FF2A2A}50%,100%{background:#3D7BFF;box-shadow:0 0 10px #3D7BFF}}
 body.insess nav:has([data-v=seance].on) .npill{fill:var(--tacc,var(--cf))}
@@ -1441,7 +1441,7 @@ draft:null
 };
 }
 const neuf=()=>({...defaultState(),program:{},rotation:[],stretch:{routines:{},link:{},log:[]}});
-const APP_VERSION = "4.14";
+const APP_VERSION = "4.15";
 const KEY = "muscu-ppl-v1";
 let _ecr = 0, _relu = 0;
 const ecrLu = () => { try{ return +localStorage.getItem(KEY+"-h")||0; }catch(e){ return 0; } }, autre = () => ecrLu()>_ecr;
@@ -2301,7 +2301,10 @@ draw();
 el.querySelector("#rgOk").onclick=()=>{ read(); S.regl=S.regl||{}; S.regl[ex]=R.filter(r=>r[0]||r[1]); save(); closeLayer(L); render(); toast("Réglages enregistrés"); };
 }
 let _s3d=null;
-function sess3DStop(){ gl3DFree(_s3d); _s3d=null; }
+function sess3DStop(){ const v=_s3d; _s3d=null; if(!S.draft) V3.forEach((x,n)=>{ V3.delete(n); gl3DFree(x); });
+if(v&&S.draft&&deSeance(v.box)){ cancelAnimationFrame(v.raf); if(v.box.isConnected) fige(v); v.g.cur=null; V3.set(v.nom,v); } else gl3DFree(v); }
+const V3=new Map(), deSeance=box=>box.id.startsWith("s3d"), lum3D=k=>k+CLAIR;
+function fige(v){ const b=v.box, q=b._q||(b._q=document.createElement("canvas")); v.ex.pose(EXO3D.phase(v.def,v.tp)); v.dessine(); q.width=v.cv.width; q.height=v.cv.height; q.getContext("2d").drawImage(v.cv,0,0); b._tp=v.tp; b._t=[v.th,b.clientWidth,b.clientHeight].join(); b.replaceChildren(q); }
 const GL3={};
 function gl3D(k,name,W,H){ let g=GL3[k]; if(g&&g.r.getContext().isContextLost()){ g.r.dispose(); g=null; }
 if(!g){ const cv=document.createElement("canvas"); g=GL3[k]={cv,cur:null,old:null,r:new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}; }
@@ -2309,24 +2312,36 @@ g.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); g.r.setSize(W,H,false
 const def=EXO3D.EX[name], sc=EXO3D.makeScene(), ex=def.build(sc); if(window.MUSCLES3D) MUSCLES3D.monte(name,sc,ex); g.cur=sc;
 return {g,r:g.r,cv:g.cv,def,sc,ex,cam:new THREE.PerspectiveCamera(32,W/H,0.1,50),stop:false,raf:0,dessine(){ g.r.render(sc,this.cam); if(g.old){ sc3DFree(g.old); g.old=null; } }}; }
 function sc3DFree(sc){ const M=new Set(), G=new Set(), A=new Set(), mats=o=>o.material?[].concat(o.material):[];
-for(const k in GL3) if(GL3[k].cur) GL3[k].cur.traverse(o=>{ mats(o).forEach(m=>M.add(m)); if(o.geometry){ G.add(o.geometry); for(const n in o.geometry.attributes) A.add(o.geometry.attributes[n]); if(o.geometry.index) A.add(o.geometry.index); } });
+[...Object.values(GL3).map(g=>g.cur),...[...V3.values()].map(v=>v.sc)].forEach(s=>s&&s.traverse(o=>{ mats(o).forEach(m=>M.add(m)); if(o.geometry){ G.add(o.geometry); for(const n in o.geometry.attributes) A.add(o.geometry.attributes[n]); if(o.geometry.index) A.add(o.geometry.index); } }));
 sc.traverse(o=>{ const g=o.geometry; if(g&&!G.has(g)){ for(const n in g.attributes) if(A.has(g.attributes[n])) g.deleteAttribute(n); if(g.index&&A.has(g.index)) g.index=null; g.dispose(); } if(o.skeleton) o.skeleton.dispose(); mats(o).forEach(m=>{ if(!M.has(m)){ if(m.map) m.map.dispose(); m.dispose(); } }); }); }
-function gl3DFree(v){ if(!v||v.stop) return; v.stop=true; cancelAnimationFrame(v.raf); const g=v.g; v.cv.remove(); if(g.cur===v.sc) g.cur=null; if(g.old) sc3DFree(g.old); g.old=v.sc; }
+function gl3DFree(v){ if(!v||v.stop) return; v.stop=true; cancelAnimationFrame(v.raf); const g=v.g; if(g.cur===v.sc){ v.cv.remove(); g.cur=null; } if(g.old) sc3DFree(g.old); g.old=v.sc; }
 function pre3D(){ const calme=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,600), non=()=>!ecr("anim3d")||GL3.s||document.hidden||TUTO; if(non()) return;
-calme(()=>load3D().then(()=>calme(()=>{ const l=(S.program[nextSession()]||[])[0], n=l&&srcOf(l.ex); if(non()||!EXO3D.EX[n]) return; const v=gl3D("s",n,64,64); EXO3D.setCam(v.cam,v.def.cam,0); v.ex.pose(0); v.dessine(); gl3DFree(v); })).catch(()=>{})); }
+calme(()=>load3D().then(()=>calme(()=>{ const l=(S.program[nextSession()]||[])[0], n=l&&srcOf(l.ex); if(non()||!EXO3D.EX[n]) return; const v=neuf3D(n,64,64), k=XS.bg!=="off"?curTheme():""; EXO3D.setCam(v.cam,v.def.cam,0); lieuLum(v.sc,v.cam,v.def.cam.target,k); v.th=lum3D(k); v.ex.pose(0); v.dessine(); v.g.cur=null; V3.set(n,v); })).catch(()=>{})); }
 function sess3DMount(i){ const d=S.draft, box=$("#s3d"+i); if(d&&view==="seance"&&i>=d.entries.length) return;
 if(!d||view!=="seance"||!box){ sess3DStop(); THEMEFX.placer(); return; }
 if(_s3d&&_s3d.box===box) return; sess3DStop();
 load3D().then(()=>{ if(!S.draft||S.draft.cur!==i||!document.body.contains(box)||(_s3d&&_s3d.box===box)) return;
-scene3D(box,box.dataset.ex,()=>LAYERS.length||document.body.classList.contains("fin")); THEMEFX.placer(); }).catch(()=>{ box.classList.add("none"); THEMEFX.placer(); }); }
+scene3D(box,box.dataset.ex,()=>LAYERS.length||document.body.classList.contains("fin")); THEMEFX.placer(); voisins3D(i); }).catch(()=>{ box.classList.add("none"); THEMEFX.placer(); }); }
+let _v3T=0;
+function voisins3D(i){ clearTimeout(_v3T); const box=k=>$("#s3d"+k), noms=[i-1,i,i+1].map(k=>box(k)&&box(k).dataset.ex), L=[i+1,i-1]; V3.forEach((v,n)=>{ if(!noms.includes(n)){ V3.delete(n); gl3DFree(v); } });
+const plus=ms=>{ _v3T=setTimeout(pas,ms); }, pas=()=>{ const car=$("#car"), v=_s3d; if(!L.length||!car||!S.draft||S.draft.cur!==i||v&&v.box!==box(i)) return;
+if(document.hidden||LAYERS.length||Math.abs(car.scrollLeft-i*car.clientWidth)>1) return plus(500);
+const b=box(L[0]), n=b&&b.dataset.ex; if(!n||!EXO3D.EX[n]||!b.clientHeight||v&&v.nom===n||V3.has(n)&&b._q&&b._q.parentNode===b&&b._t===[lum3D($("#fxamb").dataset.k),b.clientWidth,b.clientHeight].join()){ L.shift(); return plus(0); }
+if(!V3.has(n)) V3.set(n,neuf3D(n,64,64,b._tp)); else { const x=vue3D(b,n); fige(x); V3.set(n,x); L.shift(); }
+const g=GL3.s; g.cur=v?v.sc:null; if(v){ v.fit(); v.dessine(); } plus(60); };
+plus(300); }
+function neuf3D(name,W,H,tp){ const v=gl3D("s",name,W,H); v.nom=name; v.tp=tp||0; v.sc.background=null; v.sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)) o.visible=false; }); return v; }
+function vue3D(box,name,zoom){ const W=box.clientWidth||320, H=box.clientHeight||200, en=deSeance(box), k=$("#fxamb").dataset.k, th=lum3D(k); let v=en&&V3.get(name);
+if(v){ V3.delete(name); if(v.th&&v.th!==th||v.g!==GL3.s||v.r.getContext().isContextLost()){ gl3DFree(v); v=null; } else { v.g.cur=v.sc; v.r.setSize(W,H,false); } }
+if(!v) v=neuf3D(name,W,H,box._tp); const {cam,def,sc}=v, t=def.cam.target; v.box=box; cam.fov=32; cam.aspect=W/H; cam.clearViewOffset(); EXO3D.setCam(cam,def.cam,0);
+cam.position.sub(t).multiplyScalar(zoom||1.32).add(t); cam.lookAt(t); v.d0=cam.position.distanceTo(t); if(en){ lieuCam(v); if(v.th!==th){ lieuLum(sc,cam,t,k); v.th=th; } } return v; }
 function scene3D(box,name,pause,zoom){ const def=window.EXO3D&&EXO3D.EX[name]; if(!def){ box.classList.add("none"); return; }
-sess3DStop(); const W=box.clientWidth||320, H=box.clientHeight||200, st=gl3D("s",name,W,H), {r,sc,cam,ex}=st; box.replaceChildren(st.cv); sc.background=null; EXO3D.setCam(cam,def.cam,0);
-{ const t=def.cam.target; cam.position.sub(t).multiplyScalar(zoom||1.32).add(t); cam.lookAt(t); st.d0=cam.position.distanceTo(t); st.box=box; if(box.id){ lieuCam(st); lieuLum(sc,cam,t); } }
-sc.traverse(o=>{ if(o.isMesh&&/Circle|Plane/.test(o.geometry.type)){ o.visible=false; } });
+sess3DStop(); const st=vue3D(box,name,zoom), {r,cam,ex}=st;
 st.fit=()=>{ const w=box.clientWidth, h=box.clientHeight; if(!w||!h) return; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); THEMEFX.placer(); }; _s3d=st;
-const t0=box.dataset.tient?performance.now():null; let der=0;
+const t0=box.dataset.tient?performance.now():null; let der=0, d0=null;
+ex.pose(EXO3D.phase(def,t0===null?st.tp:t0,t0)); st.dessine(); box.replaceChildren(st.cv);
 const loop=ts=>{ if(st.stop) return; if(!document.body.contains(box)){ sess3DStop(); return; }
-if(!document.hidden && !(pause&&pause()) && !(def.tenir&&ts-der<30)){ der=ts; ex.pose(EXO3D.phase(def,ts,t0)); st.dessine(); }
+if(!document.hidden && !(pause&&pause()) && !(def.tenir&&ts-der<30)){ der=ts; if(d0===null) d0=ts-st.tp; st.tp=ts-d0; ex.pose(EXO3D.phase(def,t0===null?st.tp:ts,t0)); st.dessine(); }
 st.raf=requestAnimationFrame(loop); };
 st.raf=requestAnimationFrame(loop); }
 function draftRec(e){ const d=S.draft, sets=wReal(e.ex,e.sets.filter(s=>s.done&&num(s.r)>0)); if(!sets.length) return null;
@@ -5197,7 +5212,7 @@ return _lieuPl={key,k,sol,hz:sol-LIEU.F*k}; }
 function lieuCam(st){ const p=lieuPlace(), b=st.box.getBoundingClientRect(), t=st.def.cam.target, a=st.def.cam.ang*Math.PI/180; if(!p||!b.height) return;
 const f=LIEU.S*5*p.k, R=HV(), y=Math.min(p.sol,b.bottom-LIEU.PIED*p.k), c=(y-p.hz)/f, d=f*st.d0*2*Math.tan(Math.PI*16/180)/b.height, C=st.cam;
 C.position.set(t.x+d*Math.sin(a),c*d,t.z+d*Math.cos(a)); C.lookAt(t.x,c*d,t.z); C.fov=2*Math.atan(R/f)*180/Math.PI; C.aspect=b.width/2/R; C.setViewOffset(b.width,2*R,0,b.top-p.hz+R,b.width,b.height); st.y=y; }
-function lieuLum(sc,cam,t){ const k=$("#fxamb").dataset.k, l=LIEU.l[k]; if(!l) return; const C=c=>new THREE.Color(c), B=C("#FFFFFF"), [h,d,g]=sc.children.filter(o=>o.isLight), f=t.clone().sub(cam.position).setY(0).normalize(), dr=new THREE.Vector3(-f.z,0,f.x), q=(n,j)=>CLAIR?j:n;
+function lieuLum(sc,cam,t,k){ const l=LIEU.l[k]; if(!l) return; const C=c=>new THREE.Color(c), B=C("#FFFFFF"), [h,d,g]=sc.children.filter(o=>o.isLight), f=t.clone().sub(cam.position).setY(0).normalize(), dr=new THREE.Vector3(-f.z,0,f.x), q=(n,j)=>CLAIR?j:n;
 const contre=(L,c,s)=>{ L.color=C(c).lerp(B,q(0,.25)); L.intensity=q(5.2,1.5); L.position.copy(f).multiplyScalar(1.9).addScaledVector(dr,s*2.1).setY(1); };
 h.color=B.clone().lerp(C(l[1]).lerp(C(l[2]),.5),q(.42,.2)); h.groundColor=C(lieuC(k,1)).lerp(C("#5A5A5A"),q(.3,.6)); h.intensity=q(.85,1.2); d.color=C(l[0]).lerp(B,q(0,.5)); d.intensity=q(1.1,1.5); contre(g,l[1],-1); const e=new THREE.DirectionalLight(); contre(e,l[2],1); sc.add(e); }
 const lieuHtml=k=>!LIEU.c[k]||k==="nu"?"":`<div class="ci" style="background:${lieuFond(k)}"></div><div class="li"><img src="${lieuUrl(k)}" alt="" decoding="async" onload="const f=()=>this.className='la'; this.decode().then(f,f)"><i class="om"></i></div><b style="--v:${lieuC(k)}"></b>`;
@@ -6888,9 +6903,10 @@ g.beginPath(); g.moveTo(0,y0+c); g.quadraticCurveTo(W/2,y0-c,W,y0+c); g.lineTo(W
 des=F.fait(); const I=A.indexOf(A.find(x=>x.d===FDUR)); A.forEach((x,i)=>{ if(i>I){ const f=x.f; x.f=(q,t)=>{ const s=T-A0, b=inn(seg(s,FDUR-430,FDUR)); g.globalAlpha=1; if(b>0){ g.beginPath(); g.rect(0,0,W,H*1.12-(H*1.3)*b); g.clip(); g.translate(0,-H*.12*b); } f(q,t); }; } }); const A0=T; return FDUR+200; }
 const pret=(k,ctx)=>{ K=k; C=ctx; if(FONT==="sans-serif") FONT=getComputedStyle(document.body).fontFamily; };
 function ambient(k){ k=k||""; const sz=innerWidth+"x"+HV()+CLAIR; if(AMB.dataset.k===k&&AMB.dataset.w===sz) return; AMB.dataset.k=k; AMB.dataset.w=sz; AMB.innerHTML=k?lieuHtml(k):""; placer(true); }
+let VO=0;
 function placer(net){ const w=innerWidth, h=HV(), p=lieuPlace(net), s=typeof _s3d!=="undefined"&&_s3d&&_s3d.box.isConnected&&_s3d.box.id&&_s3d.box.clientHeight>66?_s3d:null; if(s) lieuCam(s); const li=AMB.querySelector(".li"); if(!li) return; const k=p?p.k:Math.max(1,w/LIEU.L), hz=p?p.hz:h*.5;
-const pg=!s&&view==="seance"&&S.draft&&$("#car")&&$("#car").children[S.draft.cur], cp=pg&&pg.querySelector(".caps"); let tx=0; if(cp) for(const e of cp.parentElement.children){ if(e===cp) break; if(e.clientHeight&&e.textContent.trim()&&!e.matches(".s3d,.man")) tx=Math.max(tx,e.getBoundingClientRect().bottom+14); }
-AMB.querySelector("b").style.height=(s?s.box.getBoundingClientRect().top+(s.box.closest(".ecard")?.querySelector(".xwu")?74:0):COUCHE.matches?h*1.1:Math.max(h*.42,tx))+"px";
+if(net) VO=0; for(const c of document.querySelectorAll("#car .ecard.exo")){ let y=0; for(const e of c.children){ if(e.matches(".xno,.xwu,.s3d,.man,.caps")) break; if(e.clientHeight) y=e.getBoundingClientRect().bottom; } VO=Math.max(VO,y+20); }
+AMB.querySelector("b").style.height=(COUCHE.matches?h*1.1:VO||h*.42)+"px";
 li.classList.toggle("vide",!s); if(s&&s.y) li.querySelector(".om").style.top=(LIEU.HZ+(s.y-hz)/k-34).toFixed(1)+"px"; li.style.transform=`translate(${w/2}px,${hz.toFixed(1)}px) scale(${k.toFixed(3)})`; }
 addEventListener("resize",()=>{ if(AMB.dataset.k) ambient(AMB.dataset.k); placer(true); });
 function garland(on){ if(!on){ GARL.innerHTML=""; return; } if(GARL.firstChild) return; const w=innerWidth, co=["#FF4D5E","#FFD23B","#4DD08A","#5AA8FF"]; GARL.innerHTML=`<svg width="${w}" height="34"><path d="M0 6 Q ${w/4} 26 ${w/2} 8 T ${w} 6" stroke="#2C4A30" stroke-width="2" fill="none"/>${N(14,i=>{ const t=(i+.5)/14, x=t*w, y=t<.5?6+(1-Math.pow((t-.25)/.25,2))*16:8+(1-Math.pow((t-.75)/.25,2))*14, c=co[i%4]; return `<g style="animation:bulb ${R(1.6,2.6).toFixed(2)}s ${R(0,1).toFixed(2)}s infinite"><circle cx="${x}" cy="${y+7}" r="9" fill="${c}" opacity=".25"/><ellipse cx="${x}" cy="${y+7}" rx="3.2" ry="4.4" fill="${c}"/></g>`; }).join("")}</svg>`; }
@@ -7000,7 +7016,7 @@ clearNotifs(); document.addEventListener("visibilitychange",()=>{ if(document.vi
 setTimeout(()=>{ try{ xpWelcome(); }catch(e){} },2500);
 setTimeout(()=>{ try{ pre3D(); }catch(e){} },1500);
 let _lastW = window.innerWidth, _rzL = false;
-const remesure=()=>{ if(!$("#car")||!S.draft) return; fitCards(); if(THEMEFX.placer) THEMEFX.placer(true); };
+const remesure=()=>{ if(!$("#car")||!S.draft) return; fitCards(); if(THEMEFX.placer) THEMEFX.placer(true); if(_s3d) voisins3D(S.draft.cur); };
 window.addEventListener("resize",()=>{ _rzL=_rzL||window.innerWidth!==_lastW; _lastW=window.innerWidth; clearTimeout(window._rz); window._rz=setTimeout(()=>{ if(_isField(document.activeElement)) return; const l=_rzL; _rzL=false; l?render():remesure(); },250); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(remesure).catch(()=>{});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){ const sw=navigator.serviceWorker, had=!!sw.controller; let neuf=false, touche=false;
