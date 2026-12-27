@@ -1439,7 +1439,7 @@ draft:null
 };
 }
 const neuf=()=>({...defaultState(),program:{},rotation:[],stretch:{routines:{},link:{},log:[]}});
-const APP_VERSION = "4.18";
+const APP_VERSION = "4.19";
 const KEY = "muscu-ppl-v1";
 let _ecr = 0, _relu = 0;
 const ecrLu = () => { try{ return +localStorage.getItem(KEY+"-h")||0; }catch(e){ return 0; } }, autre = () => ecrLu()>_ecr;
@@ -1648,8 +1648,9 @@ return line.start ? {txt:`1ère fois : environ ${T(line.start)} kg`, w:line.star
 }
 const x = h[h.length-1], last = {...x, top:wInv(line.ex,x.top), sets:x.sets.map(s=>({...s,w:wInv(line.ex,num(s.w)||0)}))};
 if(!last.top) return last.minr>=line.rmax ? {txt:"⬆️ Ajoute du lest ou ralentis le mouvement", w:null} : {txt:"➡️ +1 rep sur chaque série", w:null};
+const faites=last.sets.filter(x=>num(x.r)>0), atTop=faites.filter(x=>(num(x.w)||0)===last.top).map(x=>num(x.r)), miss=atTop.filter(r=>r<line.rmin);
+if(last.minr>=line.rmax&&atTop.length===1&&faites.length>1) return {txt:`➡️ Garde ${T(last.top)} kg sur toutes tes séries`, w:last.top};
 if(last.minr>=line.rmax){ const w=stepUp(last.top,incFor(line.ex)); return {txt:`⬆️ Monte à ${T(w)} kg (vise ${line.rmin}+ reps)`, w, up:true}; }
-const atTop=last.sets.filter(x=>num(x.r)>0 && (num(x.w)||0)===last.top).map(x=>num(x.r)), miss=atTop.filter(r=>r<line.rmin);
 if(miss.length){
 const gap=line.rmin-Math.min(...miss), onlyLast=miss.length===1 && atTop[atTop.length-1]<line.rmin && gap===1 && atTop.length>1;
 if(!onlyLast){ const inc=incFor(line.ex), steps=gap>=3?2:1; let w=stepDown(last.top,inc,steps);
@@ -2154,13 +2155,12 @@ b.dataset.go=1; const f=document.createElement("i"); f.className="hfill"; b.prep
 f.animate([{transform:"translateX(-101%)"},{transform:"none"}],{duration:480,easing:"cubic-bezier(.45,.05,.3,1)",fill:"both"}).onfinish=()=>{ if(b.isConnected) fn(); setTimeout(()=>{ f.remove(); delete b.dataset.go; },0); };
 setTimeout(()=>{ Timer.unlock(); if(ecr("anim3d")) load3D().catch(()=>{}); },50); }
 const ECR={
-deb: {cle:true, suite:true, anim3d:true,avant:false,tip:true,regl:false,poids:false,alt:true,rep:false,rir:false,chauf:false,ss:true},
-inter:{cle:false,suite:true,anim3d:true,avant:true, tip:true,regl:true, poids:true, alt:true,rep:false,rir:false,chauf:false,ss:true},
-pro: {cle:false,suite:true,anim3d:true,avant:true, tip:true,regl:true, poids:true, alt:true,rep:true, rir:true, chauf:true, ss:true}};
+deb: {cle:true, anim3d:true,avant:false,tip:true,regl:false,poids:false,alt:true,rep:false,rir:false,chauf:false,ss:true},
+inter:{cle:false,anim3d:true,avant:true, tip:true,regl:true, poids:true, alt:true,rep:false,rir:false,chauf:false,ss:true},
+pro: {cle:false,anim3d:true,avant:true, tip:true,regl:true, poids:true, alt:true,rep:true, rir:true, chauf:true, ss:true}};
 const ecr=k=>{ const c=S.settings.ecran||{}, l=ECR[c.lvl]?c.lvl:"inter", o=(c.o||{})[l]||{}; return k in o?o[k]:ECR[l][k]; };
 const rirV=v=>v==null||v===""?"":+v>=4?"4+":String(+v);
 function effTxt(e){ const R=e.sets.map(s=>s.rir); if(R.some(v=>v!=null)) return "RIR "+R.map(v=>v==null?"–":rirV(v)).join(" · "); return e.rir!==null&&e.rir!==undefined&&e.rir!==""?`RIR ${e.rir}`:""; }
-const suiteK=(e,s)=>{ const r=num(s.r)||0, l=e.line; return !ecr("suite")||!s.done||!r||pdcEx(e.ex)?0:r>=l.rmax+5?2:r>l.rmax?1:r<=l.rmin-4?-2:r<l.rmin?-1:0; };
 const pdcEx=ex=>num(exInfo(ex).inc)===0||/poids du corps/i.test(ex);
 function ssGrp(E,i){ if(!E[i]||!ecr("ss")) return [i,i]; let a=i, b=i; while(a>0&&E[a-1].line.ss) a--; while(b<E.length-1&&E[b].line.ss) b++; return [a,b]; }
 function ssNext(E,i){ const [a,b]=ssGrp(E,i), n=b-a+1; if(n<2) return null; for(let k=1;k<=n;k++){ const x=a+(i-a+k)%n; if(E[x].sets.some(s=>!s.done)) return {i:x,tour:x<=i}; } return null; }
@@ -2202,8 +2202,8 @@ const g=next&&D&&D.ok; return `<button class="cap ${next?"next":""}${g?" gh":""}
 }
 const kgS=d=>`${d>0?"+":"−"}${fmt(Math.abs(d),2)} kg`;
 function advLine(a,e,h){ const t=a.txt.replace(/^[^\wÀ-ÿ0-9+]+/,""), first=/^1ère/.test(t), der=h&&h[h.length-1], l=e.line;
-const d=a.d!=null?a.d:(a.up||a.down)&&a.w&&der?wTot(e.ex,a.w)-der.top:0, k=first?["★","var(--gold)"]:a.up?["↑","var(--good)"]:a.down?["↓","var(--bad)"]:["→","var(--c)"];
-const m=first?a.w?"Première fois":ecr("rir")?"Première fois : commence léger, garde 2 ou 3 reps en réserve":"Première fois : commence léger, tu dois pouvoir en faire 2 ou 3 de plus":!d?esc(t):`<b>${kgS(d)}</b> ${a.d!=null?esc(t):a.up?`${l.rmax} reps tenues la dernière fois`:"trop lourd la dernière fois"}`;
+const d=(a.up||a.down)&&a.w&&der?wTot(e.ex,a.w)-der.top:0, k=first?["★","var(--gold)"]:a.up?["↑","var(--good)"]:a.down?["↓","var(--bad)"]:["→","var(--c)"];
+const m=first?a.w?"Première fois":ecr("rir")?"Première fois : commence léger, garde 2 ou 3 reps en réserve":"Première fois : commence léger, tu dois pouvoir en faire 2 ou 3 de plus":!d?esc(t):`<b>${kgS(d)}</b> ${a.up?`${l.rmax} reps tenues la dernière fois`:"trop lourd la dernière fois"}`;
 return `<div class="xtip${d?a.up?" up":" dn":""}"><i style="color:${k[1]};background:color-mix(in srgb,${k[1]} 18%,transparent)">${k[0]}</i><span>${m}</span></div>`; }
 function setDef(e,j){ const s=e.sets[j], l=e.line, h=histS(e.ex,S.draft.session).filter(x=>!S.draft.id||x.sid!==S.draft.id), last=h[h.length-1], p=e.sets[j-1];
 const pv=last&&last.sets[j]&&num(last.sets[j].r)>0?last.sets[j]:null;
@@ -2211,9 +2211,7 @@ let r=num(s.r); if(r===null) r=pv?num(pv.r):p&&p.done?num(p.r):l.rmin;
 let w=num(s.w); if(w===null) w=refW(e)||0;
 let r2=null; if(uniOf(e.ex)){ const L=lrOf(s)||(num(s.r)===null?lrOf(pv)||(!pv&&p&&p.done&&lrOf(p)):null); if(L){ r=+L[0]; r2=+L[1]; } else r2=r||0; }
 if(num(s.r)===null&&(pv&&num(pv.w)>0?wTot(e.ex,w)>num(pv.w)+.01:p&&p.done&&w>(num(p.w)||0)+1e-9)){ r=l.rmin; if(r2!=null) r2=r; }
-else if(!pv&&p&&num(s.r)===null&&suiteK(e,p)){ const c=x=>Math.max(l.rmin,Math.min(l.rmax,x)); r=c(r); if(r2!=null) r2=c(r2); }
 return {h,pv,w,r:r||0,r2,ok:r>0&&(w>0||h.length>0||pdcEx(e.ex))}; }
-function effTip(e,ni){ const p=e.sets[ni-1], k=p?suiteK(e,p):0, l=e.line; if(!k||num(e.sets[ni].w)===num(p.w)) return null; return {up:k>0,down:k<0,d:wTot(e.ex,num(e.sets[ni].w))-wTot(e.ex,num(p.w)),txt:`${p.r} reps pour ${l.rmin}–${l.rmax} visées`}; }
 function rirPop(i,j,b){ document.querySelectorAll(".rirp").forEach(x=>x.remove()); const d=S.draft, s=d&&d.entries[i]&&d.entries[i].sets[j]; if(!ecr("rir")||!s||!s.done||d.id) return;
 const p=document.createElement("div"); p.className="rirp"; p.setAttribute("role","group"); p.setAttribute("aria-label",`Reps en réserve, série ${j+1}`); p.style.cssText=`top:${Math.max(96,b.top-12)}px;${cvars(typeOf(d.session))}`;
 p.innerHTML=`<span>Reps en réserve</span><div>${[0,1,2,3,4].map(n=>`<button data-n="${n}" aria-label="${n===4?"4 ou plus":n} en réserve">${n===4?"4+":n}</button>`).join("")}</div><i></i>`; document.body.appendChild(p);
@@ -2262,7 +2260,7 @@ return `<div class="pg" role="group" aria-label="Exercice ${i+1} sur ${d.entries
     ${rgB||altB?`<div class="xrg">${altB}${rgB}</div>`:""}
     <div class="xgoal"><div class="big${pw?" pw":""}" ${pw?`data-i="${i}" data-w="${bw}"`:""}><span>${big}</span></div><div class="xr"><b>× ${l.rmin}–${l.rmax}</b><span>${l.sets} séries · repos ${mmss(l.rest||S.settings.rest)}</span>${RP}</div></div>
     ${wkB||vrB?`<div class="xln">${wkB}${vrB}</div>`:""}
-    ${ecr("tip")?advLine(effTip(e,ni)||a,e,h):""}
+    ${ecr("tip")?advLine(a,e,h):""}
     ${l.notes?`<div class="small xno" style="color:var(--gold)">${esc(l.notes)}</div>`:""}
     ${warmHtml(e,i,bw)}
     ${ecr("anim3d")?`<div class="s3d" id="s3d${i}" data-ex="${esc(srcOf(e.ex))}"></div>`:curHtml(e,H)}
@@ -2450,7 +2448,7 @@ onOk:(w,r,r2,rir)=>{ setDone(i,j,w,r,r2,rir); wmPropose(e.ex,w); }});
 }
 function setDone(i,j,w,r,r2,rir){ const d=S.draft, e=d.entries[i], s=e.sets[j], was=s.done;
 s.w=wstr(w); s.r=String(r2!=null?Math.min(r,r2):r); if(r2!=null) s.lr=[r,r2]; else delete s.lr; if(rir!=null) s.rir=rir; else delete s.rir; s.done=true;
-const k=suiteK(e,s), inc=pdcEx(e.ex)?0:incFor(e.ex); for(let n=j+1;n<e.sets.length;n++) if(!e.sets[n].done) e.sets[n].w=wstr(w>0&&k?Math.max(Math.min(w,inc),Math.round((w+k*inc)*100)/100):w);
+for(let n=j+1;n<e.sets.length;n++) if(!e.sets[n].done) e.sets[n].w=wstr(w);
 const all=e.sets.every(x=>x.done), ss=was?null:ssNext(d.entries,i);
 if(!was && S.settings.autoTimer && !(ss&&!ss.tour)){ Timer.start(e.line.rest||S.settings.rest, all); Timer.ei=ss?ss.i:i; Timer.sj=ss?null:j; if(all&&!ss) d.autoNext=i; }
 else if(!was&&ss&&!ss.tour&&Timer.end) Timer.stop();
@@ -5666,8 +5664,8 @@ h+=`<div class="hcard" style="${svars(r)}"><div class="hk">${r===sug&&nr.s?`${nr
 $("#view").innerHTML=h+foodHub();
 const ff=$("#view .ffood"); if(ff) foodHubAnim(ff,PAGE_PREV!==PAGE_CUR);
 }
-const ECRN={deb:["Débutant","Le geste à retenir, et tes reps règlent la charge de la série suivante."],inter:["Intermédiaire","En plus : ta dernière séance et les réglages de tes machines."],pro:["Pro","En plus : RIR, échauffement et 1RM estimé."]};
-const ECRO=[["cle","target","Geste à retenir","un conseil par exercice"],["suite","trend","Charge automatique","selon les reps faites"],["tip","up","Conseil de charge","monter, garder, baisser"],["avant","refresh","Dernière fois","reps et charge d'avant"],
+const ECRN={deb:["Débutant","Le geste à retenir, et la charge conseillée d'après ta dernière séance."],inter:["Intermédiaire","En plus : ta dernière séance et les réglages de tes machines."],pro:["Pro","En plus : RIR, échauffement et 1RM estimé."]};
+const ECRO=[["cle","target","Geste à retenir","un conseil par exercice"],["tip","up","Conseil de charge","monter, garder, baisser"],["avant","refresh","Dernière fois","reps et charge d'avant"],
 ["regl","gear","Réglages machine","siège, poulie, cran"],["poids","barbell","Façon de noter","par côté, barre comprise"],["alt","swap","Remplaçant","si la machine est prise"],["rir","list","RIR","reps en réserve"],
 ["chauf","play","Échauffement","montée en charge"],["ss","copy","Supersets","deux exercices enchaînés"],["rep","chart","Mes repères","1RM et meilleure série"],["anim3d","body","Animation 3D","le mouvement"]];
 const DISQ={r:["#E5484D",1,17],b:["#3B82F6",1,15],j:["#F5C542",.8,13],v:["#3FB56B",.66,11],n:["#7C7C8A",.46,9]};
@@ -5675,7 +5673,7 @@ function barSvg(P,cls){ const cx=120, cote=s=>{ let x=46; return P.split("").map
 return `<svg class="bars ${cls||""}" viewBox="0 0 240 104" aria-hidden="true"><rect x="2" y="49" width="236" height="6" rx="3" fill="#9A9AA8"/><rect x="${cx-46}" y="46.5" width="92" height="11" rx="3" fill="#6b6b78"/><rect x="${cx-46}" y="42" width="5" height="20" rx="2" fill="#C9C9D4"/><rect x="${cx+41}" y="42" width="5" height="20" rx="2" fill="#C9C9D4"/>${cote(-1)}${cote(1)}</svg>`; }
 const NIVB={deb:"v",inter:"bv",pro:"rrbj"};
 const ecrNow=()=>{ const c=S.settings.ecran=S.settings.ecran||{lvl:"inter"}; if(!ECR[c.lvl]) c.lvl="inter"; c.o=c.o||{}; return c; };
-const ecrMod=()=>{ const c=ecrNow(); return Object.keys(c.o[c.lvl]||{}).length>0; };
+const ecrMod=()=>{ const c=ecrNow(); return Object.keys(c.o[c.lvl]||{}).some(k=>k in ECR[c.lvl]); };
 const ecrLab=()=>{ const c=ecrNow(); return ECRN[c.lvl][0]+(ecrMod()?" · ajusté":""); };
 function ecrSet(k,v){ const c=ecrNow(), o=c.o[c.lvl]=c.o[c.lvl]||{}; if(v===ECR[c.lvl][k]) delete o[k]; else o[k]=v; c.vu=1; save(); }
 function ecrLvl(l){ const c=ecrNow(); c.lvl=l; c.vu=1; save(); }
@@ -5684,24 +5682,24 @@ try{ S={...R,uni:{},gp:99,regl:{[ex]:[["Banc","2"]]},wmode:{[ex]:"b0"},wincl:{},
 log:[80,85,87.5,92.5,95].map((w,i)=>({id:"d"+i,date:addDays(todayStr(),7*i-32),created:i,session:"Push A",plan:3,goal:3,entries:[{ex,rir:null,notes:"",sets:[set(w,8),set(w,8),set(w,8)]}]}))};
 invalidate(); const L=(ex,o)=>({ex,sets:3,rmin:6,rmax:8,start:null,rest:180,reglages:"",alt:"",notes:"",...o});
 S.draft={id:null,date:todayStr(),session:"Push A",cur:0,entries:[entryFromLine(L(ex,{alt:"Développé couché haltères",ss:true})),entryFromLine(L(ex2))]};
-const E=S.draft.entries[0]; if(fait){ Object.assign(E.sets[0],{r:ecr("suite")?"10":"8",done:true,...(ecr("rir")?{rir:2}:{})}); const k=suiteK(E,E.sets[0]); if(k) E.sets.slice(1).forEach(s=>s.w=wstr(num(s.w)+2.5*k)); }
+const E=S.draft.entries[0]; if(fait){ Object.assign(E.sets[0],{r:"8",done:true,...(ecr("rir")?{rir:2}:{})}); }
 h=pageHtml(E,0); }
 catch(e){ console.error(e); } finally{ S=R; invalidate(); }
 return `<div class="ecv" aria-hidden="true"><div class="in" style="${cvars("push")}">${h.replace(/ id="[^"]*"/g,"").replace(/<div class="s3d"[^>]*><\/div>/,'<div class="man"></div>').replace(/data-(i|j|r|w)="[^"]*"/g,m=>m[5]==="r"||m[5]==="w"?m:"").replace(/<button/g,'<button tabindex="-1"')}</div></div>`; }
-const ECRZ={cle:[".xcle","Un conseil à la fois, un nouveau à chaque série."],suite:[".xtip","Trop de reps : la série suivante monte toute seule. Pas assez : elle baisse."],tip:[".xtip","Monter, garder ou baisser, d'après ta dernière séance."],avant:[".cap em","Tes reps et ta charge de la dernière fois, sous chaque série."],
+const ECRZ={cle:[".xcle","Un conseil à la fois, un nouveau à chaque série."],tip:[".xtip","Monter, garder ou baisser, d'après ta dernière séance."],avant:[".cap em","Tes reps et ta charge de la dernière fois, sous chaque série."],
 regl:[".xrb","Siège, poulie, cran : gardés pour chaque machine."],poids:[".wkb","Par côté, par haltère, barre comprise…"],alt:[".xalt","L'autre exercice prévu quand la machine est prise."],rir:[".cap small","Juste après une série, un toucher suffit : combien de reps il te restait."],
 chauf:[".xwu","Des paliers jusqu'à ta charge du jour, à cocher."],ss:[".xss","Deux exercices enchaînés : l'écran passe de l'un à l'autre."],rep:[".xrp","Ta charge maximale estimée et ta meilleure série."],anim3d:[".man","Le mouvement en 3D, à la place de ta courbe."]};
 function ecranSheet(){ const K=Object.keys(ECRN), L=openSheet(`<h2>Écran de séance</h2><div class="ecp"></div><div class="ech"><div class="ecw"></div><div class="ect0"></div></div><div class="ect"></div><div class="tiny muted" style="margin:14px 4px 4px;line-height:1.5;text-align:center">Un détail éteint reste dans le menu ⋯ de l'exercice.</div>`,{onClose:()=>{ clearInterval(tm); render(); }});
 const q=s=>L.el.querySelector(s); let foc=null, fait=false, t0=Date.now();
-const deux=()=>ecr("chauf")&&(ecr("rir")||ecr("suite"));
+const deux=()=>ecr("chauf")&&ecr("rir");
 const vue=()=>{ q(".ecw").innerHTML=ecrDemo(fait); fitPg(q(".ecw .ecard")); const z=foc&&q(".ecw").querySelectorAll(ECRZ[foc][0]); if(z) z.forEach(x=>x.classList.add("eczz")); };
 const draw=()=>{ const c=ecrNow(); if(!foc) fait=!ecr("chauf"); q(".ecp").innerHTML=K.map(k=>`<button class="${k===c.lvl?"on":""}" aria-pressed="${k===c.lvl}" data-l="${k}">${barSvg(NIVB[k])}<b>${ECRN[k][0]}</b></button>`).join("");
 q(".ect0").innerHTML=foc?`<b>${ECRO.find(x=>x[0]===foc)[2]}</b><em class="${ecr(foc)?"on":""}">${ecr(foc)?"Affiché":"Caché"}</em><p>${ECRZ[foc][1].replace(/ ([:?!])/g,"\u00a0$1")}</p>`:`<b>${ECRN[c.lvl][0]}</b><p>${ECRN[c.lvl][1]}</p><p class="q">Touche un détail plus bas : l'aperçu change avec lui.</p>`;
 q(".ect").innerHTML=ECRO.map(([k,i,n,s])=>`<button class="${ecr(k)?"on":""}" aria-pressed="${!!ecr(k)}" data-k="${k}">${ic(i)}<b>${n}</b><span>${s}</span></button>`).join("")+(ecrMod()?`<button class="rz" data-k="">${ic("refresh")}<b>Comme au départ</b><span>le réglage ${ECRN[c.lvl][0]}</span></button>`:""); vue(); };
-const tm=setInterval(()=>{ if(!L.el.isConnected) return clearInterval(tm); if(!motionOK()||document.hidden||Date.now()-t0<5000||!deux()) return; foc=foc&&!["chauf","rir","suite"].includes(foc)?foc:null; fait=!fait; vue(); },2800);
+const tm=setInterval(()=>{ if(!L.el.isConnected) return clearInterval(tm); if(!motionOK()||document.hidden||Date.now()-t0<5000||!deux()) return; foc=foc&&!["chauf","rir"].includes(foc)?foc:null; fait=!fait; vue(); },2800);
 draw();
 L.el.addEventListener("click",e=>{ const l=e.target.closest(".ecp button"), t=e.target.closest(".ect button"); if(!l&&!t) return; t0=Date.now(); vib(5);
-if(l){ foc=null; ecrLvl(l.dataset.l); } else if(t.dataset.k){ foc=t.dataset.k; ecrSet(foc,!ecr(foc)); fait=["rir","suite"].includes(foc)||foc!=="chauf"&&!ecr("chauf"); } else { foc=null; delete ecrNow().o[ecrNow().lvl]; save(); } draw(); }); }
+if(l){ foc=null; ecrLvl(l.dataset.l); } else if(t.dataset.k){ foc=t.dataset.k; ecrSet(foc,!ecr(foc)); fait=foc==="rir"||foc!=="chauf"&&!ecr("chauf"); } else { foc=null; delete ecrNow().o[ecrNow().lvl]; save(); } draw(); }); }
 const PL=(ex,sets,rmin,rmax,rest,alt)=>({ex,sets,rmin,rmax,rest,alt:alt||"",start:null,reglages:"",notes:""});
 const PROGS=[
 {id:"full",lvl:"deb",n:"Full body",d:"Tout le corps à chaque séance, surtout à la machine",week:3,s:[
@@ -6558,7 +6556,7 @@ closeModal(); ST={r,steps,i:-1,left:0,paused:false,iv:null,t0:Date.now()};
 openSheet(`<div class="ets"><div class="etg">${steps.map(()=>"<i></i>").join("")}</div>
     <div class="eth"><div class="grow" style="min-width:0"><h2 id="stName"></h2><div id="stSide"></div></div><button class="ib" id="stInfo" aria-label="Consignes">${ic("info")}</button></div>
     <div class="et3" id="st3" data-tient="1"></div>
-    <div class="etc"><button onclick="stretchPrev()" aria-label="Précédent">${ic("prev")}</button><button class="etr" id="stMain" onclick="stretchMain()"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="p" cx="60" cy="60" r="54" pathLength="1"/></svg><b id="stTime"></b><small id="stTxt"></small></button><button onclick="stretchNext()" aria-label="Suivant">${ic("next")}</button></div>
+    <div class="etc"><button onclick="stretchPrev()" aria-label="Recommencer. Deux fois : étirement précédent">${ic("prev")}</button><button class="etr" id="stMain" onclick="stretchMain()"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="p" cx="60" cy="60" r="54" pathLength="1"/></svg><b id="stTime"></b><small id="stTxt"></small></button><button onclick="stretchNext()" aria-label="Suivant">${ic("next")}</button></div>
     <div class="etn" id="stNext"></div><button class="etq" onclick="finishStretch(false)">Arrêter</button></div>`, {locked:true, nograb:true, cls:"plein", style:svars(r), onClose:()=>{ stopStretchTimer(); sess3DStop(); }});
 keepAwake(true); stretchGo(0); ST.iv=setInterval(stretchTick,250);
 }
@@ -6579,7 +6577,7 @@ function stretchMain(){ if(!ST) return; ST.steps[ST.i].reps?stretchNext():stretc
 function stretchPause(){ if(!ST) return; const x=ST.steps[ST.i]; if(x.reps) return; vib(8);
 if(!ST.paused){ ST.paused=true; ST.left=Math.max(0,(ST.end-Date.now())/1000); stArc(ST.left/x.dur,0); } else { ST.paused=false; ST.end=Date.now()+ST.left*1000; stArc(0,ST.left); } stTxt(); }
 function stretchNext(){ if(ST) stretchGo(ST.i+1); }
-function stretchPrev(){ if(ST) stretchGo(ST.i-1); }
+function stretchPrev(){ if(!ST) return; const t=Date.now(), rec=ST.steps[ST.i].reps||t-(ST.tp||0)<2000; ST.tp=t; stretchGo(ST.i-(rec?1:0)); }
 function finishStretch(done){
 if(!ST) return; const secs=Math.round((Date.now()-ST.t0)/1000), r=ST.r, n=ST.i+(done?1:0), total=ST.steps.length;
 stopStretchTimer(); ST=null; keepAwake(false);
